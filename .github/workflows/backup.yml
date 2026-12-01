@@ -60,7 +60,7 @@ jobs:
           rm -f velos-backup.dump
 
       - name: Guardar o artefato cifrado
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: velos-db-backup
           path: velos-backup-*.dump.gpg
