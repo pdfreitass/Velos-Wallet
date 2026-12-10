@@ -21,15 +21,27 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - name: Instalar o cliente PostgreSQL 17 (o runner só traz o 16)
+      - name: Instalar o cliente PostgreSQL 17 (igual ao servidor do Supabase)
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
+          # --batch --yes: a imagem do runner já traz este arquivo, e sem eles o gpg pergunta
+          # se pode sobrescrever, não acha terminal e falha (todas as execuções de 04/11 a 10/12).
           curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-            | sudo gpg --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+            | sudo gpg --batch --yes --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update
           sudo apt-get install -y postgresql-client-17
+
+      - name: Conferir que os segredos existem
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          falta=0
+          [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::Falta o secret SUPABASE_DB_PASSWORD"; falta=1; }
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::Falta o secret BACKUP_PASSPHRASE"; falta=1; }
+          exit $falta
 
       - name: Despejar o banco (pg_dump, pooler de sessão)
         env:
