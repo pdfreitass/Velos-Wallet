@@ -36,7 +36,7 @@ builder.Services.AddVelosRateLimiting();
 // Produção (spec 011): chaves do cookie num volume, para o redeploy não deslogar ninguém, e
 // cabeçalhos de proxy aceitos só do proxy do host. Sem a configuração, nenhum dos dois faz nada.
 builder.Services.AddVelosDataProtection(builder.Configuration);
-builder.Services.AddVelosForwardedHeaders();
+builder.Services.AddVelosForwardedHeaders(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserContext, HttpUserContext>();

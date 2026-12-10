@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -46,18 +45,33 @@ public static class ProductionSetup
     /// escaparia do limite trocando o valor a cada tentativa.
     ///
     /// No Fly, quem fala com a aplicação é o proxy dele, na rede privada da organização
-    /// (<c>fdaa::/16</c>). <c>ForwardLimit = 1</c> faz ler só o salto mais próximo.
+    /// (<c>fdaa::/16</c>), que é o padrão. Atrás de outro proxy (o Caddy da VPS), as redes vêm de
+    /// <c>ForwardedHeaders:KnownNetworks</c>, em CIDR separado por vírgula. Rede inválida derruba o
+    /// arranque: confiar na rede errada calaria o limite por IP sem ninguém ver.
+    /// <c>ForwardLimit = 1</c> faz ler só o salto mais próximo.
     /// </summary>
-    public static IServiceCollection AddVelosForwardedHeaders(this IServiceCollection services) =>
-        services.Configure<ForwardedHeadersOptions>(options =>
+    public static IServiceCollection AddVelosForwardedHeaders(
+        this IServiceCollection services, IConfiguration configuration)
+    {
+        var networks = ParseNetworks(configuration["ForwardedHeaders:KnownNetworks"] ?? FlyPrivateNetwork);
+
+        return services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             options.ForwardLimit = 1;
 
-            // O padrão traz o loopback; aqui quem manda é a rede privada do Fly, e mais nada.
+            // O padrão traz o loopback; aqui quem manda é a rede do proxy, e mais nada.
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
-            // Qualificado: há um IPNetwork obsoleto em Microsoft.AspNetCore.HttpOverrides.
-            options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("fdaa::"), 16));
+            foreach (var network in networks) options.KnownIPNetworks.Add(network);
         });
+    }
+
+    private const string FlyPrivateNetwork = "fdaa::/16";
+
+    // Qualificado: há um IPNetwork obsoleto em Microsoft.AspNetCore.HttpOverrides.
+    private static System.Net.IPNetwork[] ParseNetworks(string value) =>
+        value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(System.Net.IPNetwork.Parse)
+            .ToArray();
 }
