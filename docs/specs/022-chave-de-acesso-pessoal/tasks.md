@@ -64,4 +64,4 @@
   segurança (editar e excluir pela chave) foi decidido: saíram do escopo.
 
 ## Registro
-- [x] **T12** — ROADMAP, CHANGELOG e LICOES (L60 a L64). O `db push` foi feito em 2026-12-11 com a autorização do Pedro; o deploy fica com ele.
+- [x] **T12** — ROADMAP, CHANGELOG e LICOES (L60 a L64). O `db push` foi feito em 2026-12-11 com a autorização do Pedro; o deploy foi feito no mesmo dia (PR #59, merge 2cff2b7).
