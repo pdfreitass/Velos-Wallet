@@ -52,9 +52,14 @@ builder.Services.AddControllers()
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
     context.ProblemDetails.Extensions.TryAdd("code", ApiProblems.DefaultCode(context.ProblemDetails.Status)));
 // Pedido recusado pelo Kestrel (corpo acima de 64 KB = 413, por exemplo) sai com o código dele, e
-// não como 500: a recusa é do cliente, não falha nossa (spec 021).
-builder.Services.AddExceptionHandler(options => options.StatusCodeSelector = exception =>
-    exception is BadHttpRequestException badRequest ? badRequest.StatusCode : StatusCodes.Status500InternalServerError);
+// não como 500: a recusa é do cliente, não falha nossa (spec 021). E sem stack trace no log: senão
+// pedidos grandes em série encheriam o log e empurrariam o resto para fora da rotação.
+builder.Services.AddExceptionHandler(options =>
+{
+    options.StatusCodeSelector = exception =>
+        exception is BadHttpRequestException badRequest ? badRequest.StatusCode : StatusCodes.Status500InternalServerError;
+    options.SuppressDiagnosticsCallback = context => context.Exception is BadHttpRequestException;
+});
 builder.Services.AddVelosAuthentication(builder.Configuration);
 builder.Services.AddVelosRateLimiting();
 // Produção (spec 011): chaves do cookie num volume, para o redeploy não deslogar ninguém, e
