@@ -1,0 +1,88 @@
+name: Monitor do site
+
+# Em 2026-12-10 o site estava fora havia semanas e ninguém sabia (trial do Fly acabou, Supabase
+# pausado). Este workflow testa a página e o banco de 30 em 30 minutos. Falhou três vezes
+# seguidas: abre (ou comenta) a issue "Site fora do ar", e o GitHub manda email. Voltou: comenta
+# e fecha a issue.
+#
+# O SELECT 1 do /api/health/ready também gera atividade no banco, o que deve ajudar a evitar a
+# pausa do plano Free do Supabase. Se mesmo assim pausar, este alarme toca.
+#
+# Atenção: o GitHub desliga workflows agendados de repositórios sem atividade por 60 dias.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Página e banco
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Testar (3 tentativas, 30 s entre elas)
+        id: probe
+        run: |
+          site=https://veloswallet.com.br
+          for tentativa in 1 2 3; do
+            pagina=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$site/" || echo 000)
+            banco=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$site/api/health/ready" || echo 000)
+            echo "tentativa $tentativa: pagina=$pagina banco=$banco"
+            if [ "$pagina" = 200 ] && [ "$banco" = 200 ]; then
+              echo "ok=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            [ "$tentativa" = 3 ] || sleep 30
+          done
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          echo "resumo=página $pagina, banco $banco" >> "$GITHUB_OUTPUT"
+
+      - name: Avisar ou fechar a issue
+        uses: actions/github-script@v7
+        env:
+          OK: ${{ steps.probe.outputs.ok }}
+          RESUMO: ${{ steps.probe.outputs.resumo }}
+        with:
+          script: |
+            const title = 'Site fora do ar';
+            const link = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const quando = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+            const { data: abertas } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100,
+            });
+            const aberta = abertas.find((i) => i.title === title);
+
+            if (process.env.OK === 'true') {
+              if (!aberta) return;
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: aberta.number,
+                body: `Voltou em ${quando}: página e banco respondem 200. ${link}`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: aberta.number, state: 'closed',
+              });
+              return;
+            }
+
+            const corpo = `Falhou em ${quando} (${process.env.RESUMO}): ${link}\n\n` +
+              'banco ≠ 200 com página 200 = API de pé sem banco (Supabase pausado? senha? certificado?). ' +
+              'Página ≠ 200 = VPS, contentor ou Caddy.';
+            if (aberta) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: aberta.number, body: corpo,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo, title, body: corpo,
+              });
+            }
+            core.setFailed(`Site fora do ar: ${process.env.RESUMO}`);
