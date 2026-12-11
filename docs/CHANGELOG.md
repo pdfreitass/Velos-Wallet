@@ -6,6 +6,24 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — Triagem dos PRs do Dependabot (spec 021, achado VW-43)
+#### Alterado
+- **Front, produção** (PR #11): React 19.3.1, TanStack Query 5.108, React Router 8.5, React Hook Form 7.93, Zod 4.6.7, lucide-react 1.90 e cn 0.5.2.
+- **Front, desenvolvimento** (PR #45): Vite 8.4, Vitest 5.1, Playwright 1.65, Tailwind 4.3.5 e `@vitejs/plugin-react` 6.3.
+- **`@hookform/resolvers` 7** (PR #13): as quebras da 6 e da 7 são só nos resolvers do Effect e do TypeBox. O app usa só o `zodResolver`.
+- **.NET:**
+  - pacotes `Microsoft.*` de 10.0.12 para 10.0.16 (PR #39);
+  - `coverlet.collector` de 6.0.4 para 10.1.1 (PR #17; os #24 a #27 eram o mesmo, um projeto por vez).
+- **CI:** `setup-node` v7, `upload-artifact` v7 e `github-script` v9, ainda fixadas por SHA e com o comentário da versão (PRs #9, #42 e #43, que trocavam tag por tag).
+#### Fora, com o motivo
+- **TypeScript 7** (PR #14): typecheck, testes e build passam, mas o `typescript-eslint` 8.75 só aceita TypeScript abaixo de 6.1 e para o lint ("does not support TS 7.0"). O Dependabot propõe de novo na próxima 7.x, e o CI mostra se já dá.
+- **`@types/node` 26** (PR #37): passa na bateria, mas o código roda em Node 24 (Dockerfile e CI). O `dependabot.yml` agora ignora as majors do `@types/node`: trocar o Node primeiro, depois os tipos.
+- **Remotion** (PRs #44 e #49 a #52): o `a381165` já tinha levado o vídeo à 4.0.549, com `ws`, `zod`, `terser` e `cross-spawn` nas versões dos PRs. O #44 faria o Remotion voltar à 4.0.547.
+#### Verificado
+- `scripts/test-db.ps1 -All`: 768 testes da API no Postgres local.
+- No `web`: typecheck, lint, 99 testes, build, `npm audit --omit=dev` sem achados e a paridade da regra de senha.
+- `dotnet list package --vulnerable`: nenhum pacote vulnerável.
+
 ### 2026-12-11 — LGPD: privacidade, termos e a própria conta (spec 014, achado VW-40)
 #### Adicionado
 - **`/privacidade` e `/termos`**: páginas públicas, abertas com ou sem sessão, com sumário, versão e data. Cada frase foi conferida contra o código e o banco (lista no `plan.md`).
