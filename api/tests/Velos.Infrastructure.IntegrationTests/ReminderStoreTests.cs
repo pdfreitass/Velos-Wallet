@@ -6,8 +6,8 @@ using Velos.Infrastructure.Persistence;
 namespace Velos.Infrastructure.IntegrationTests;
 
 /// <summary>
-/// O <see cref="ReminderStore"/> no banco real (spec 018). Grava com o lembrete DESLIGADO, para o
-/// agendador de produção nunca pegar estas linhas, e apaga tudo no fim.
+/// O <see cref="ReminderStore"/> no banco de teste (spec 018). A linha do lembrete não se apaga
+/// (0022, achado VW-09): cada teste parte do estado que ele mesmo grava, e os aparelhos saem no fim.
 /// </summary>
 public class ReminderStoreTests
 {
@@ -23,8 +23,6 @@ public class ReminderStoreTests
         await CleanUpAsync(me);
         try
         {
-            Assert.Equal(new ReminderState(null, 0), (await store.GetAsync(me.UserId, default)).Value);
-
             Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false), default)).IsSuccess);
             Assert.True((await store.SaveDeviceAsync(me.UserId, new PushDevice(endpoint, P256dh, Auth), default)).IsSuccess);
 
@@ -47,16 +45,15 @@ public class ReminderStoreTests
         }
     }
 
-    [DatabaseFact(RequiresTestUser = true)]
+    [DatabaseFact(RequiresFreshUser = true)]
     public async Task The_first_device_creates_the_default_settings_switched_on()
     {
-        await using var me = StoreTestContext.Me();
+        await using var me = StoreTestContext.Fresh();
         var store = new ReminderStore(me.Session, NullLogger<ReminderStore>.Instance);
-        await CleanUpAsync(me);
         try
         {
-            // Os avisos ficam ligados só entre a primeira e a terceira linha abaixo: o agendador de
-            // produção só os pegaria se corresse exatamente nesse instante e dentro de uma janela.
+            Assert.Equal(new ReminderState(null, 0), (await store.GetAsync(me.UserId, default)).Value);
+
             var endpoint = $"https://web.push.apple.com/teste-{Guid.NewGuid():N}";
             Assert.True((await store.SaveDeviceAsync(me.UserId, new PushDevice(endpoint, P256dh, Auth), default)).IsSuccess);
             var created = (await store.GetAsync(me.UserId, default)).Value.Settings;
@@ -71,9 +68,6 @@ public class ReminderStoreTests
     }
 
     private static Task<int> CleanUpAsync(StoreTestContext me) =>
-        me.Session.AsUserAsync(async (db, ct) =>
-        {
-            await db.Database.ExecuteSqlAsync($"delete from public.push_subscriptions where user_id = {me.UserId}", ct);
-            return await db.Database.ExecuteSqlAsync($"delete from public.reminder_settings where user_id = {me.UserId}", ct);
-        });
+        me.Session.AsUserAsync((db, ct) =>
+            db.Database.ExecuteSqlAsync($"delete from public.push_subscriptions where user_id = {me.UserId}", ct));
 }

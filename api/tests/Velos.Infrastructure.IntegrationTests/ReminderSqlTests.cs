@@ -39,7 +39,7 @@ public class ReminderSqlTests
         {
             await ArrangeAsync(sql, enabled: true);
             var account = await sql.ScalarAsync<Guid>(
-                "insert into public.accounts (user_id, name, type) values (@u, 'Carteira teste', 'cash') returning id");
+                "insert into public.accounts (user_id, name, type) values (@u, 'Cartão teste', 'credit_card') returning id");
             var group = Guid.NewGuid();
             await sql.SucceedsAsync($"""
                 insert into public.transactions (user_id, account_id, type, amount_cents, date) values
@@ -100,11 +100,14 @@ public class ReminderSqlTests
             Assert.Equal(denied, await sql.FailsWithAsync("select * from public.reminder_push_targets(array[@u])"));
             Assert.Equal(denied, await sql.FailsWithAsync("select public.forget_push_subscription('https://web.push.apple.com/x')"));
 
-            await sql.SucceedsAsync("select set_config('role', 'anon', true)");
-            Assert.Equal(denied, await sql.FailsWithAsync("select * from public.claim_due_reminders(now())"));
-            Assert.Equal(denied, await sql.FailsWithAsync("select * from public.claim_due_market_reminders(now())"));
-            Assert.Equal(denied, await sql.FailsWithAsync("select * from public.claim_due_month_reminders(now())"));
-            Assert.Equal(denied, await sql.FailsWithAsync("select public.save_push_subscription('https://web.push.apple.com/x', 'a', 'b')"));
+            // anon (a chave publicável): a API não vira mais anon (0021), então o catálogo responde.
+            Assert.Equal(0L, await sql.ScalarAsync<long>("""
+                select count(*) from unnest(array[
+                  'public.claim_due_reminders(timestamptz, uuid)', 'public.claim_due_market_reminders(timestamptz, uuid)',
+                  'public.claim_due_month_reminders(timestamptz, uuid)', 'public.save_push_subscription(text, text, text)'
+                ]::regprocedure[]) as f
+                where has_function_privilege('anon', f, 'EXECUTE')
+                """));
         });
     }
 
@@ -236,10 +239,13 @@ public class ReminderSqlTests
     private static async Task<string> ArrangeAsync(DbRules.Sql sql, bool enabled)
     {
         var endpoint = $"https://web.push.apple.com/teste-{Guid.NewGuid():N}";
-        // A pessoa não escreve last_sent_on (0018): apagar e criar de novo é o jeito de começar do zero.
+        // A pessoa não escreve last_sent_on (0018) nem apaga a linha (0022): o banco de teste é
+        // descartável e começa sem lembrete, então o upsert parte do zero.
         await sql.SucceedsAsync($"""
-            delete from public.reminder_settings where user_id = @u;
-            insert into public.reminder_settings (user_id, enabled, remind_at) values (@u, {enabled}, '21:00');
+            insert into public.reminder_settings (user_id, enabled, remind_at, market_enabled, month_enabled)
+            values (@u, {enabled}, '21:00', true, true)
+            on conflict (user_id) do update set enabled = excluded.enabled, remind_at = excluded.remind_at,
+              market_enabled = true, month_enabled = true;
             """);
         await sql.SucceedsAsync($"select public.save_push_subscription('{endpoint}', '{P256dh}', '{Auth}')");
         return endpoint;

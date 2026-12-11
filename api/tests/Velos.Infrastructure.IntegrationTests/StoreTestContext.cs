@@ -52,6 +52,9 @@ internal sealed class StoreTestContext : IAsyncDisposable
 
     public static StoreTestContext Stranger() => new(Guid.NewGuid());
 
+    /// <summary>A segunda conta do banco de teste (Tests:FreshUserId), que nenhum outro teste usa.</summary>
+    public static StoreTestContext Fresh() => new(TestDatabase.FreshUserId!.Value);
+
     /// <summary>Nome único por execução (cabe nos 30 caracteres da categoria).</summary>
     public static string UniqueName(string prefix) => $"{prefix} {Guid.NewGuid().ToString("N")[..8]}";
 
