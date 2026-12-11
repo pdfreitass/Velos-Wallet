@@ -78,6 +78,8 @@ export function TransactionForm({ accounts, categories, transaction, preset, foo
   function changeType(next: TransactionType) {
     if (next === type) return;
     setValue("type", next);
+    // Parcelas só em despesa: trocar de tipo volta para à vista (não deixa erro num campo oculto).
+    setValue("installmentCount", 1);
     setValue("categoryId", isEdit ? "" : suggestedCategory(next, categories));
   }
 

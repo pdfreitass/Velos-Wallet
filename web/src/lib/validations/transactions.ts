@@ -52,7 +52,7 @@ export const transactionFormSchema = z
       return;
     }
 
-    if (value.installmentCount > 1 && value.amountCents < value.installmentCount) {
+    if (value.type === "expense" && value.installmentCount > 1 && value.amountCents < value.installmentCount) {
       ctx.addIssue({ code: "custom", path: ["installmentCount"], message: "O valor é pequeno demais para tantas parcelas" });
     }
 
