@@ -23,11 +23,11 @@ public class ReminderStoreTests
         await CleanUpAsync(me);
         try
         {
-            Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false), default)).IsSuccess);
+            Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false, SpendingEnabled: false), default)).IsSuccess);
             Assert.True((await store.SaveDeviceAsync(me.UserId, new PushDevice(endpoint, P256dh, Auth), default)).IsSuccess);
 
             // Gravar o aparelho não religa o lembrete nem muda a hora.
-            Assert.Equal(new ReminderState(new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false), 1), (await store.GetAsync(me.UserId, default)).Value);
+            Assert.Equal(new ReminderState(new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false, SpendingEnabled: false), 1), (await store.GetAsync(me.UserId, default)).Value);
             var device = Assert.Single((await store.ListDevicesAsync(me.UserId, default)).Value);
             Assert.Equal(endpoint, device.Endpoint);
 

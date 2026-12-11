@@ -1,10 +1,16 @@
 namespace Velos.Domain.Reminders;
 
-/// <summary>Os três avisos do dia (spec 020), na ordem em que saem.</summary>
+/// <summary>Os avisos (specs 020 e 024), na ordem em que o ciclo os tenta.</summary>
 public enum ReminderKind
 {
     /// <summary>10:00 a 11:59, segunda a sexta: o mercado (spec 019).</summary>
     Market,
+
+    /// <summary>
+    /// 15:00 a 17:59, uma vez por mês: o mês passou da média (spec 024). Vem antes do <see cref="Month"/>:
+    /// no dia em que sai, o banco marca o das 15h como enviado.
+    /// </summary>
+    Spending,
 
     /// <summary>15:00 a 17:59: os gastos do mês.</summary>
     Month,

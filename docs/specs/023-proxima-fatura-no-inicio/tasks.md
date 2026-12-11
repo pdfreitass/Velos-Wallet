@@ -7,4 +7,4 @@
 - [x] **T5** — Checks: `scripts/test-db.ps1 -All` (875: Domain 286, Application 341, Integration 121, Api 127), `dotnet build` sem avisos, e `typecheck`, `lint`, `vitest` (106) e `build` do `web`.
 - [x] **T5b** — Revisões `qa` e `security`: nenhum crítico nem alto. Corrigidos: soma em lote (médio, L65), testes das bordas do calendário, lista fixa das ações da chave, dublê que confere o `userId`, texto do vencimento que pode quebrar em 375 px.
 - [x] **T6** — Docs: CHANGELOG, ROADMAP e a I8 no IDEIAS.
-- [ ] **T7** — Depois do deploy: CA1 a CA6 e CA-a11y no navegador, com o Pedro logado.
+- [ ] **T7** — Depois do deploy: CA1 a CA6 e CA-a11y no navegador, com o Pedro logado. Deploy feito em 2026-12-11 (PR #60, merge 37f39e4): container saudável, `ready` 200, `GET /api/dashboard/invoices` responde 401 sem sessão.

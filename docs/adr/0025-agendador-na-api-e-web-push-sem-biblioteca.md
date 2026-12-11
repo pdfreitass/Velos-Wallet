@@ -19,7 +19,9 @@ Três perguntas: **onde corre o agendador**, **como não enviar duas vezes**, **
 2. **O banco decide e marca numa só instrução.** `claim_due_reminders` faz `update … set last_sent_on =
    hoje … returning` só para quem ainda não recebeu hoje, com `for update skip locked`. Dois ciclos (ou duas
    réplicas) nunca pegam a mesma pessoa. É **no máximo uma vez**: se o processo morrer depois de marcar e
-   antes de enviar, perde-se o lembrete daquele dia, mas nunca chegam dois.
+   antes de enviar, perde-se o lembrete daquele dia, mas nunca chegam dois. No alerta de gasto (spec 024),
+   que sai uma vez por mês e silencia o aviso das 15h, perde-se o alerta **do mês** e o aviso das 15h
+   daquele dia.
 3. **O agendador fala com o banco com um papel próprio, `velos_jobs`.** O `velos_api` continua sem
    privilégios próprios (0007) e só ganha os do `velos_jobs` dentro da transação do ciclo. O `velos_jobs`
    só executa quatro funções `security definer` de interface estreita; não lê tabela nenhuma diretamente.
@@ -57,3 +59,12 @@ Três perguntas: **onde corre o agendador**, **como não enviar duas vezes**, **
 - A chave privada VAPID vive só no `.env` da VPS (`Push__PrivateKey`). Trocá-la obriga cada aparelho a
   ativar de novo.
 - Novos tipos de aviso (meta, fatura, resumo) reaproveitam o envio e o padrão "marcar e devolver" no banco.
+- **Risco aceito (Pedro, 2026-12-11, spec 024): o horário revela o alerta de gasto a quem desligou o aviso
+  das 15h.** O serviço de push (Apple, Google, Mozilla, Microsoft) não lê o texto, mas vê quando cada push
+  chega. Com o aviso das 15h ligado (o padrão), o alerta sai no lugar dele, no mesmo horário: não dá para
+  distinguir. Com o aviso das 15h desligado e o alerta ligado, um push entre 15h e 18h só pode ser o alerta,
+  e o serviço fica sabendo, sem decifrar, que os gastos daquela pessoa passaram da média no mês. Ficou assim
+  porque só afeta quem desligou o aviso das 15h e só o serviço de push, que já recebe todos os avisos. A
+  alternativa recusada: só mandar o alerta com o aviso das 15h ligado (o interruptor dele dependeria do outro).
+  Cada aviso novo (metas, resumos) deve responder à mesma pergunta: num dia em que ele sai, haveria um push
+  naquele horário de qualquer forma?

@@ -2,10 +2,12 @@ namespace Velos.Application.Reminders;
 
 /// <summary>
 /// Preferências gravadas. Sem linha no banco, valem as do <see cref="Velos.Domain.Reminders.ReminderRules"/>.
-/// <see cref="Enabled"/> e <see cref="Time"/> são do aviso "lançar o dia" (spec 018); os outros dois,
-/// dos avisos das 15h e das 10h (spec 020), ligados por padrão.
+/// <see cref="Enabled"/> e <see cref="Time"/> são do aviso "lançar o dia" (spec 018); <see cref="MonthEnabled"/>
+/// e <see cref="MarketEnabled"/>, dos avisos das 15h e das 10h (spec 020); <see cref="SpendingEnabled"/>, do
+/// alerta de gasto (spec 024). Os três últimos ligados por padrão.
 /// </summary>
-public sealed record ReminderSettings(bool Enabled, TimeOnly Time, bool MonthEnabled = true, bool MarketEnabled = true);
+public sealed record ReminderSettings(
+    bool Enabled, TimeOnly Time, bool MonthEnabled = true, bool MarketEnabled = true, bool SpendingEnabled = true);
 
 /// <summary>Preferências e quantos aparelhos recebem (<see cref="Devices"/>).</summary>
 public sealed record ReminderState(ReminderSettings? Settings, int Devices);
@@ -16,7 +18,7 @@ public sealed record ReminderState(ReminderSettings? Settings, int Devices);
 /// servidor não tem chave configurada (os lembretes ficam indisponíveis).
 /// </summary>
 public sealed record ReminderSettingsView(
-    bool Enabled, string Time, bool MonthEnabled, bool MarketEnabled, int Devices, string? PublicKey);
+    bool Enabled, string Time, bool MonthEnabled, bool MarketEnabled, bool SpendingEnabled, int Devices, string? PublicKey);
 
 /// <summary>A inscrição de push de um navegador (RFC 8030/8291): endereço e as duas chaves em base64url.</summary>
 public sealed record PushDevice(string Endpoint, string P256dh, string Auth);

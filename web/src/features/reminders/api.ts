@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
+import type { ReminderSettingsValues } from "@/lib/validations/reminders";
 
 import { currentSubscription, type DeviceKeys } from "./push";
 
@@ -12,6 +13,8 @@ export type ReminderSettings = {
   /** Spec 020: 15h e 10h. */
   monthEnabled: boolean;
   marketEnabled: boolean;
+  /** Spec 024: o alerta de gasto acima da média. */
+  spendingEnabled: boolean;
   devices: number;
   publicKey: string | null;
 };
@@ -36,9 +39,7 @@ function useRemindersMutation<T>(request: (body: T) => Promise<unknown>) {
 }
 
 export function useSaveReminderSettings() {
-  return useRemindersMutation((body: { enabled: boolean; time: string; monthEnabled: boolean; marketEnabled: boolean }) =>
-    api("/api/reminders", { method: "PUT", body }),
-  );
+  return useRemindersMutation((body: ReminderSettingsValues) => api("/api/reminders", { method: "PUT", body }));
 }
 
 export function useSaveDevice() {

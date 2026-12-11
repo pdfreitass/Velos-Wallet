@@ -37,6 +37,14 @@ public static class ReminderMessages
         "Que tal conferir os gastos de {0}? Leva um minuto.",
     ];
 
+    /// <summary>Spec 024, RN2: o alerta de gasto. <c>{0}</c> é o nome do mês; nunca o valor (RN1).</summary>
+    private static readonly string[] SpendingBodies =
+    [
+        "Seus gastos de {0} já passaram da sua média mensal. Toque para ver onde.",
+        "Atenção: {0} já está acima da sua média mensal de gastos. Quer ver para onde foi?",
+        "Os gastos de {0} já estão acima da sua média mensal. Que tal conferir as categorias?",
+    ];
+
     private static readonly string[] NothingYet =
     [
         "Já anotou os gastos de hoje? Leva menos de um minuto.",
@@ -83,6 +91,16 @@ public static class ReminderMessages
     }
 
     /// <summary>
+    /// Spec 024, RN2: o mês passou da média dos 3 meses anteriores (quem decide é o banco, na 0026).
+    /// Sem valores (RN1); o toque abre o Início, onde estão os gastos por categoria.
+    /// </summary>
+    public static ReminderMessage Spending(DateOnly day)
+    {
+        var body = string.Format(CultureInfo.InvariantCulture, Pick(SpendingBodies, day), MonthNames[day.Month - 1]);
+        return new ReminderMessage(Title, body, HomeUrl);
+    }
+
+    /// <summary>
     /// Spec 020: o aviso das 10h. Um indicador que falte só some da frase; sem dólar, Selic e IPCA,
     /// devolve <c>null</c> e o aviso não sai (RN3). O dólar leva a data: às 10h a PTAX do dia ainda
     /// não saiu, e na segunda é a de sexta.
@@ -111,7 +129,7 @@ public static class ReminderMessages
 
     /// <summary>Todas as frases fixas, para o teste de privacidade (CA-priv).</summary>
     public static IEnumerable<string> AllTemplates =>
-        NothingYet.Concat(SomeEntries).Concat(MonthBodies).Append(SundayBody).Append(TestBody);
+        NothingYet.Concat(SomeEntries).Concat(MonthBodies).Concat(SpendingBodies).Append(SundayBody).Append(TestBody);
 
     private static string Entries(int count) =>
         count == 1 ? "1 lançamento" : string.Create(CultureInfo.InvariantCulture, $"{count} lançamentos");

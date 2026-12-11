@@ -3,7 +3,7 @@
 > **O QUE** fazer e **como saber que está pronto.** O como vai no [plan.md](plan.md).
 
 - **Etapa do roadmap:** pós-MVP ([ideia I8](../../IDEIAS.md#i8--próxima-fatura-no-início), pedida pelo Pedro em 2026-12-11)
-- **Status:** Implementada (2026-12-11), sem commit; falta o deploy e a conferência no navegador (T7). CA-build verde.
+- **Status:** No ar (2026-12-11: PR #60, merge 37f39e4, deploy feito); falta a conferência no navegador (T7). CA-build verde.
 - **Data:** 2026-12-11
 - **Depende de:** [spec 016](../016-fatura-e-parcelas/spec.md) (fatura calculada a partir dos dias do cartão)
 

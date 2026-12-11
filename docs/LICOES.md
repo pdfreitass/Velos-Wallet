@@ -7,6 +7,22 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L67 — Campo novo na resposta da API: o mock do e2e não avisa
+*2026-12-11 · revisão `qa` da [spec 024](specs/024-alertas-metas-e-resumos/spec.md), parte (a)*
+
+- **O que aconteceu:** `spendingEnabled` entrou em `GET /api/reminders` e no schema zod, mas não no mock de `web/e2e/layout.spec.ts`. A tela abriria com o interruptor `undefined`, e o "Salvar" falharia no zod com a mensagem do horário.
+- **Por quê:** o mock é um objeto solto, sem tipo: typecheck, lint e vitest passam.
+- **Como evitar:** a cada campo novo numa resposta usada pelo front, procurar um campo vizinho em `web/e2e` e acrescentar o novo nos mocks.
+- **Regra em:** `web/e2e/layout.spec.ts` (mock de `/api/reminders`).
+
+## L66 — Desde o PG 12, um CTE não garante "filtrar antes de somar"
+*2026-12-11 · revisão `security` da [spec 024](specs/024-alertas-metas-e-resumos/spec.md), parte (a)*
+
+- **O que aconteceu:** o claim do alerta de gasto filtrava em `candidates` (ligado, com aparelho, na janela, ainda não enviado) e só depois somava as despesas. Mas um CTE referenciado uma vez é embutido na consulta, e a ordem fica com o planejador. A janela vinha de um CTE de 1 linha, que não reduz nada na estimativa. Numa ordem ruim, as somas rodariam em todo ciclo, 1 440 vezes por dia.
+- **Por quê:** desde o PostgreSQL 12, CTE deixou de ser barreira de otimização, salvo `MATERIALIZED` ou `FOR UPDATE`.
+- **Como evitar:** `as materialized` no CTE que filtra; a condição de horário só com o parâmetro (vira um filtro avaliado uma vez); e uma guarda no C# para nem chamar o banco fora da janela. Dimensionar pela cota (L58, L65): 5 000 lançamentos por dia, sem teto total.
+- **Regra em:** `0026_alerta_de_gasto.sql` (`candidates as materialized`), `ReminderRules.IsAfternoonWindow`, `DailyReminderJob.RunSpendingAsync`.
+
 ## L65 — Reaproveitar a consulta de uma tela num agregado multiplica o custo pela cota
 *2026-12-11 · revisão `security` da [spec 023](specs/023-proxima-fatura-no-inicio/spec.md)*
 

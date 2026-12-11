@@ -17,12 +17,13 @@ function devicesText(devices: number): string {
 }
 
 /**
- * Os três avisos do dia (spec 020), cada um com o seu interruptor, e a hora do "lançar o dia" (spec 018,
- * RN3). Vale para todos os aparelhos da pessoa. O estado local nasce da primeira leitura e não é recriado
+ * Os avisos (spec 020 e o alerta de gasto da spec 024), cada um com o seu interruptor, e a hora do
+ * "lançar o dia" (spec 018, RN3). Vale para todos os aparelhos da pessoa. O estado local nasce da primeira leitura e não é recriado
  * quando a lista é recarregada depois de salvar (senão a confirmação "Preferências salvas" sumiria).
  */
 export function ReminderPreferencesForm({ settings }: { settings: ReminderSettings }) {
   const [marketEnabled, setMarketEnabled] = useState(settings.marketEnabled);
+  const [spendingEnabled, setSpendingEnabled] = useState(settings.spendingEnabled);
   const [monthEnabled, setMonthEnabled] = useState(settings.monthEnabled);
   const [enabled, setEnabled] = useState(settings.enabled);
   const [time, setTime] = useState(settings.time);
@@ -31,7 +32,7 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = reminderSettingsSchema.safeParse({ enabled, time, monthEnabled, marketEnabled });
+    const parsed = reminderSettingsSchema.safeParse({ enabled, time, monthEnabled, marketEnabled, spendingEnabled });
     if (!parsed.success) {
       setFieldError(parsed.error.issues[0]?.message ?? null);
       return;
@@ -65,6 +66,13 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
         description="Às 10:00, em dias úteis: dólar, Selic e inflação."
         checked={marketEnabled}
         onChange={setMarketEnabled}
+      />
+      <NoticeSwitch
+        id="aviso-gasto"
+        label="Alerta de gastos"
+        description="Entre 15:00 e 18:00, uma vez por mês: quando o mês passar da sua média mensal. Nesse dia, ele substitui o aviso das 15:00."
+        checked={spendingEnabled}
+        onChange={setSpendingEnabled}
       />
       <NoticeSwitch
         id="aviso-mes"

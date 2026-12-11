@@ -47,8 +47,10 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
             que você confirmar.
           </li>
           <li>
-            <strong>Notificações, se você ligar:</strong> quais avisos e em que horário e, para cada aparelho, o endereço
-            de entrega e as chaves de cifra que o navegador cria.
+            <strong>Notificações, se você ligar:</strong> quais avisos estão ligados, o horário e a data do último envio
+            de cada um e, para cada aparelho, o endereço de entrega e as chaves de cifra que o navegador cria. O alerta
+            de gastos compara, na hora, as despesas do mês com a média dos 3 meses anteriores; dessa conta só fica
+            guardada a data em que o alerta saiu.
           </li>
           <li>
             <strong>Chaves de acesso, se você gerar:</strong> o nome que você deu, os 4 últimos caracteres, a validade e
@@ -97,7 +99,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
         </li>
         <li>
           <strong>O que não fazemos:</strong> não vendemos nem alugamos dados, não mostramos anúncios, não usamos
-          analytics nem rastreio, não montamos perfil de consumo e não usamos seus dados para treinar inteligência
+          analytics nem rastreio, não montamos perfil de consumo para anúncios nem para terceiros (as comparações com a
+          sua própria média servem só para mostrar a você) e não usamos seus dados para treinar inteligência
           artificial.
         </li>
       </ul>

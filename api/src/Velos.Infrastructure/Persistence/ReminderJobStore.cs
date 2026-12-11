@@ -5,7 +5,7 @@ using Velos.Domain.Reminders;
 
 namespace Velos.Infrastructure.Persistence;
 
-/// <summary>O agendador, pelo papel <c>velos_jobs</c> (ADR 0025): só as funções da 0017 e da 0019.</summary>
+/// <summary>O agendador, pelo papel <c>velos_jobs</c> (ADR 0025): só as funções da 0017, da 0019 e da 0026.</summary>
 internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
 {
     public async Task<IReadOnlyList<DueReminder>> ClaimDueAsync(
@@ -18,7 +18,7 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         return rows.Select(row => new DueReminder(row.UserId, row.LocalDate, row.EntriesToday)).ToList();
     }
 
-    /// <summary>Uma função por aviso (0017 e 0019); o nome da função nunca vem de fora.</summary>
+    /// <summary>Uma função por aviso (0017, 0019 e 0026); o nome da função nunca vem de fora.</summary>
     private static FormattableString ClaimQuery(ReminderKind kind, DateTimeOffset at) => kind switch
     {
         ReminderKind.Day => $"""
@@ -28,6 +28,10 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         ReminderKind.Month => $"""
             select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday"
             from public.claim_due_month_reminders({at})
+            """,
+        ReminderKind.Spending => $"""
+            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday"
+            from public.claim_due_spending_alerts({at})
             """,
         ReminderKind.Market => $"""
             select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday"
