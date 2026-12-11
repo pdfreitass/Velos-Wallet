@@ -1,7 +1,9 @@
 using System.Net;
+using System.Reflection;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging.Abstractions;
 using Velos.Application.Reminders;
+using Velos.Domain.Indicators;
 using Velos.Domain.Reminders;
 using Velos.Infrastructure.Push;
 
@@ -45,6 +47,42 @@ public sealed class WebPushSenderTests : IDisposable
         Assert.Equal("aes128gcm", request.ContentEncoding);
         Assert.StartsWith("vapid t=", request.Authorization, StringComparison.Ordinal);
         Assert.InRange(request.BodyLength, 86 + 17, 4096);
+    }
+
+    /// <summary>
+    /// O serviço de push não decifra, mas vê o tamanho do corpo. Se cada aviso tivesse um tamanho, saberia
+    /// que "o gasto da pessoa passou da média" sem ler nada. Por isso todos saem com o mesmo tamanho.
+    /// </summary>
+    [Fact]
+    public async Task Every_kind_of_notification_leaves_with_the_same_size()
+    {
+        foreach (var message in AllNotifications().Distinct())
+        {
+            await Sender.SendAsync(Target, message, default);
+        }
+
+        var size = Assert.Single(_handler.Requests.Select(request => request.BodyLength).Distinct());
+        Assert.Equal(86 + WebPushEncryption.PaddedLength + 16, size);
+
+        // Os cabeçalhos também não podem separar um aviso do outro.
+        Assert.Single(_handler.Requests.Select(request => (request.Ttl, request.Urgency)).Distinct());
+        Assert.All(_handler.Requests, request => Assert.False(request.HasTopic));
+    }
+
+    /// <summary>
+    /// Guarda do teste acima: um aviso novo em <see cref="ReminderMessages"/> tem de entrar em
+    /// <see cref="AllNotifications"/>, senão um texto grande demais voltaria a ter tamanho próprio sem ninguém ver.
+    /// </summary>
+    [Fact]
+    public void The_size_test_covers_every_kind_of_notification()
+    {
+        var kinds = typeof(ReminderMessages)
+            .GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Where(method => method.ReturnType == typeof(ReminderMessage))
+            .Select(method => method.Name)
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(["Daily", "Market", "Month", "Spending", "Test"], kinds);
     }
 
     [Theory]
@@ -99,6 +137,43 @@ public sealed class WebPushSenderTests : IDisposable
         Assert.Empty(_handler.Requests);
     }
 
+    /// <summary>
+    /// Todos os textos de <see cref="ReminderMessages"/>: os 7 primeiros dias de cada mês passam por todos os
+    /// meses, por todas as variações da frase (o dia do ano) e por um domingo.
+    /// </summary>
+    private static IEnumerable<ReminderMessage> AllNotifications()
+    {
+        for (var month = 1; month <= 12; month++)
+        {
+            for (var dayOfMonth = 1; dayOfMonth <= 7; dayOfMonth++)
+            {
+                var day = new DateOnly(2026, month, dayOfMonth);
+                yield return ReminderMessages.Daily(day, 0);
+                yield return ReminderMessages.Daily(day, 1);
+                yield return ReminderMessages.Daily(day, int.MaxValue);
+                yield return ReminderMessages.Month(day);
+                yield return ReminderMessages.Spending(day);
+            }
+        }
+
+        // O pior caso do mercado: os três indicadores com o número mais comprido do decimal (o mínimo, com sinal).
+        var reference = new DateOnly(2026, 12, 10);
+        yield return ReminderMessages.Market(
+        [
+            new Indicator(IndicatorKind.Dollar, decimal.MinValue, reference),
+            new Indicator(IndicatorKind.Selic, decimal.MinValue, reference),
+            new Indicator(IndicatorKind.Ipca12Months, decimal.MinValue, reference),
+        ])!;
+        yield return ReminderMessages.Market(
+        [
+            new Indicator(IndicatorKind.Dollar, 5.4321m, reference),
+            new Indicator(IndicatorKind.Selic, 15m, reference),
+            new Indicator(IndicatorKind.Ipca12Months, 4.68m, reference),
+        ])!;
+        yield return ReminderMessages.Market([new Indicator(IndicatorKind.Selic, 15m, reference)])!;
+        yield return ReminderMessages.Test();
+    }
+
     public void Dispose()
     {
         _http.Dispose();
@@ -107,7 +182,8 @@ public sealed class WebPushSenderTests : IDisposable
         _key.Dispose();
     }
 
-    private sealed record SeenRequest(HttpMethod Method, string Uri, string? Ttl, string? ContentEncoding, string? Authorization, int BodyLength);
+    private sealed record SeenRequest(
+        HttpMethod Method, string Uri, string? Ttl, string? Urgency, bool HasTopic, string? ContentEncoding, string? Authorization, int BodyLength);
 
     private sealed class FakeHandler : HttpMessageHandler
     {
@@ -126,6 +202,8 @@ public sealed class WebPushSenderTests : IDisposable
                 request.Method,
                 request.RequestUri!.ToString(),
                 request.Headers.TryGetValues("TTL", out var ttl) ? ttl.Single() : null,
+                request.Headers.TryGetValues("Urgency", out var urgency) ? urgency.Single() : null,
+                request.Headers.Contains("Topic"),
                 request.Content.Headers.ContentEncoding.SingleOrDefault(),
                 request.Headers.TryGetValues("Authorization", out var auth) ? auth.Single() : null,
                 body.Length));

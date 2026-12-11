@@ -6,6 +6,10 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — Push de tamanho fixo — sem deploy
+#### Segurança
+- Todo push sai cifrado com o mesmo tamanho (texto preenchido até 512 octetos, RFC 8188; 614 no fio). Antes, os avisos saíam com 46 tamanhos diferentes, e o serviço de push (Apple, Google, Mozilla, Microsoft) conseguia saber qual tinha saído sem decifrar nada. Um teste-guarda falha se um aviso novo não entrar na lista dos que se medem.
+
 ### 2026-12-11 — Alerta de gasto acima do normal (spec 024, parte a; ideia I1) — migration aplicada, falta o deploy
 #### Adicionado
 - Um push **por mês**, entre 15:00 e 18:00, quando as despesas do mês passam da **média mensal dos 3 meses completos anteriores** (soma ÷ meses com despesa, como a simulação da spec 012). O mês do primeiro lançamento da pessoa não entra na média; sem histórico, o alerta não sai.
