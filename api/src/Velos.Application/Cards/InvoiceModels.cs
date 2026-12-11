@@ -23,6 +23,12 @@ public sealed record InvoiceView(
     IReadOnlyList<TransactionListItem> Items,
     IReadOnlyList<TransactionListItem> Payments);
 
+/// <summary>Um período de fatura a somar (spec 023): o cartão, o primeiro dia e o fechamento, inclusive.</summary>
+public sealed record InvoicePeriodKey(Guid CardId, DateOnly PeriodStart, DateOnly ClosingDate);
+
+/// <summary>Só as somas de um período (spec 016, RN10), sem as linhas.</summary>
+public sealed record InvoicePeriodTotals(Guid CardId, DateOnly PeriodStart, long TotalCents, long PaymentsCents);
+
 /// <summary>O que o banco devolve para um período: as linhas e as somas (feitas no SQL).</summary>
 public sealed record InvoicePeriod(
     long TotalCents,

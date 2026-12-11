@@ -106,11 +106,16 @@
 
 ## 🟡 Em andamento
 
+**Próxima fatura no Início** ([spec 023](specs/023-proxima-fatura-no-inicio/spec.md), ideia I8), 2026-12-11:
+- feitos: a regra, a rota `GET /api/dashboard/invoices`, o bloco "Faturas" no Início, os testes (875 na API com o banco local, 106 no front) e as revisões `qa` e `security`;
+- falta: o commit, o deploy e conferir no navegador (CA1 a CA6, CA-a11y).
+
 **Chave de acesso pessoal** ([spec 022](specs/022-chave-de-acesso-pessoal/spec.md), [ADR 0031](adr/0031-chave-de-acesso-pessoal.md)), 2026-12-11:
 - feitos: banco, API, tela em `/perfil`, testes (852 no total, com o banco local) e as revisões `security` e `qa`;
 - decidido: a chave lê e lança, mas não edita nem apaga movimentações;
-- feitos em 2026-12-11: o `db push` da migration `0025` (conferido só lendo: ACL, RLS e grants iguais aos testes) e o commit;
-- falta: o deploy, e depois o CA1 (`curl`) e o CA-a11y (navegador).
+- feitos em 2026-12-11: o `db push` da migration `0025` (conferido só lendo: ACL, RLS e grants iguais aos testes), o commit, o PR #59 e o deploy;
+- CA1 provado de ponta a ponta pelo agente Hermes no Telegram (lançou uma despesa de teste, depois apagada);
+- falta: o CA-a11y (a tela de chaves em 375 px, nos dois temas).
 
 **Correção da auditoria de segurança** ([spec 021](specs/021-endurecimento-seguranca/spec.md)), a partir de 2026-12-11:
 - feitos: o código (banco, API, front) e a documentação;

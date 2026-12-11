@@ -35,7 +35,8 @@ As regras que sustentam a decisão:
    a RLS.
 2. **Escopo negado por padrão, por atributo.** Só as ações marcadas com `[AllowPersonalAccessToken]`
    aceitam chave. Um portão depois da autenticação recusa o resto com 403. Ação nova nasce
-   fechada, como a rota nova nasce privada no ADR 0015.
+   fechada, como a rota nova nasce privada no ADR 0015. A lista das ações abertas fica fixa em
+   `AccessKeyScopeTests` (2026-12-11, spec 023): abrir uma ação à chave exige mudar o teste.
 3. **Chave ou recusa.** Um pedido com `Bearer vw_pat_` não usa cookie, renovação nem CSRF. Por
    isso ele é aceito só se a chave for válida e a ação estiver no escopo. Uma chave inválida dá 401
    em qualquer rota, inclusive nas públicas.

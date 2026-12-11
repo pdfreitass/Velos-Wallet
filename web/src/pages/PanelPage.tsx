@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { LoadError } from "@/components/shared/LoadError";
 import { buttonVariants } from "@/components/ui/button";
 import { useCurrentUser } from "@/features/auth/api";
+import { InvoicesHomeBlock } from "@/features/cards/InvoicesHomeBlock";
 import { useDashboard, type Dashboard } from "@/features/dashboard/api";
 import { BalanceCards } from "@/features/dashboard/BalanceCards";
 import { CategorySpending } from "@/features/dashboard/CategorySpending";
@@ -82,6 +83,8 @@ function DashboardContent({ data, month, isStale, onMonthChange }: DashboardCont
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
       <div className="space-y-6">
         <BalanceCards data={data} />
+        {/* Spec 023: a próxima fatura de cada cartão. Só monta com cartão, para não piscar o esqueleto. */}
+        {data.creditCardCount > 0 ? <InvoicesHomeBlock /> : null}
         {/* RN9 da spec 006: as metas ficam junto dos saldos, no que é "hoje" (o mês fica à direita). */}
         <GoalsHomeBlock />
         {/* Spec 019: informação pública do mercado, depois do que é da pessoa. */}

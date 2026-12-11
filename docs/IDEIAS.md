@@ -14,14 +14,14 @@
 
 | # | Ideia | Tamanho | Depende de |
 |---|---|---|---|
-| [I1](#i1--assistente-proativo-lembretes-e-resumos) | Assistente proativo: lembretes e resumos | G | 🟡 **lembrete diário feito na [spec 018](specs/018-lembretes-push/spec.md)**; faltam alertas, metas e resumos |
+| [I1](#i1--assistente-proativo-lembretes-e-resumos) | Assistente proativo: lembretes e resumos | G | 🟡 **lembrete diário feito na [spec 018](specs/018-lembretes-push/spec.md)**; alertas, metas e resumos na [spec 024](specs/024-alertas-metas-e-resumos/spec.md) (rascunho) |
 | [I2](#i2--assinatura-do-velos-saas-com-7-dias-grátis) | Assinatura do Velos (SaaS) | G | LGPD, CNPJ, gateway, push |
 | [I3](#i3--central-de-notícias-financeiras) | Central de notícias financeiras | G | API externa, IA, licenciamento |
 | [I4](#i4--velos-score) | Velos Score (0 a 100) | M | histórico de uso real |
 | [I5](#i5--e-se-você-não-tivesse-gastado) | "E se você não tivesse gastado?" | M | nada novo — ✅ **virou a [spec 012](specs/012-simulacao-de-corte/spec.md)** |
 | [I6](#i6--radar-de-assinaturas-do-usuário) | Radar de assinaturas do usuário | M | recorrência (fora do escopo) |
 | [I7](#i7--velos-ai-atendimento) | Velos AI (atendimento) | G | painel admin, IA, base de conhecimento |
-| [I8](#i8--próxima-fatura-no-início) | Próxima fatura no Início | P | spec 016 (feita); cabe na spec 017 |
+| [I8](#i8--próxima-fatura-no-início) | Próxima fatura no Início | P | ✅ **virou a [spec 023](specs/023-proxima-fatura-no-inicio/spec.md)** (fora da 017) |
 | [I9](#i9--marcar-a-fatura-como-paga) | Marcar a fatura como paga | M | spec 016 (feita) |
 
 **Leia antes a seção [Dependências em comum](#dependências-em-comum)**: quatro peças que não existem
@@ -449,6 +449,10 @@ sem querer. O prompt já manda proteger; some com [D-D](#d-d--lgpd-item-l1-da-au
 ## I8 — Próxima fatura no Início
 
 *2026-12-11*
+
+> ✅ **Saiu do caderno em 2026-12-11: é a [spec 023 — Próxima fatura no Início](specs/023-proxima-fatura-no-inicio/spec.md).**
+> As duas perguntas abaixo foram decididas lá: não entra na 017, e o bloco mostra a fatura fechada
+> enquanto não vence e ainda há valor a pagar; depois, a aberta.
 
 ### O que é
 
