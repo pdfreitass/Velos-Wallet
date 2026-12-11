@@ -100,6 +100,11 @@
 
 ## 🟡 Em andamento
 
+**Correção da auditoria de segurança** ([spec 021](specs/021-endurecimento-seguranca/spec.md)), a partir de 2026-12-11:
+- feitos: o código (banco, API, front) e a documentação;
+- em andamento: o deploy, a VPS, o backup privado, o GitHub e a LGPD ([spec 014](specs/014-lgpd-privacidade-e-termos/tasks.md));
+- com o Pedro: o que exige painel, DNS ou senha, listado no [tasks.md](specs/021-endurecimento-seguranca/tasks.md).
+
 **Etapa 8 — PWA** ([spec 009](specs/009-pwa/tasks.md)): T1–T5 feitas (ícones, manifest, `index.html`, service worker, instalável confirmado pelo Pedro). **Em 2026-11-03 o teste offline (CA6) saiu da lista:** virou E2E com Playwright ([ADR 0022](adr/0022-testes-e2e-com-playwright.md)) — e encontrou um bug real, já corrigido: o TanStack Query no padrão `online` pausava toda query nova sem internet, e a tela ficava em "Carregando…" eterno em vez do estado de erro. **Correção no ar desde 2026-11-03**: a sonda E2E completa passou contra a produção depois do deploy (CA9 + `aria-live` estrutural + CA6 offline, 1/1) e o `readonly` fechou 4/4. **iPhone confirmado pelo Pedro no mesmo dia (CA4/CA5: instalado na tela de início, uso diário por email)**. Faltam: **Android (CA3)**, o **login com Google no iPhone (P3)** e ouvir o `aria-live` num leitor de tela.
 
 > **Atenção ao testar o PWA:** o navegador embutido do Claude **não registra service worker** — falha sempre com *"An unknown error occurred when fetching the script"*. Testar no Chrome de verdade. Confirmado em 2026-11-01: lá o SW chega a `activated` normalmente, com a CSP completa em toda resposta.

@@ -6,6 +6,38 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — Correção da auditoria de segurança (spec 021)
+#### Segurança
+- **Banco** (migrations `0020` a `0023`, [ADR 0028](adr/0028-privilegios-minimos-e-regras-no-banco.md)):
+  - a função do bloqueio de login só corre como o papel novo `velos_lockout`, e `anon` não executa nada; a API nem assume mais o `anon`;
+  - os grants padrão do Supabase foram revogados, inclusive o EXECUTE global de funções novas;
+  - limites de valor, data e texto no próprio banco (o tamanho do nome conta os espaços);
+  - a hora de criação de um lançamento não muda depois (a cota diária não é contornada);
+  - o tipo da conta não muda; parcela só em cartão;
+  - o host do push é conferido também no banco, e um aparelho não toma a inscrição de outra pessoa;
+  - cotas por pessoa: 50 contas, 200 categorias, 100 metas, 5 000 lançamentos e 1 000 aportes por dia.
+- **Sair** revoga a sessão no Supabase mesmo com o token de acesso vencido, e nunca é recusado por limite: os cookies saem sempre.
+- **Renovação da sessão:** pedidos simultâneos partilham uma só chamada.
+- **Cookies** com prefixo `__Host-`/`__Secure-` ([ADR 0029](adr/0029-captcha-opcional-e-cookies-com-prefixo.md)). Quem já estava logado continua logado: o refresh token antigo ainda é lido até 2027-01-11; o token de acesso antigo, não.
+- **CAPTCHA Turnstile opcional** no login, cadastro, reenvio e recuperação de senha. Fica desligado até o Pedro configurar a chave. CAPTCHA recusado não conta como tentativa do bloqueio.
+- **Cabeçalhos:**
+  - `Permissions-Policy`, `Cross-Origin-Opener-Policy` e `Cross-Origin-Resource-Policy`;
+  - HSTS de 1 ano;
+  - sem o cabeçalho `Server`;
+  - os cabeçalhos valem também nas respostas de erro.
+- **Limites:**
+  - corpo de no máximo 64 KB;
+  - importação para na linha 501, com no máximo 10 importações por minuto;
+  - valores absurdos no extrato viram linha inválida.
+- **Erros:** dado inválido responde 400, e limite atingido responde 409 com uma mensagem clara. Antes, os dois davam 503.
+- **Lançamento sem duplicar:** o formulário manda uma `Idempotency-Key`, e tocar em "Salvar" de novo devolve o mesmo lançamento. A mesma chave com outro conteúdo responde 409.
+- **Links do e-mail e do Google:** só uma troca certa consome o verificador; um link de outro site não interrompe o fluxo.
+- **Ticket de troca de senha:** vale 5 minutos.
+- **`/api/health/ready`:** consulta o banco no máximo a cada 10 s.
+#### Adicionado
+- `/.well-known/security.txt` e `robots.txt`.
+- `scripts/test-db.ps1`: os testes de banco rodam num Postgres local com todas as migrations, nunca em produção ([ADR 0027](adr/0027-postgres-local-para-testes-de-banco.md)).
+
 ### 2026-12-11 — Três avisos por dia e indicadores do Banco Central (specs 019 e 020)
 #### Adicionado
 - **Pedido de notificações ao abrir o app instalado**: um cartão no topo com "Ativar notificações" (abre o pedido do sistema) e "Agora não" (não volta a perguntar neste aparelho). O iPhone só mostra o pedido depois de um toque, por isso é um cartão e não um pedido automático.

@@ -7,6 +7,46 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L55 — CHECK com `length(trim(x))` aceita texto sem fim
+*2026-12-11 · revisão de segurança da [spec 021](specs/021-endurecimento-seguranca/spec.md)*
+
+- **O que aconteceu:** os limites de nome da `0009` e da `0013` mediam `length(trim(name))`. `'Conta'` seguido de um milhão de espaços passava, e uma conta guardava MBs.
+- **Por quê:** o `trim()` servia para recusar nome só de espaços (`> 0`) e foi copiado para o limite superior.
+- **Como evitar:** `trim()` só no limite de baixo. O de cima mede o texto bruto: `length(x) <= N`.
+- **Regra em:** `0022_limites_e_regras_no_banco.sql` e no teste `Values_dates_and_texts_have_the_same_limits_as_the_api`.
+
+## L54 — `ALTER DEFAULT PRIVILEGES … IN SCHEMA` não tira o EXECUTE de `PUBLIC`
+*2026-12-11 · revisão de segurança da spec 021*
+
+- **O que aconteceu:** a `0021` revogou os padrões "in schema public", e o teste de catálogo passou. Mesmo assim, toda função nova nasceria executável por `anon` e `authenticated` via `PUBLIC`.
+- **Por quê:** o EXECUTE de `PUBLIC` em funções é um padrão **global** do Postgres (`defaclnamespace = 0`). A forma "in schema" só desfaz grants feitos por schema, e o teste só olhava as linhas por schema.
+- **Como evitar:** `alter default privileges for role postgres revoke execute on functions from public;`, sem `in schema`, e testar a linha global.
+- **Regra em:** `0021_privilegios_minimos.sql` e `SecurityHardeningTests.Catalog_has_no_open_doors`.
+
+## L53 — Revogar um privilégio que o código em produção usa quebra a versão antiga
+*2026-12-11 · revisão de segurança da spec 021*
+
+- **O que aconteceu:** o plano dizia que a API antiga continuava funcionando depois das migrations. Não continuava: ela chamava o bloqueio de login como `anon`, e a `0020` tirou esse EXECUTE. O login por senha cairia (503) até a API nova subir, e voltar a imagem antiga não resolveria.
+- **Por quê:** "o `velos_api` herda o papel" era falso. Ele é `noinherit` e recebe os papéis com `inherit false`.
+- **Como evitar:** em migration que **tira** privilégio, conferir o que o código em produção chama e com qual papel. Ou subir em duas fases (dar → deploy → tirar), ou deixar a janela em segundos (construir a imagem antes, `db push`, trocar o contêiner) com o SQL de volta escrito antes.
+- **Regra em:** [ADR 0028](adr/0028-privilegios-minimos-e-regras-no-banco.md), seção "Deploy".
+
+## L52 — Testes de integração rodavam contra o banco de produção
+*2026-12-11 · [spec 021](specs/021-endurecimento-seguranca/spec.md), achado VW-41*
+
+- **O que aconteceu:** os testes de banco liam a connection string de uma variável e rodavam onde ela apontasse, na prática o Supabase de produção, criando e apagando linhas de um usuário de teste (ver L48 e L49).
+- **Por quê:** não havia banco local, e o Supabase CLI local sobe ~2 GB de serviços.
+- **Como evitar:** `scripts/test-db.ps1` sobe um Postgres 17 no Docker, aplica todas as migrations e roda os testes. O `DatabaseFact` **pula** qualquer host que não seja local.
+- **Regra em:** [ADR 0027](adr/0027-postgres-local-para-testes-de-banco.md).
+
+## L51 — O Supabase concede por padrão muito mais do que o app usa
+*2026-12-11 · migrations `0020` e `0021`, achados VW-03 e VW-14*
+
+- **O que aconteceu:** `anon` podia executar `reserve_login_attempt` (encher a tabela de bloqueios de qualquer e-mail) e, pelos *default privileges*, toda tabela nova nascia com grants para `anon` e `authenticated`, inclusive TRUNCATE.
+- **Por quê:** o Supabase faz isso para o Data API funcionar sem configuração. O Velos nunca usou o Data API (ADR 0013), mas herdou os grants.
+- **Como evitar:** a `0021` revogou os padrões. **Tabela nova = grant explícito na migration**, e o teste de catálogo em `SecurityHardeningTests` falha se `anon` ganhar algo.
+- **Regra em:** [ADR 0028](adr/0028-privilegios-minimos-e-regras-no-banco.md) e no checklist do agente `security`.
+
 ## L50 — Check com `between` deixa passar NULL
 *2026-12-10 · migration `0015_fatura_e_parcelas.sql`, corrigida pela `0016`*
 

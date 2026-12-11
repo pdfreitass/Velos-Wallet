@@ -42,6 +42,14 @@ O bloqueio mora **no banco**, e quem o aplica é **a API, antes de chamar o Supa
   - **Banco fora do ar = ninguém entra.** É o preço da falha fechada.
 - **O que passa a ser regra:** nenhum login por senha sem passar pelo `SignInHandler`. Se surgir outro caminho de login por senha, ele aplica o mesmo bloqueio.
 
+## Emenda (2026-12-11, spec 021)
+
+O bloqueio agora roda no papel `velos_lockout` (migration `0020`), e não mais como `anon`. Ninguém de
+fora chama as funções, então caiu o argumento contra "devolver a tentativa". Quando o GoTrue responde
+`captcha_failed`, a tentativa volta (`release_login_attempt`). Ele confere o CAPTCHA antes da senha,
+então nenhuma senha foi testada. Sem isso, com o CAPTCHA ligado, cinco pedidos com token falso
+bloqueariam o e-mail de qualquer pessoa sem custo nenhum. Senha errada continua contando, como antes.
+
 ## Quando revisitar
 
 - Se o Supabase passar a oferecer bloqueio por email ou CAPTCHA no endpoint de senha (aí o bloqueio pode ir para lá e fechar o desvio pela chave publicável).

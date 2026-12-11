@@ -115,6 +115,10 @@ Todas as respostas com `Cache-Control: no-store`. Erros como **`ProblemDetails`*
 
 ## Sessão, cookies e CSRF
 
+> **Nomes atuais (spec 021, ADR 0029):** `__Host-velos_at`, `__Secure-velos_rt`, `__Secure-velos_pw_reset`,
+> `__Host-velos_pkce`, `__Host-velos_oauth`, `__Host-velos_signup`. Os cookies de fluxo usam Path `/`
+> (exigência do `__Host-`), e o ticket de senha vale 5 min. A tabela abaixo é o desenho original.
+
 | Cookie | Conteúdo | Atributos |
 |---|---|---|
 | `velos_at` | access token | `HttpOnly; Secure; SameSite=Lax; Path=/`, vida = `expires_in` |
