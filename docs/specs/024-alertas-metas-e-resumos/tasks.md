@@ -9,7 +9,7 @@
 - [x] **T3** — Aplicação e Infra: o claim no `ReminderJobStore`, o `Spending` antes do `Month` no job, `SpendingEnabled` nas preferências + testes
 - [x] **T4** — Front: o interruptor "Alerta de gastos" na página Notificações
 - [x] **T5** — Checks completos, revisões `qa` e `security`, docs (CHANGELOG, ROADMAP, IDEIAS). API: 892 testes com o banco local; front: 107. Revisões sem crítico, alto nem médio; correções aplicadas (L66, L67, política v3). Fica para depois o push de tamanho fixo (risco baixo, mexe em todos os avisos).
-- [ ] **T6** — Commit e PR; `db push` da 0026 com autorização do Pedro; deploy; CA1 e CA5 em produção
+- [ ] **T6** — Commit e PR; `db push` da 0026 com autorização do Pedro; deploy; CA1 e CA5 em produção. Feitos em 2026-12-11: commits c79f73a e 74baf3b, PR #61 (10 checks verdes) e o `db push` da 0026 (conferido só lendo: colunas, função só para `velos_jobs`, grant só em `spending_enabled`). O Pedro aceitou o risco do horário (ADR 0025). Falta o merge, o deploy e o CA1/CA5.
 
 ## Parte (b) — metas
 

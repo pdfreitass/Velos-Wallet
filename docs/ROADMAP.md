@@ -108,7 +108,8 @@
 
 **Alerta de gasto acima do normal** ([spec 024](specs/024-alertas-metas-e-resumos/spec.md), parte a, ideia I1), 2026-12-11:
 - feitos: a migration `0026`, o alerta no agendador antes do aviso das 15h, o interruptor na página Notificações, a política de privacidade v3, os testes (892 na API com o banco local, 107 no front) e as revisões `qa` e `security`;
-- falta: o commit, o `db push` da `0026` (com autorização do Pedro), o deploy e o CA1/CA5 em produção;
+- feitos em 2026-12-11: o commit, o PR #61 e o `db push` da `0026` (conferido só lendo);
+- falta: o merge, o deploy e o CA1/CA5 em produção;
 - depois: a parte (b), avisos de meta, e a (c), resumos.
 
 **Próxima fatura no Início** ([spec 023](specs/023-proxima-fatura-no-inicio/spec.md), ideia I8), 2026-12-11:

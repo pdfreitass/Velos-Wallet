@@ -6,12 +6,12 @@
 
 ## [Não lançado]
 
-### 2026-12-11 — Alerta de gasto acima do normal (spec 024, parte a; ideia I1) — sem commit, falta o `db push` e o deploy
+### 2026-12-11 — Alerta de gasto acima do normal (spec 024, parte a; ideia I1) — migration aplicada, falta o deploy
 #### Adicionado
 - Um push **por mês**, entre 15:00 e 18:00, quando as despesas do mês passam da **média mensal dos 3 meses completos anteriores** (soma ÷ meses com despesa, como a simulação da spec 012). O mês do primeiro lançamento da pessoa não entra na média; sem histórico, o alerta não sai.
 - O texto diz o mês e "sua média mensal", nunca o valor, e abre o Início. No dia em que sai, o aviso das 15h não sai: no máximo um push na janela.
 - Interruptor **"Alerta de gastos"** na página Notificações, ligado por padrão. Um app aberto numa versão anterior não o religa.
-- Migration `0026_alerta_de_gasto.sql`: `spending_enabled` e `spending_last_sent_on` em `reminder_settings` e a função `claim_due_spending_alerts`, só para o agendador. A exportação leva as duas colunas novas.
+- Migration `0026_alerta_de_gasto.sql` (aplicada em produção em 2026-12-11): `spending_enabled` e `spending_last_sent_on` em `reminder_settings` e a função `claim_due_spending_alerts`, só para o agendador. A exportação leva as duas colunas novas.
 - A política de privacidade passou para a versão 3: diz que o alerta compara as despesas do mês com a média e que só guarda a data do envio.
 #### Segurança
 - Revisões `qa` e `security`: nenhum crítico, alto nem médio. Corrigido: as somas só rodam para quem pode receber (`candidates as materialized`, e o job nem chama o banco fora das 15h–18h, L66); o `for update` repete `spending_enabled`; a função também é revogada do `service_role`. Testes novos: outra pessoa não entra nas somas, virada de ano, e a data de envio não se grava nem pelo `insert`.

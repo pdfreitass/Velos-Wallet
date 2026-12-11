@@ -59,3 +59,12 @@ Três perguntas: **onde corre o agendador**, **como não enviar duas vezes**, **
 - A chave privada VAPID vive só no `.env` da VPS (`Push__PrivateKey`). Trocá-la obriga cada aparelho a
   ativar de novo.
 - Novos tipos de aviso (meta, fatura, resumo) reaproveitam o envio e o padrão "marcar e devolver" no banco.
+- **Risco aceito (Pedro, 2026-12-11, spec 024): o horário revela o alerta de gasto a quem desligou o aviso
+  das 15h.** O serviço de push (Apple, Google, Mozilla, Microsoft) não lê o texto, mas vê quando cada push
+  chega. Com o aviso das 15h ligado (o padrão), o alerta sai no lugar dele, no mesmo horário: não dá para
+  distinguir. Com o aviso das 15h desligado e o alerta ligado, um push entre 15h e 18h só pode ser o alerta,
+  e o serviço fica sabendo, sem decifrar, que os gastos daquela pessoa passaram da média no mês. Ficou assim
+  porque só afeta quem desligou o aviso das 15h e só o serviço de push, que já recebe todos os avisos. A
+  alternativa recusada: só mandar o alerta com o aviso das 15h ligado (o interruptor dele dependeria do outro).
+  Cada aviso novo (metas, resumos) deve responder à mesma pergunta: num dia em que ele sai, haveria um push
+  naquele horário de qualquer forma?
