@@ -39,6 +39,11 @@ public sealed class VapidKeys : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(subject);
         if (string.IsNullOrWhiteSpace(privateKeyBase64)) return new VapidKeys(null, subject);
+        // A Apple recusa o JWT sem um contato válido: falhar no arranque, não no primeiro envio.
+        if (!subject.StartsWith("https://", StringComparison.Ordinal) && !subject.StartsWith("mailto:", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Com Push:PrivateKey, App:PublicOrigin tem de ser https (contato do VAPID).");
+        }
 
         byte[] der;
         try
@@ -62,7 +67,12 @@ public sealed class VapidKeys : IDisposable
                 key.ImportPkcs8PrivateKey(der, out _);
             }
 
-            if (key.KeySize != 256) throw new InvalidOperationException("Push:PrivateKey tem de ser uma chave P-256.");
+            if (key.KeySize != 256)
+            {
+                key.Dispose();
+                throw new InvalidOperationException("Push:PrivateKey tem de ser uma chave P-256.");
+            }
+
             return new VapidKeys(key, subject);
         }
         catch (CryptographicException exception)

@@ -1,21 +1,24 @@
-using Velos.Application.Abstractions;
 using Velos.Application.Reminders;
+using Velos.Infrastructure.Push;
 
 namespace Velos.Api.Jobs;
 
 /// <summary>
 /// O agendador do lembrete diário (spec 018, ADR 0025): a cada minuto, um ciclo do
 /// <see cref="DailyReminderJob"/> num escopo novo. Um erro num ciclo é registado e o seguinte tenta
-/// de novo; quem já foi marcado como enviado hoje não volta (RN1). Sem chave VAPID, não corre.
+/// de novo; quem já foi marcado como enviado hoje não volta (RN1). Erros de aparelhos chegam juntos,
+/// num <see cref="AggregateException"/>, depois de todos tentados. Sem chave VAPID, não corre.
 /// </summary>
 internal sealed partial class DailyReminderWorker(
-    IServiceScopeFactory scopes, IPushSender sender, ILogger<DailyReminderWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, VapidKeys vapid, ILogger<DailyReminderWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!sender.IsConfigured)
+        // As chaves (singleton), não o IPushSender: este é um HttpClient tipado, que não deve viver
+        // preso a um serviço que dura o processo inteiro.
+        if (!vapid.IsConfigured)
         {
             LogDisabled(logger);
             return;

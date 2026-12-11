@@ -60,7 +60,16 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
-/** Só caminhos do próprio app ("/…"); nunca outro site ("//exemplo.com", "https://…"). */
+/**
+ * Só caminhos do próprio app. Lido como URL, e não por prefixo: "/\exemplo.com" começa com "/"
+ * mas o navegador lê "\\" como "/" e abriria outro site.
+ */
 function safePath(value) {
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : FALLBACK_URL;
+  if (typeof value !== "string" || !value.startsWith("/")) return FALLBACK_URL;
+  try {
+    const url = new URL(value, self.location.origin);
+    return url.origin === self.location.origin ? url.pathname + url.search + url.hash : FALLBACK_URL;
+  } catch {
+    return FALLBACK_URL;
+  }
 }

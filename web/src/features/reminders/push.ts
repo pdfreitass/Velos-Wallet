@@ -62,10 +62,9 @@ export function toDeviceKeys(subscription: PushSubscription): DeviceKeys {
 }
 
 async function registration(): Promise<ServiceWorkerRegistration> {
-  // Em produção o main.tsx já registou; em dev não há registo, e este garante um.
-  const existing = await navigator.serviceWorker.getRegistration();
-  if (existing) return existing;
-  await navigator.serviceWorker.register("/sw.js");
+  // Em produção o main.tsx já registou; em dev não há registo, e este garante um. Sempre o `ready`:
+  // um worker ainda a instalar recusa o subscribe ("no active service worker").
+  if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register("/sw.js");
   return navigator.serviceWorker.ready;
 }
 

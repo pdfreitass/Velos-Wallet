@@ -46,6 +46,13 @@ Três perguntas: **onde corre o agendador**, **como não enviar duas vezes**, **
 ## Consequências
 
 - A API passa a ter trabalho em segundo plano: um erro num ciclo é registado e o próximo tenta de novo.
+- Quem já foi marcado não é tentado de novo no mesmo dia: um aparelho que falha (503, tempo esgotado)
+  fica sem lembrete nesse dia. Por isso o ciclo tenta **todos** os aparelhos mesmo quando um lança
+  erro, e só depois os regista juntos.
+- `last_sent_on` só muda pelo agendador: a pessoa tem `insert`/`update` só em `enabled` e `remind_at`
+  (0018), senão limpava o dia e recebia um push por minuto pelo PostgREST.
+- No máximo 10 aparelhos por pessoa, cortados no banco (0018): o agendador envia um a um, e sem teto
+  uma conta podia travá-lo com milhares de endereços falsos.
 - Reiniciar a API entre as 21:00 e as 22:00 não perde lembretes: o ciclo seguinte apanha quem falta.
 - A chave privada VAPID vive só no `.env` da VPS (`Push__PrivateKey`). Trocá-la obriga cada aparelho a
   ativar de novo.

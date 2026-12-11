@@ -140,14 +140,49 @@ public class ReminderSqlTests
         });
     }
 
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task The_person_cannot_write_the_day_already_sent()
+    {
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            await ArrangeAsync(sql, enabled: true);
+
+            // Revisão da spec 018 (0018): limpar last_sent_on daria um push por minuto.
+            Assert.Equal("42501", await sql.FailsWithAsync("update public.reminder_settings set last_sent_on = null where user_id = @u"));
+            Assert.Equal("42501", await sql.FailsWithAsync("""
+                delete from public.reminder_settings where user_id = @u;
+                insert into public.reminder_settings (user_id, last_sent_on) values (@u, date '2001-01-01')
+                """));
+            Assert.True(await sql.SucceedsAsync("update public.reminder_settings set enabled = false, remind_at = '19:30' where user_id = @u"));
+        });
+    }
+
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Keeps_at_most_ten_devices_and_always_the_newest()
+    {
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            await ArrangeAsync(sql, enabled: true);
+            for (var index = 0; index < 11; index++)
+            {
+                await sql.SucceedsAsync($"select public.save_push_subscription('https://web.push.apple.com/teto-{index}-{Guid.NewGuid():N}', '{P256dh}', '{Auth}')");
+            }
+            var newest = $"https://web.push.apple.com/teto-ultimo-{Guid.NewGuid():N}";
+            await sql.SucceedsAsync($"select public.save_push_subscription('{newest}', '{P256dh}', '{Auth}')");
+
+            Assert.Equal(10, await sql.ScalarAsync<long>("select count(*) from public.push_subscriptions where user_id = @u"));
+            Assert.Equal(1, await sql.ScalarAsync<long>($"select count(*) from public.push_subscriptions where endpoint = '{newest}'"));
+        });
+    }
+
     /// <summary>Lembrete às 21:00, nunca enviado, e um aparelho de teste (endereço único). Devolve o endereço.</summary>
     private static async Task<string> ArrangeAsync(DbRules.Sql sql, bool enabled)
     {
         var endpoint = $"https://web.push.apple.com/teste-{Guid.NewGuid():N}";
+        // A pessoa não escreve last_sent_on (0018): apagar e criar de novo é o jeito de começar do zero.
         await sql.SucceedsAsync($"""
-            insert into public.reminder_settings (user_id, enabled, remind_at, last_sent_on)
-            values (@u, {enabled}, '21:00', null)
-            on conflict (user_id) do update set enabled = excluded.enabled, remind_at = excluded.remind_at, last_sent_on = null
+            delete from public.reminder_settings where user_id = @u;
+            insert into public.reminder_settings (user_id, enabled, remind_at) values (@u, {enabled}, '21:00');
             """);
         await sql.SucceedsAsync($"select public.save_push_subscription('{endpoint}', '{P256dh}', '{Auth}')");
         return endpoint;

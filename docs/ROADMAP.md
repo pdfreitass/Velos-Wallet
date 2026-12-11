@@ -81,7 +81,7 @@
 - Página **/lembretes**: ativar neste aparelho, ligar/desligar, hora, **Enviar teste**
 - Agendador na API a cada minuto; um lembrete por dia, nunca entre 22:00 e 08:00; texto sem valores
 - Web Push sem biblioteca (RFC 8291 + VAPID), só para serviços de push conhecidos
-- Migration `0017` aplicada; chave VAPID só no `.env` da VPS
+- Migrations `0017` e `0018` aplicadas; chave VAPID só no `.env` da VPS
 
 ### Backup do banco ([ADR 0021](adr/0021-backup-pg-dump-github-actions.md))
 *2026-11-03 — fechando o único risco sem volta*

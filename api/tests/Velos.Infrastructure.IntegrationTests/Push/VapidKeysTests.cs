@@ -83,4 +83,17 @@ public class VapidKeysTests
         Assert.StartsWith("vapid t=", header, StringComparison.Ordinal);
         Assert.EndsWith($", k={keys.PublicKey}", header, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("http://localhost:3000")]
+    [InlineData("veloswallet.com.br")]
+    public void With_a_key_the_subject_must_be_https_or_mailto(string subject)
+    {
+        using var original = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = Convert.ToBase64String(original.ExportECPrivateKey());
+
+        Assert.Throws<InvalidOperationException>(() => VapidKeys.Create(key, subject));
+        using var mail = VapidKeys.Create(key, "mailto:contato@example.com");
+        Assert.True(mail.IsConfigured);
+    }
 }

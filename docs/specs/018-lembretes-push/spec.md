@@ -57,7 +57,9 @@ perdido, e a pessoa só percebe no fim do mês.
   anotar à noite um gasto de ontem também conta como "anotou". Uma compra parcelada conta uma vez.
 - **RN6 — Domingo** o texto convida a rever a semana e o toque abre "Transações".
 - **RN7 — Um aparelho pertence a uma conta.** Se outra pessoa entra no mesmo navegador e ativa os
-  lembretes, o aparelho passa para a conta dela.
+  lembretes, o aparelho passa para a conta dela. **Sair** cancela a inscrição deste aparelho: ele deixa
+  de receber os lembretes da conta, e quem entrar depois ativa de novo. No máximo 10 aparelhos por
+  pessoa; ativar o 11.º tira o mais antigo.
 - **RN8 — Aparelho que desistiu sai sozinho.** Se o serviço de push responde que a inscrição expirou
   (404 ou 410), o servidor apaga esse aparelho.
 - **RN9 — Só serviços de push conhecidos.** O servidor só envia para endereços `https` dos serviços do

@@ -21,26 +21,44 @@ public sealed class DailyReminderJob(IReminderJobStore store, IPushSender sender
         var targets = await store.TargetsAsync(byUser.Keys, cancellationToken);
 
         int delivered = 0, gone = 0, failed = 0;
+        List<Exception>? errors = null;
         foreach (var target in targets)
         {
             if (!byUser.TryGetValue(target.UserId, out var reminder)) continue;
 
-            var message = ReminderMessages.Daily(reminder.LocalDate, reminder.EntriesToday);
-            switch (await sender.SendAsync(target, message, cancellationToken))
+            // Quem foi marcado já não volta hoje (RN1): um erro num aparelho não pode deixar os
+            // seguintes sem lembrete. Os erros sobem juntos no fim, para o log.
+            try
             {
-                case PushOutcome.Delivered:
-                    delivered++;
-                    break;
-                case PushOutcome.Gone:
-                    gone++;
-                    await store.ForgetAsync(target.Endpoint, cancellationToken);
-                    break;
-                default:
-                    failed++;
-                    break;
+                var message = ReminderMessages.Daily(reminder.LocalDate, reminder.EntriesToday);
+                switch (await sender.SendAsync(target, message, cancellationToken))
+                {
+                    case PushOutcome.Delivered:
+                        delivered++;
+                        break;
+                    case PushOutcome.Gone:
+                        gone++;
+                        await store.ForgetAsync(target.Endpoint, cancellationToken);
+                        break;
+                    default:
+                        failed++;
+                        break;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                failed++;
+                (errors ??= []).Add(exception);
             }
         }
 
-        return new ReminderRunSummary(due.Count, delivered, gone, failed);
+        var summary = new ReminderRunSummary(due.Count, delivered, gone, failed);
+        if (errors is not null)
+        {
+            throw new AggregateException(
+                $"Lembretes: {summary.Users} pessoas, {delivered} entregues, {gone} expirados, {failed} falhas", errors);
+        }
+
+        return summary;
     }
 }

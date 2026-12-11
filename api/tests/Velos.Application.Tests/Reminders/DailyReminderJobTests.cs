@@ -60,6 +60,23 @@ public class DailyReminderJobTests
     }
 
     [Fact]
+    public async Task An_unexpected_error_on_one_device_does_not_leave_the_others_without_the_reminder()
+    {
+        // Revisão da spec 018: quem foi marcado já não volta hoje, então o ciclo não pode parar a meio.
+        _store.Due.Add(new DueReminder(Me, Thursday, 0));
+        _store.Due.Add(new DueReminder(Other, Thursday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+        _store.Targets.Add(PushSamples.Target(Other, PushSamples.ChromeEndpoint));
+        _sender.Throws.Add(PushSamples.AppleEndpoint);
+
+        var error = await Assert.ThrowsAsync<AggregateException>(() => Job.RunOnceAsync(default));
+
+        Assert.Equal(2, _sender.Sent.Count);
+        Assert.Single(error.InnerExceptions);
+        Assert.Contains("1 entregues", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Without_vapid_key_nothing_is_claimed()
     {
         _sender.IsConfigured = false;

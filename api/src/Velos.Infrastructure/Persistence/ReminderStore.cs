@@ -13,7 +13,8 @@ namespace Velos.Infrastructure.Persistence;
 internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore> logger) : IReminderStore
 {
     /// <summary>Teto defensivo: ninguém tem mais aparelhos do que isto.</summary>
-    private const int MaxDevices = 20;
+    /// <summary>O banco guarda no máximo 10 aparelhos por pessoa (0018).</summary>
+    private const int MaxDevices = 10;
 
     public Task<Result<ReminderState>> GetAsync(Guid userId, CancellationToken cancellationToken) =>
         StoreGuard.RunAsync(logger, "ler lembretes", () =>

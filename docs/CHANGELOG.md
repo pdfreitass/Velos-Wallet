@@ -12,10 +12,12 @@
 - **Lembrete diário** enviado pelo servidor com o app fechado, de domingo a domingo: "Já anotou os gastos de hoje?" sem lançamentos, "Hoje você fez 3 lançamentos. Faltou algum?" com lançamentos, e no domingo um convite a rever a semana. Tocar abre "Nova transação" (ou "Transações", no domingo). **Nunca mostra valores.**
 - Agendador dentro da API (a cada minuto), Web Push com cifra RFC 8291 e VAPID RFC 8292 implementados com o .NET, sem biblioteca nova; [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md).
 - Rotas `GET/PUT /api/reminders`, `PUT/DELETE /api/reminders/devices` e `POST /api/reminders/test` (5 a cada 15 minutos por pessoa).
-- Migration `0017_lembretes_push.sql`: papel `velos_jobs`, tabelas `push_subscriptions` e `reminder_settings` com RLS, e as funções do agendador.
+- Migrations `0017_lembretes_push.sql` e `0018_lembretes_protecoes.sql`: papel `velos_jobs`, tabelas `push_subscriptions` e `reminder_settings` com RLS, e as funções do agendador.
 #### Segurança
 - O servidor só envia para os serviços de push da Apple, do Google, da Mozilla e da Microsoft, por `https`, sem seguir redirecionamentos (o endereço vem do navegador; sem a lista seria SSRF). A lista é conferida ao salvar e de novo antes de cada envio.
 - Um lembrete por dia no máximo: o banco marca o dia como enviado e devolve quem deve receber numa só instrução. Nada sai entre 22:00 e 08:00.
+- Migration `0018_lembretes_protecoes.sql`: a pessoa não escreve o dia já enviado (limpá-lo pela API do Supabase dava um push por minuto) e tem no máximo 10 aparelhos (o mais antigo sai).
+- **Sair** cancela a inscrição do aparelho: depois de sair, ele não recebe mais os lembretes daquela conta.
 
 ### 2026-12-11 — Fatura do cartão e compras parceladas (spec 016)
 #### Adicionado

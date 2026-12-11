@@ -78,9 +78,13 @@ internal sealed class FakePushSender : IPushSender
 
     public List<(PushTarget Target, ReminderMessage Message)> Sent { get; } = [];
 
+    /// <summary>Endereços cujo envio lança uma exceção (falha que o sender não previu).</summary>
+    public HashSet<string> Throws { get; } = [];
+
     public Task<PushOutcome> SendAsync(PushTarget target, ReminderMessage message, CancellationToken cancellationToken)
     {
         Sent.Add((target, message));
+        if (Throws.Contains(target.Endpoint)) throw new InvalidOperationException("falha inesperada");
         return Task.FromResult(Outcomes.GetValueOrDefault(target.Endpoint, PushOutcome.Delivered));
     }
 }

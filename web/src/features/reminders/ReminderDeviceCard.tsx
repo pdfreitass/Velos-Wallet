@@ -40,7 +40,8 @@ export function ReminderDeviceCard({ publicKey }: { publicKey: string }) {
       if (Notification.permission === "denied") setState("denied");
       else if (subscription) {
         setState("on");
-        resync(toDeviceKeys(subscription));
+        // Se o servidor recusar, a tela não pode dizer que este aparelho recebe.
+        resync(toDeviceKeys(subscription), { onError: () => setState("off") });
       } else setState("off");
     })();
     return () => {
