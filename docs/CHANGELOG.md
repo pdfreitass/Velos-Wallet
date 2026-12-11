@@ -14,7 +14,7 @@
 - `GET /api/accounts/{id}/invoice?month=yyyy-MM`; sem mês, a fatura aberta. Cartão sem os dias responde `card_days_missing`.
 - Migrations `0015_fatura_e_parcelas.sql` e `0016_parcelas_sem_nulos.sql`; [ADR 0024](adr/0024-parcelas-agrupadas-e-fatura-calculada.md).
 #### Alterado
-- O seletor de mês das transações vai até 24 meses à frente (as parcelas futuras).
+- O seletor de mês do Início e das Transações vai até 24 meses à frente (as parcelas futuras), com o selo **Previsto** nos meses que ainda não começaram. A fatura não entra como despesa do mês seguinte: o gasto conta no mês da compra, e pagar a fatura é transferência.
 #### Corrigido
 - Testes de integração voltaram a rodar: usuário dedicado `teste-integracao` recriado ([L48](LICOES.md)).
 
