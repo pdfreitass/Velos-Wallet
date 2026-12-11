@@ -34,6 +34,8 @@ export function DeleteTransactionDialog({ transaction }: { transaction: Transact
   const parcels = transaction.installmentCount && transaction.installmentCount > 1 ? transaction.installmentCount : null;
 
   function handleOpenChange(next: boolean) {
+    // Com o pedido no ar, não fecha: o item pode já ter sido apagado e a navegação se perderia.
+    if (!next && remove.isPending) return;
     setOpen(next);
     if (!next) remove.reset();
   }
@@ -78,7 +80,7 @@ export function DeleteTransactionDialog({ transaction }: { transaction: Transact
             {remove.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
             {remove.isPending ? "Excluindo…" : "Excluir"}
           </Button>
-          <AlertDialogCancel className="h-11 text-base" autoFocus>
+          <AlertDialogCancel className="h-11 text-base" autoFocus disabled={remove.isPending}>
             Cancelar
           </AlertDialogCancel>
         </AlertDialogFooter>

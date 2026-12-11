@@ -5,13 +5,13 @@ namespace Velos.Domain.Tests.Cards;
 /// <summary>RN2, RN3 e RN4 da spec 016.</summary>
 public class InvoiceCalendarTests
 {
-    // O Cartão Cresol: fecha no dia 27, vence no dia 7.
-    private static readonly InvoiceCalendar Cresol = new(ClosingDay: 27, DueDay: 7);
+    // Cartão de exemplo: fecha no dia 27, vence no dia 7.
+    private static readonly InvoiceCalendar Card = new(ClosingDay: 27, DueDay: 7);
 
     [Fact]
     public void Ca1_a_purchase_on_dec_10_falls_in_the_january_invoice()
     {
-        var invoice = Cresol.InvoiceFor(new DateOnly(2026, 12, 10));
+        var invoice = Card.InvoiceFor(new DateOnly(2026, 12, 10));
 
         Assert.Equal(new DateOnly(2026, 11, 28), invoice.PeriodStart);
         Assert.Equal(new DateOnly(2026, 12, 27), invoice.ClosingDate);
@@ -22,7 +22,7 @@ public class InvoiceCalendarTests
     [Fact]
     public void Ca1_the_second_parcel_on_jan_10_falls_in_the_february_invoice()
     {
-        var invoice = Cresol.InvoiceFor(new DateOnly(2027, 1, 10));
+        var invoice = Card.InvoiceFor(new DateOnly(2027, 1, 10));
 
         Assert.Equal(new DateOnly(2027, 2, 7), invoice.DueDate);
         Assert.Equal(new InvoiceMonth(2027, 2), invoice.Month);
@@ -31,8 +31,8 @@ public class InvoiceCalendarTests
     [Fact]
     public void Ca4_the_closing_day_belongs_to_the_invoice_that_closes_and_the_next_day_to_the_next_one()
     {
-        Assert.Equal(new InvoiceMonth(2027, 1), Cresol.InvoiceFor(new DateOnly(2026, 12, 27)).Month);
-        Assert.Equal(new InvoiceMonth(2027, 2), Cresol.InvoiceFor(new DateOnly(2026, 12, 28)).Month);
+        Assert.Equal(new InvoiceMonth(2027, 1), Card.InvoiceFor(new DateOnly(2026, 12, 27)).Month);
+        Assert.Equal(new InvoiceMonth(2027, 2), Card.InvoiceFor(new DateOnly(2026, 12, 28)).Month);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class InvoiceCalendarTests
     [Fact]
     public void Invoice_by_month_is_the_one_named_after_the_due_month()
     {
-        var invoice = Cresol.ForMonth(new InvoiceMonth(2027, 1));
+        var invoice = Card.ForMonth(new InvoiceMonth(2027, 1));
 
         Assert.Equal(new DateOnly(2026, 11, 28), invoice.PeriodStart);
         Assert.Equal(new DateOnly(2026, 12, 27), invoice.ClosingDate);
@@ -94,7 +94,7 @@ public class InvoiceCalendarTests
     [Fact]
     public void For_month_and_invoice_for_agree_on_every_day_of_a_year()
     {
-        foreach (var card in new[] { Cresol, new InvoiceCalendar(31, 10), new InvoiceCalendar(3, 10), new InvoiceCalendar(29, 5) })
+        foreach (var card in new[] { Card, new InvoiceCalendar(31, 10), new InvoiceCalendar(3, 10), new InvoiceCalendar(29, 5) })
         {
             for (var day = new DateOnly(2027, 1, 1); day.Year == 2027; day = day.AddDays(1))
             {

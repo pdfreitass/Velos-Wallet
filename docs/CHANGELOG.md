@@ -6,6 +6,86 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — LGPD: privacidade, termos e a própria conta (spec 014, achado VW-40)
+#### Adicionado
+- **`/privacidade` e `/termos`**: páginas públicas, abertas com ou sem sessão, com sumário, versão e data. Cada frase foi conferida contra o código e o banco (lista no `plan.md`).
+- **`/perfil`** (link no menu e no cabeçalho do celular):
+  - corrigir o nome (`PUT /api/me`);
+  - baixar tudo em JSON ou as movimentações em CSV para o Excel (`GET /api/me/exportar`), com `;`, BOM e fórmulas neutralizadas;
+  - encerrar a conta com a senha (`DELETE /api/me`).
+- **Encerrar a conta** apaga na hora a conta e tudo o que é dela, pela função `delete_my_account()` (migration `0024`, [ADR 0030](adr/0030-excluir-conta-de-usuario.md)). A senha passa pelo mesmo bloqueio de tentativas do login.
+- Links para a política e os termos na página inicial, nas telas de entrar e de cadastro e no perfil. O cadastro diz que criar a conta é concordar com eles.
+- Aviso no campo de descrição: evitar dados sensíveis.
+- `sitemap.xml`, e o `robots.txt` aponta para ele.
+- CI: `npm audit` (dependências de produção do front, alta ou crítica) e `dotnet list package --vulnerable` derrubam o build (VW-29).
+#### Segurança (revisões `security` e `qa` da spec 014)
+- `delete_my_account()` só roda no papel próprio `velos_account_closer` e exige a sessão viva de quem chama; também apaga o `flow_state` do login com Google e o registro de tentativas.
+- Exportação: no máximo 50 000 movimentações, uma montagem por vez, sem cópia em árvore; o download exige o cabeçalho do app (um link de outro site não o dispara).
+- CSV: todo texto entre aspas, e fórmula neutralizada em qualquer início de célula, inclusive depois de vírgula.
+- A sessão aberta só para conferir a senha é revogada quando o encerramento não acontece.
+- Política: responsabilidades dos operadores (LGPD art. 9º, VI), endereço IP, e o prazo honesto do registro de tentativas.
+- `fly.toml` removido; a [ADR 0020](adr/0020-host-fly-io-gru.md) foi marcada como substituída.
+#### Corrigido
+- **Excluir conta, categoria, meta ou movimentação:** fechar o diálogo com Esc ou "Cancelar" enquanto o pedido estava no ar apagava o item, mas a tela não saía dele. Agora o diálogo só fecha depois da resposta.
+
+### 2026-12-11 — Correção da auditoria de segurança (spec 021)
+#### Segurança
+- **Banco** (migrations `0020` a `0023`, [ADR 0028](adr/0028-privilegios-minimos-e-regras-no-banco.md)):
+  - a função do bloqueio de login só corre como o papel novo `velos_lockout`, e `anon` não executa nada; a API nem assume mais o `anon`;
+  - os grants padrão do Supabase foram revogados, inclusive o EXECUTE global de funções novas;
+  - limites de valor, data e texto no próprio banco (o tamanho do nome conta os espaços);
+  - a hora de criação de um lançamento não muda depois (a cota diária não é contornada);
+  - o tipo da conta não muda; parcela só em cartão;
+  - o host do push é conferido também no banco, e um aparelho não toma a inscrição de outra pessoa;
+  - cotas por pessoa: 50 contas, 200 categorias, 100 metas, 5 000 lançamentos e 1 000 aportes por dia.
+- **Sair** revoga a sessão no Supabase mesmo com o token de acesso vencido, e nunca é recusado por limite: os cookies saem sempre.
+- **Renovação da sessão:** pedidos simultâneos partilham uma só chamada.
+- **Cookies** com prefixo `__Host-`/`__Secure-` ([ADR 0029](adr/0029-captcha-opcional-e-cookies-com-prefixo.md)). Quem já estava logado continua logado: o refresh token antigo ainda é lido até 2027-01-11; o token de acesso antigo, não.
+- **CAPTCHA Turnstile opcional** no login, cadastro, reenvio e recuperação de senha. Fica desligado até o Pedro configurar a chave. CAPTCHA recusado não conta como tentativa do bloqueio.
+- **Cabeçalhos:**
+  - `Permissions-Policy`, `Cross-Origin-Opener-Policy` e `Cross-Origin-Resource-Policy`;
+  - HSTS de 1 ano;
+  - sem o cabeçalho `Server`;
+  - os cabeçalhos valem também nas respostas de erro.
+- **Limites:**
+  - corpo de no máximo 64 KB;
+  - importação para na linha 501, com no máximo 10 importações por minuto;
+  - valores absurdos no extrato viram linha inválida.
+- **Erros:** dado inválido responde 400, e limite atingido responde 409 com uma mensagem clara. Antes, os dois davam 503.
+- **Lançamento sem duplicar:** o formulário manda uma `Idempotency-Key`, e tocar em "Salvar" de novo devolve o mesmo lançamento. A mesma chave com outro conteúdo responde 409.
+- **Links do e-mail e do Google:** só uma troca certa consome o verificador; um link de outro site não interrompe o fluxo.
+- **Ticket de troca de senha:** vale 5 minutos.
+- **`/api/health/ready`:** consulta o banco no máximo a cada 10 s.
+#### Adicionado
+- `/.well-known/security.txt` e `robots.txt`.
+- `scripts/test-db.ps1`: os testes de banco rodam num Postgres local com todas as migrations, nunca em produção ([ADR 0027](adr/0027-postgres-local-para-testes-de-banco.md)).
+
+### 2026-12-11 — Três avisos por dia e indicadores do Banco Central (specs 019 e 020)
+#### Adicionado
+- **Pedido de notificações ao abrir o app instalado**: um cartão no topo com "Ativar notificações" (abre o pedido do sistema) e "Agora não" (não volta a perguntar neste aparelho). O iPhone só mostra o pedido depois de um toque, por isso é um cartão e não um pedido automático.
+- **Três avisos**, todos no horário de Brasília e cada um com o seu interruptor: **Mercado** às 10:00 em dias úteis ("Bom dia! Dólar R$ 5,73 (10/12) · Selic 13,75% · IPCA 4,63% em 12 meses."), **Gastos do mês** às 15:00 ("Já viu como estão seus gastos de dezembro?") e o lembrete de anotar os gastos do dia, na hora escolhida.
+- **Bloco "Indicadores" no Início**: Selic, CDI, IPCA 12 meses e dólar (PTAX), cada um com a data a que se refere e "Fonte: Banco Central do Brasil". Rota `GET /api/indicators`; [ADR 0026](adr/0026-indicadores-do-banco-central.md).
+- Migration `0019_tres_avisos.sql`: os interruptores e as datas de envio dos dois avisos novos, e as funções do agendador para cada um.
+#### Alterado
+- A página **Lembretes** virou **Notificações** (`/notificacoes`) e saiu do menu e do cabeçalho: chega-se pelo link "Notificações" na tela de Contas.
+- O interruptor já não deixa a bolinha sair do trilho em telas estreitas (visto no iPhone).
+#### Segurança
+- A pessoa só escreve os interruptores, nunca as datas de envio; as funções novas só correm como `velos_jobs`.
+- O cliente do Banco Central só fala com `api.bcb.gov.br`, sem seguir redirecionamentos, com timeout de 5 s; nada da pessoa vai no pedido.
+
+### 2026-12-11 — Lembrete diário por notificação (spec 018)
+#### Adicionado
+- **Página Lembretes** (`/lembretes`, sino no topo do celular e item no menu do desktop): ativar as notificações **neste aparelho**, ligar ou desligar o lembrete diário, escolher a hora (08:00 a 21:30, de meia em meia hora, padrão 21:00, horário de Brasília), **Enviar teste** e desativar. No iPhone fora da tela de início, explica como instalar o app.
+- **Lembrete diário** enviado pelo servidor com o app fechado, de domingo a domingo: "Já anotou os gastos de hoje?" sem lançamentos, "Hoje você fez 3 lançamentos. Faltou algum?" com lançamentos, e no domingo um convite a rever a semana. Tocar abre "Nova transação" (ou "Transações", no domingo). **Nunca mostra valores.**
+- Agendador dentro da API (a cada minuto), Web Push com cifra RFC 8291 e VAPID RFC 8292 implementados com o .NET, sem biblioteca nova; [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md).
+- Rotas `GET/PUT /api/reminders`, `PUT/DELETE /api/reminders/devices` e `POST /api/reminders/test` (5 a cada 15 minutos por pessoa).
+- Migrations `0017_lembretes_push.sql` e `0018_lembretes_protecoes.sql`: papel `velos_jobs`, tabelas `push_subscriptions` e `reminder_settings` com RLS, e as funções do agendador.
+#### Segurança
+- O servidor só envia para os serviços de push da Apple, do Google, da Mozilla e da Microsoft, por `https`, sem seguir redirecionamentos (o endereço vem do navegador; sem a lista seria SSRF). A lista é conferida ao salvar e de novo antes de cada envio.
+- Um lembrete por dia no máximo: o banco marca o dia como enviado e devolve quem deve receber numa só instrução. Nada sai entre 22:00 e 08:00.
+- Migration `0018_lembretes_protecoes.sql`: a pessoa não escreve o dia já enviado (limpá-lo pela API do Supabase dava um push por minuto) e tem no máximo 10 aparelhos (o mais antigo sai).
+- **Sair** cancela a inscrição do aparelho: depois de sair, ele não recebe mais os lembretes daquela conta.
+
 ### 2026-12-11 — Fatura do cartão e compras parceladas (spec 016)
 #### Adicionado
 - **Cartão com limite, fechamento e vencimento** (opcionais). Na lista de contas, o cartão mostra **Usado** (a dívida, com as parcelas futuras), **Disponível** ou **Passou do limite** (com ícone, não só cor) e o link **Ver fatura**.
@@ -14,7 +94,7 @@
 - `GET /api/accounts/{id}/invoice?month=yyyy-MM`; sem mês, a fatura aberta. Cartão sem os dias responde `card_days_missing`.
 - Migrations `0015_fatura_e_parcelas.sql` e `0016_parcelas_sem_nulos.sql`; [ADR 0024](adr/0024-parcelas-agrupadas-e-fatura-calculada.md).
 #### Alterado
-- O seletor de mês das transações vai até 24 meses à frente (as parcelas futuras).
+- O seletor de mês do Início e das Transações vai até 24 meses à frente (as parcelas futuras), com o selo **Previsto** nos meses que ainda não começaram. A fatura não entra como despesa do mês seguinte: o gasto conta no mês da compra, e pagar a fatura é transferência.
 #### Corrigido
 - Testes de integração voltaram a rodar: usuário dedicado `teste-integracao` recriado ([L48](LICOES.md)).
 

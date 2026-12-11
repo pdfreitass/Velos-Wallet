@@ -1,4 +1,4 @@
-import { ArrowLeftRight, House, Plus, Tags, Target, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, House, Plus, Tags, Target, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { cn } from "cn";
 
@@ -10,7 +10,8 @@ type NavItem = { to: string; label: string; Icon: LucideIcon; end?: boolean };
 /**
  * Menu do desktop, na ordem em que aparece. No celular a barra tem 5 espaços (quatro itens e o
  * "+"), então **Categorias fica só aqui** (P1 da spec 006): no celular, chega-se a ela pelo link
- * "Gerenciar categorias" na tela de Contas.
+ * "Gerenciar categorias" na tela de Contas. Notificações (spec 020) não tem item: só o link na tela
+ * de Contas e o cartão de ativação.
  */
 const NAV_ITEMS = {
   home: { to: ROUTES.home, label: "Início", Icon: House, end: true },
@@ -99,5 +100,36 @@ export function SideNavLinks() {
         </ul>
       </nav>
     </div>
+  );
+}
+
+/**
+ * "Meu perfil" (spec 014): nome, baixar os dados e encerrar a conta. Desktop: no rodapé do menu,
+ * junto do tema e do Sair. Celular (`iconOnly`): no cabeçalho, ao lado deles.
+ */
+export function ProfileLink({ iconOnly = false }: { iconOnly?: boolean }) {
+  if (iconOnly) {
+    return (
+      <NavLink
+        to={ROUTES.profile}
+        aria-label="Meu perfil"
+        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "aria-[current=page]:bg-accent")}
+      >
+        <UserRound aria-hidden="true" />
+      </NavLink>
+    );
+  }
+
+  return (
+    <NavLink
+      to={ROUTES.profile}
+      className={cn(
+        buttonVariants({ variant: "ghost" }),
+        "h-11 w-full justify-start gap-3 px-3 text-base font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground [&_svg:not([class*='size-'])]:size-5",
+      )}
+    >
+      <UserRound aria-hidden="true" />
+      Meu perfil
+    </NavLink>
   );
 }

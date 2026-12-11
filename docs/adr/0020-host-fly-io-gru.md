@@ -1,6 +1,9 @@
 # ADR 0020 — Fly.io `gru` como host
 
-- **Status:** Aceita
+- **Status:** **Substituída** (2026-12-10). O app foi ao ar numa VPS da Hostinger em Campinas (SP),
+  em Docker atrás do Caddy (ver o [ARQUITETURA](../ARQUITETURA.md) e o endurecimento do contêiner na
+  [spec 021](../specs/021-endurecimento-seguranca/spec.md)). O `fly.toml` saiu do repositório em
+  2026-12-11 (plano de correção da auditoria, P-10).
 - **Data:** 2026-11-02
 - **Etapa:** Pré-deploy
 

@@ -10,6 +10,7 @@ import { BalanceCards } from "@/features/dashboard/BalanceCards";
 import { CategorySpending } from "@/features/dashboard/CategorySpending";
 import { DashboardSkeleton, FirstSteps } from "@/features/dashboard/DashboardStates";
 import { GoalsHomeBlock } from "@/features/goals/GoalsHomeBlock";
+import { IndicatorsHomeBlock } from "@/features/indicators/IndicatorsHomeBlock";
 import { MonthSummary } from "@/features/dashboard/MonthSummary";
 import { MonthSwitcher } from "@/features/transactions/MonthSwitcher";
 import { MONTH_PARAM } from "@/features/transactions/types";
@@ -78,11 +79,13 @@ type DashboardContentProps = {
 
 function DashboardContent({ data, month, isStale, onMonthChange }: DashboardContentProps) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
       <div className="space-y-6">
         <BalanceCards data={data} />
         {/* RN9 da spec 006: as metas ficam junto dos saldos, no que é "hoje" (o mês fica à direita). */}
         <GoalsHomeBlock />
+        {/* Spec 019: informação pública do mercado, depois do que é da pessoa. */}
+        <IndicatorsHomeBlock />
       </div>
       <div className={cn("space-y-3 transition-opacity", isStale && "opacity-60")} aria-busy={isStale}>
         <MonthSwitcher month={month} onChange={onMonthChange} />

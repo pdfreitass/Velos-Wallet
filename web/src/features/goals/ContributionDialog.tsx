@@ -89,7 +89,7 @@ export function ContributionDialog({ goalId, contribution, open, onOpenChange }:
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} noValidate className="grid gap-4">
+        <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 gap-4">
           {alert ? <FormAlert message={alert.message} /> : null}
 
           <FormField id="amountCents" label="Quanto você guardou?" error={errors.amountCents?.message}>

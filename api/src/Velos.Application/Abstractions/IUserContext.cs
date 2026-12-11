@@ -13,4 +13,10 @@ public interface IUserContext
 
     /// <summary>Claim "email" (pode faltar, por exemplo, em contas sem email).</summary>
     string? Email { get; }
+
+    /// <summary>
+    /// Claim "session_id" do Supabase: a sessão que emitiu o JWT. Encerrar a conta (0024) exige que
+    /// ela ainda exista em auth.sessions.
+    /// </summary>
+    string? SessionId { get; }
 }

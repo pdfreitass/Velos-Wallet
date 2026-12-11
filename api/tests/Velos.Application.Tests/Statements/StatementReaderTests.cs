@@ -193,6 +193,33 @@ public class StatementReaderTests
     }
 
     [Fact]
+    public void Ofx_com_mais_de_500_movimentos_tambem_para_no_limite()
+    {
+        var ofx = new StringBuilder("OFXHEADER:100\n<OFX><BANKTRANLIST>\n");
+        for (var i = 0; i < StatementReader.MaxLines + 1; i++)
+        {
+            ofx.Append("<STMTTRN><DTPOSTED>20261101<TRNAMT>-1.00<FITID>").Append(i).Append("<MEMO>X</STMTTRN>\n");
+        }
+
+        var result = StatementReader.Read(Encoding.UTF8.GetBytes(ofx.Append("</BANKTRANLIST></OFX>").ToString()), positiveIsExpense: false);
+
+        Assert.Equal("import_too_many_lines", result.Error!.Code);
+    }
+
+    [Theory]
+    [InlineData("79228162514264337593543950335")]
+    [InlineData("1000000000000,01")]
+    public void Valor_absurdo_e_linha_invalida_e_nao_erro_500(string valor)
+    {
+        // Spec 021 (VW-17): perto do máximo do decimal, "valor * 100" estourava com OverflowException.
+        var csv = $"Data;Valor;Descrição\n01/11/2026;{valor};X\n";
+
+        var result = StatementReader.Read(Encoding.UTF8.GetBytes(csv), positiveIsExpense: false);
+
+        Assert.Equal("import_invalid_line", result.Error!.Code);
+    }
+
+    [Fact]
     public void Arquivo_acima_de_1_mb_e_recusado()
     {
         var result = StatementReader.Read(new byte[StatementReader.MaxBytes + 1], positiveIsExpense: false);

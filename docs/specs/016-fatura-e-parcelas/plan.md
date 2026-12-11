@@ -141,11 +141,11 @@ CLAUDE.md: parcelamento e fatura saem do "fora do MVP"; recorrência continua fo
 - **Lista do mês:** meses futuros passam a ter dados; o `MonthSwitcher` não pode travar no mês atual.
 - **"Parece já lançada" da importação** compara data, valor e tipo: uma parcela futura não colide com
   nada de hoje. Sem mudança.
-- **Dado real:** depois da entrega, converter a cirurgia (R$ 650 à vista em 10/12) para 2x, editando-a.
+- **Dado real:** depois da entrega, converter uma compra já lançada à vista para 2x, editando-a.
 
 ## Como testar
 
-- **Domain (xUnit):** CA1 (Cresol: 10/12 em 2x → faturas de janeiro e fevereiro), CA2 (100/3), CA3
+- **Domain (xUnit):** CA1 (fecha 27, vence 7: 10/12 em 2x → faturas de janeiro e fevereiro), CA2 (100/3), CA3
   (31/01), CA4 (dia do fechamento e o dia seguinte), RN2 (dia 31 em fevereiro), RN4 (vencimento
   maior e menor que o fechamento).
 - **Application:** parcelar em conta corrente é recusado; receita parcelada é recusada; editar 2x → 3x
@@ -153,6 +153,6 @@ CLAUDE.md: parcelamento e fatura saem do "fora do MVP"; recorrência continua fo
   (CA8).
 - **Integração (Postgres real, depois da Task 0):** RLS das colunas novas; a fatura soma só o período;
   o usado conta as parcelas futuras (CA5).
-- **Manual no site:** o Cartão Cresol com limite 2.500, fecha 27, vence 7; converter a cirurgia para 2x
-  e conferir: fatura de janeiro R$ 1.202,41, fevereiro R$ 325,00, disponível R$ 972,59 (CA1, CA5, CA6).
+- **Manual no site:** um cartão real com limite, fechamento e vencimento; converter uma compra para 2x
+  e conferir a fatura de cada mês e o disponível contra o app do banco (CA1, CA5, CA6).
 - `dotnet build api`, `dotnet test api`, `npm run typecheck`, `lint` e `build` do `web`.

@@ -7,7 +7,7 @@ using Velos.Application.Auth;
 namespace Velos.Infrastructure.Persistence;
 
 /// <summary>
-/// Abre uma transação e assume o papel do Supabase (<c>anon</c> ou <c>authenticated</c>) com os
+/// Abre uma transação e assume o papel do Supabase (<c>authenticated</c>, ou <c>velos_lockout</c> antes do login) com os
 /// claims do usuário, para que auth.uid(), as policies de RLS e as views com security_invoker
 /// valham como no próprio Supabase (ADR 0013, plano da spec 001 — Revisão 2).
 /// </summary>
@@ -17,7 +17,7 @@ namespace Velos.Infrastructure.Persistence;
 /// </remarks>
 public sealed class UserDbSession(VelosDbContext db, IUserContext user)
 {
-    private const string AnonClaims = """{"role":"anon"}""";
+    private const string NoUserClaims = "{}";
 
     /// <summary>Executa <paramref name="work"/> como o usuário autenticado da request (RLS do usuário).</summary>
     public Task<T> AsUserAsync<T>(
@@ -47,11 +47,33 @@ public sealed class UserDbSession(VelosDbContext db, IUserContext user)
         return RunAsync("authenticated", claims, work, cancellationToken);
     }
 
-    /// <summary>Executa <paramref name="work"/> como visitante (antes do login, ex.: bloqueio de tentativas).</summary>
-    public Task<T> AsAnonAsync<T>(
+    /// <summary>
+    /// Executa <paramref name="work"/> antes do login, no papel <c>velos_lockout</c> (migration 0020):
+    /// ele só pode chamar <c>reserve_login_attempt</c>. Não é o <c>anon</c> do Supabase, que qualquer
+    /// pessoa com a chave publicável assume (achado VW-03).
+    /// </summary>
+    public Task<T> AsLockoutAsync<T>(
         Func<VelosDbContext, CancellationToken, Task<T>> work,
         CancellationToken cancellationToken = default) =>
-        RunAsync("anon", AnonClaims, work, cancellationToken);
+        RunAsync("velos_lockout", NoUserClaims, work, cancellationToken);
+
+    /// <summary>
+    /// Executa <paramref name="work"/> no papel <c>velos_account_closer</c> (migration 0024), com os
+    /// claims do usuário da request E o id da sessão dele: <c>delete_my_account</c> só roda assim, e
+    /// só depois de a senha ser reconferida (spec 014, RN4; ADR 0030).
+    /// </summary>
+    public Task<T> AsAccountCloserAsync<T>(
+        Func<VelosDbContext, CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default)
+    {
+        if (!user.IsAuthenticated)
+        {
+            throw new InvalidOperationException("Encerrar a conta pedido sem usuário autenticado.");
+        }
+
+        var claims = JsonSerializer.Serialize(new SessionClaims(user.UserId, "authenticated", user.Email, user.SessionId));
+        return RunAsync("velos_account_closer", claims, work, cancellationToken);
+    }
 
     private async Task<T> RunAsync<T>(
         string role,
@@ -74,11 +96,14 @@ public sealed class UserDbSession(VelosDbContext db, IUserContext user)
     }
 
     /// <summary>
-    /// Só o que a RLS e as funções do banco usam: auth.uid() lê "sub" e
-    /// clear_my_login_failures() lê "email". Montado a partir do JWT validado.
+    /// Só o que a RLS e as funções do banco usam: auth.uid() lê "sub",
+    /// clear_my_login_failures() lê "email" e delete_my_account() lê "session_id". Montado a partir
+    /// do JWT validado.
     /// </summary>
     private sealed record SessionClaims(
         [property: JsonPropertyName("sub")] Guid Sub,
         [property: JsonPropertyName("role")] string Role,
-        [property: JsonPropertyName("email")] string? Email);
+        [property: JsonPropertyName("email")] string? Email,
+        [property: JsonPropertyName("session_id"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? SessionId = null);
 }

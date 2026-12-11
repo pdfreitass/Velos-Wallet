@@ -19,7 +19,7 @@ antes do texto que as promete. Prometer e não cumprir é o erro que a RN2 exist
 
 ## Banco de dados
 
-- **Migration nova:** `supabase/migrations/0014_excluir_conta.sql`
+- **Migration nova:** `supabase/migrations/0024_excluir_conta.sql` (o número 0014 já tinha sido usado quando a spec foi implementada)
 - Nenhuma tabela, coluna ou view nova. Nada muda no modelo de dados.
 - O que entra é **uma função**:
 
@@ -147,7 +147,7 @@ A pessoa continua a conseguir encerrar sozinha — só com um passo a mais.
 >    recusar a senha**, a tela mostra o caminho do Google. Decidir na task, depois do teste 1.
 
 Se o teste 1 falhar, a política **não** promete exclusão por autoatendimento para contas Google:
-promete pelo canal do titular, em até 15 dias (art. 19, II) — e o ADR 0024 registra o porquê.
+promete pelo canal do titular, em até 15 dias (art. 19, II) — e a ADR 0030 registra o porquê.
 
 **O caminho B (ticket de reautenticação, no molde do `velos_pw_reset`) fica registrado como a
 evolução natural**, se o passo a mais incomodar.
@@ -189,11 +189,11 @@ renderizador de Markdown.
 
 ## Decisões
 
-- **[ADR 0024] — Excluir conta de usuário por função `security definer`.** Merece ADR porque é a
+- **[ADR 0030](../../adr/0030-excluir-conta-de-usuario.md) — Excluir conta de usuário por função `security definer`.** Merece ADR porque é a
   primeira vez que a API alcança o schema `auth`, e porque a alternativa (dar `service_role` à
   API) é proibida por regra. O ADR registra: a função sem parâmetro, o `revoke`/`grant`, o
   `search_path`, e o que invalidaria a decisão.
-- **Reautenticação: senha** (caminho A), decidido em 2026-11-08. O ADR 0024 registra a escolha,
+- **Reautenticação: senha** (caminho A), decidido em 2026-11-08. A ADR 0030 registra a escolha,
   o que ela deixa de fora (contas só-Google) e a saída por "criar uma senha primeiro".
 - O [ADR 0017](../../adr/0017-excluir-conta-apaga-movimentacoes.md) **não é tocado**: ele é sobre
   conta **bancária**. Pergunta 2 da spec.
@@ -239,3 +239,56 @@ CSV), handler de exclusão, e os de Api para as três rotas.
 
 > E o aviso que mais vale neste projeto: **teste verde não é funcionar**. As páginas são visíveis
 > na tela — abrir no navegador antes de dizer que está feito.
+
+## Como ficou (2026-12-11)
+
+Implementado pela auditoria de segurança (achado VW-40). As diferenças em relação ao plano:
+
+- **Migration `0024`, ADR `0030`**: os números planejados já estavam ocupados.
+- **A função apaga também `auth.refresh_tokens`**, cujo `user_id` não tem FK, e o registro de
+  `login_attempts` do email (pelo mesmo `login_email_hash`), e recusa sem usuário na sessão (42501).
+- **`auth.audit_log_entries`** estava vazia em produção: o GoTrue registra nos logs do Supabase.
+  A política declara esses logs "pelo prazo do Supabase".
+- **A senha é conferida pelo próprio `SignInHandler`**: bloqueio por email, CAPTCHA e falha fechada
+  valem também aqui.
+- **Um store só** (`IMyAccountStore` / `MyAccountStore`) para as três operações, no lugar de
+  `ProfileStore` e `AccountDeletionStore` separados.
+- **O JSON é montado pelo banco** (`to_jsonb(linha) - 'user_id'`): sai cada tabela inteira, de
+  modo que uma coluna nova entra na exportação sem mudar código. Do push saem só o endereço e a data:
+  as chaves de cifra do navegador ficam de fora.
+- **O CSV neutraliza fórmula**: um campo que começa com `=`, `+`, `-` ou `@` recebe `'` na frente.
+
+## Conferência do texto contra o código (CA7)
+
+Cada afirmação da política e dos termos, com o que a sustenta:
+
+| Afirmação | Onde se confere |
+|---|---|
+| Senha só em hash | GoTrue (`auth.users.encrypted_password`, bcrypt); a API nunca a grava (`SupabaseAuthClient`) |
+| Dados do Google: id, nome, email, foto | escopos `openid email profile` (`StartGoogleSignIn`); o GoTrue guarda `identity_data` em `auth.identities` |
+| Contas, categorias, movimentações, metas, aportes: os campos listados | colunas consultadas em produção em 2026-12-11 (`information_schema.columns`) |
+| Extrato não é guardado | `PreviewImport`/`ConfirmImportHandler` leem o arquivo na request; só `transactions` recebe linhas |
+| Notificações: preferências, endereço e chaves por aparelho | `reminder_settings`, `push_subscriptions` (endpoint, p256dh, auth) |
+| Hash do email nas tentativas; a limpeza roda a cada tentativa e tira o parado há mais de 1 dia; ao encerrar, sai na hora | `login_attempts.email_hash`; `delete … where updated_at < now() - interval '1 day'` dentro do `reserve_login_attempt` (0020); `delete_my_account` (0024) |
+| IP: só na memória do limitador; o Supabase o anota no log do login; a Cloudflare o vê com o Turnstile | `RateLimitingSetup` (partição por IP, em memória); o Caddy sem `log` para o Velos; nenhum `LoggerMessage` com IP |
+| Operadores (art. 5º, VII; art. 39 e 42) | Supabase, Hostinger, Resend, GitHub e Cloudflare tratam só o necessário à finalidade listada |
+| Sem analytics, pixel ou script de fora | CSP `connect-src 'self'`, `index.html` sem script externo; Turnstile só quando ligado (ADR 0029) |
+| Supabase em São Paulo | `get_project`: região `sa-east-1` |
+| Servidor em Campinas (SP), Hostinger | `ipinfo` na VPS: Campinas, SP, BR; AS47583 Hostinger |
+| Resend: envia o email com o link | SMTP do Supabase Auth; DNS `resend._domainkey` (levantamento de 2026-11-08) |
+| Backup no GitHub, cifrado, até 90 dias | `.github/workflows/backup.yml`: GPG AES-256, `retention-days: 90` |
+| Push cifrado | `WebPushEncryption.cs` (RFC 8291, aes128gcm) |
+| Banco Central sem dado do usuário | `Indicators`: só o código da série na URL |
+| Logs de erro sem email, senha ou valor, até 30 MB | todas as mensagens `LoggerMessage` conferidas; `logging: json-file, max-size 10m, max-file 3` na VPS; `Microsoft.AspNetCore: Warning` |
+| Cookies listados, httpOnly | `SessionCookies.cs`, `AuthFlowCookies.cs` |
+| localStorage: tema, última conta e categoria, convite, marca técnica | `ThemeToggle`, `last-used.ts`, `NotificationsPrompt.tsx`, `stale-build.ts` |
+| Encerrar apaga tudo na hora; o que sobra | migration 0024 + FKs `on delete cascade` (conferidas em produção em 2026-12-11) |
+| Corrigir, baixar, encerrar sozinho | `PUT/GET exportar/DELETE /api/me`, tela `/perfil` |
+| Maiores de 18 | termos (RN11); o cadastro não pede idade: declaração da pessoa |
+
+Fica **a verificar pelo Pedro**:
+
+- a caixa `privacidade@veloswallet.com.br`: em 2026-12-11 o domínio **não tinha registro MX**, então
+  hoje o email volta (T0);
+- a T4-bis: o GoTrue mandar o link de recuperação para uma conta criada só pelo Google;
+- uma leitura por advogado (a skill `leis-br` não substitui).

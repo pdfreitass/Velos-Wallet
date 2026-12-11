@@ -7,6 +7,9 @@ namespace Velos.Application.Statements;
 /// <summary>Leitura de valores e datas comum ao OFX e ao CSV.</summary>
 internal static class StatementValues
 {
+    /// <summary>Acima disto não é valor de extrato; o limite de verdade é o do domínio, bem menor.</summary>
+    private const decimal MaxParsableValue = 1_000_000_000_000m;
+
     private static readonly string[] DateFormats = ["dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy", "dd/MM/yy", "yyyyMMdd"];
 
     /// <summary>
@@ -43,6 +46,10 @@ internal static class StatementValues
         }
 
         if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)) return false;
+
+        // Antes de multiplicar (spec 021, achado VW-17): perto do máximo do decimal, "value * 100"
+        // estoura e virava erro 500. Nenhum valor real passa de 1 trilhão; o teto do domínio é menor.
+        if (value > MaxParsableValue) return false;
         var scaled = value * 100;
         if (scaled != decimal.Truncate(scaled) || scaled > long.MaxValue) return false;
 

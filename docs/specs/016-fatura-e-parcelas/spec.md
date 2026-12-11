@@ -17,8 +17,8 @@ justamente onde a pessoa mais precisa de clareza:
 - uma compra parcelada aparece toda no mês da compra, e os meses seguintes parecem mais folgados do que
   são (o compromisso futuro não aparece em lugar nenhum).
 
-Caso real (2026-12-10): cirurgia de R$ 650 em 2x de R$ 325 no Cartão Cresol (limite R$ 2.500, fecha no dia
-27, vence no dia 7). No banco: fatura aberta de R$ 1.527,41, vence em 07/01, disponível R$ 972,59.
+Exemplo (valores fictícios): uma compra de R$ 650 em 2x de R$ 325 num cartão com limite R$ 2.500, que fecha
+no dia 27 e vence no dia 7. Com R$ 1.200,00 usados, o disponível é R$ 1.300,00.
 
 Objetivo da VISAO: **saber para onde vai o dinheiro** e **não ser surpreendido no fim do mês**.
 
@@ -105,15 +105,15 @@ Textos em português do Brasil, com acento.
 
 ## Critérios de aceite
 
-- [ ] **CA1** — Dado o Cartão Cresol com fechamento 27 e vencimento 7, quando lanço R$ 650,00 em 2x com data
+- [ ] **CA1** — Dado um cartão com fechamento 27 e vencimento 7, quando lanço R$ 650,00 em 2x com data
   10/12/2026, então ficam 2 parcelas de R$ 325,00, uma em 10/12/2026 (fatura de janeiro/2027, vence 07/01) e
   outra em 10/01/2027 (fatura de fevereiro/2027, vence 07/02).
 - [ ] **CA2** — R$ 100,00 em 3x gera 33,34 + 33,33 + 33,33.
 - [ ] **CA3** — Compra em 31/01 em 3x gera parcelas em 31/01, 28/02 (ou 29/02 em ano bissexto) e 31/03.
 - [ ] **CA4** — Compra no dia do fechamento entra na fatura que fecha nesse dia; compra no dia seguinte
   entra na fatura seguinte.
-- [ ] **CA5** — Com limite R$ 2.500,00 e R$ 1.527,41 usados, a lista de contas mostra "Disponível
-  R$ 972,59". As parcelas futuras contam no usado.
+- [ ] **CA5** — Com limite R$ 2.500,00 e R$ 1.200,00 usados, a lista de contas mostra "Disponível
+  R$ 1.300,00". As parcelas futuras contam no usado.
 - [ ] **CA6** — A fatura aberta mostra o mesmo total que o app do banco para o mesmo período, quando
   todos os lançamentos estão no Velos.
 - [ ] **CA7** — Editar uma compra de 2x para 3x refaz as parcelas; excluir uma parcela exclui a compra
@@ -132,12 +132,11 @@ Textos em português do Brasil, com acento.
 ## Perguntas em aberto
 
 - [x] **1.** Respondida pelo Pedro em 2026-12-10: **cada fatura cobra só a parcela** (R$ 325 em janeiro,
-  R$ 325 em fevereiro). O app da Cresol mostra a compra inteira ("R$ 650,00 · Parcelado: 1/2") nos
-  primeiros dias, até processar o parcelamento; as parcelas antigas já aparecem pelo valor delas
-  (Odontologia R$ 280 em 2x → R$ 140,00 na 2/2; Nike R$ 99,99 na 6/6). Confirma RN5, RN6 e RN9.
+  R$ 325 em fevereiro). O app do banco mostra a compra inteira ("R$ 650,00 · Parcelado: 1/2") nos
+  primeiros dias, até processar o parcelamento; as parcelas antigas já aparecem pelo valor delas. Confirma RN5, RN6 e RN9.
 - [ ] **2.** Os centavos que sobram vão para a 1ª parcela (RN5). Algum banco teu faz diferente?
 - [ ] **3.** Marcar a fatura como "paga" sozinho (soma dos pagamentos depois do fechamento ≥ total) fica
   para depois? Proposta: sim, nesta versão só mostra "pagamentos no período".
 - [ ] **4.** Limite de 24 parcelas basta?
-- [ ] **5.** A compra da cirurgia já lançada (R$ 650 à vista, 10/12) é convertida em 2x depois da entrega,
-  editando-a no próprio app (critério de teste real).
+- [x] **5.** Uma compra já lançada à vista é convertida em 2x depois da entrega, editando-a no próprio app
+  (critério de teste real). Feito em 2026-12-11.

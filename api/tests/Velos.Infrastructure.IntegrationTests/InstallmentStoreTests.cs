@@ -28,7 +28,7 @@ public class InstallmentStoreTests
         {
             // CA1: R$ 650 em 2x a 10/12 → 325 em dezembro e 325 em janeiro.
             var id = (await me.Transactions.CreateAsync(me.UserId,
-                new TransactionData(TransactionType.Expense, 65_000, Purchase, "Cirurgia", card, null, health, 2), default)).Value;
+                new TransactionData(TransactionType.Expense, 65_000, Purchase, "Notebook", card, null, health, 2), default)).Value;
 
             var december = (await me.Transactions.ListMonthAsync(me.UserId, new DateOnly(2001, 12, 1), health, default)).Value;
             var january = (await me.Transactions.ListMonthAsync(me.UserId, new DateOnly(2002, 1, 1), health, default)).Value;
@@ -44,13 +44,13 @@ public class InstallmentStoreTests
             Assert.Equal((65_000L, 185_000L), (account.UsedCents!.Value, account.AvailableCents!.Value));
 
             // RN8: abrir qualquer parcela mostra a compra inteira.
-            var expected = new TransactionDetail(id, TransactionType.Expense, 65_000, Purchase, "Cirurgia", card, null, health, 2);
+            var expected = new TransactionDetail(id, TransactionType.Expense, 65_000, Purchase, "Notebook", card, null, health, 2);
             Assert.Equal(expected, (await me.Transactions.GetAsync(me.UserId, id, default)).Value);
             Assert.Equal(expected with { Id = january[0].Id }, (await me.Transactions.GetAsync(me.UserId, january[0].Id, default)).Value);
 
             // CA7: editar a 2ª parcela para 3x refaz a compra; a linha editada vira a parcela 1.
             Assert.True((await me.Transactions.UpdateAsync(me.UserId, january[0].Id,
-                new TransactionData(TransactionType.Expense, 10_000, Purchase, "Cirurgia", card, null, health, 3), default)).Value);
+                new TransactionData(TransactionType.Expense, 10_000, Purchase, "Notebook", card, null, health, 3), default)).Value);
             Assert.Equal(
                 [(3_334L, Purchase, 1, 3), (3_333L, new DateOnly(2002, 1, 10), 2, 3), (3_333L, new DateOnly(2002, 2, 10), 3, 3)],
                 await ParcelsAsync(me, health));
@@ -58,7 +58,7 @@ public class InstallmentStoreTests
 
             // De volta à vista: fica uma linha só, sem parcela.
             Assert.True((await me.Transactions.UpdateAsync(me.UserId, january[0].Id,
-                new TransactionData(TransactionType.Expense, 65_000, Purchase, "Cirurgia", card, null, health), default)).Value);
+                new TransactionData(TransactionType.Expense, 65_000, Purchase, "Notebook", card, null, health), default)).Value);
             var single = (await me.Transactions.ListMonthAsync(me.UserId, new DateOnly(2001, 12, 1), health, default)).Value;
             Assert.Equal(january[0].Id, Assert.Single(single).Id);
             Assert.Null(single[0].InstallmentCount);

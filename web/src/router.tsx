@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 
 import { FullPageLoader } from "@/components/shared/FullPageState";
 import { GuestOnly, RequireAuth } from "@/features/auth/guards";
@@ -37,6 +37,14 @@ export const router = createBrowserRouter([
               },
             ],
           },
+        ],
+      },
+      {
+        // Spec 014 (RN10): as páginas legais abrem com OU sem sessão, sem guarda nenhuma. Só elas
+        // aqui: o "*" (não encontrado) continua dentro do RequireAuth.
+        children: [
+          { path: "/privacidade", lazy: () => import("@/pages/PrivacyPage").then((m) => ({ Component: m.PrivacyPage })) },
+          { path: "/termos", lazy: () => import("@/pages/TermsPage").then((m) => ({ Component: m.TermsPage })) },
         ],
       },
       {
@@ -98,6 +106,12 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/pages/GoalFormPage").then((m) => ({ Component: m.EditGoalPage })),
               },
               {
+                path: "/notificacoes",
+                lazy: () => import("@/pages/RemindersPage").then((m) => ({ Component: m.RemindersPage })),
+              },
+              // Endereço da spec 018 (antes da spec 020): favoritos antigos continuam a funcionar.
+              { path: "/lembretes", element: <Navigate to="/notificacoes" replace /> },
+              {
                 path: "/simular",
                 lazy: () => import("@/pages/SimulationPage").then((m) => ({ Component: m.SimulationPage })),
               },
@@ -117,6 +131,7 @@ export const router = createBrowserRouter([
                 path: "/transacoes/:id",
                 lazy: () => import("@/pages/TransactionFormPage").then((m) => ({ Component: m.EditTransactionPage })),
               },
+              { path: "/perfil", lazy: () => import("@/pages/ProfilePage").then((m) => ({ Component: m.ProfilePage })) },
               { path: "*", lazy: () => import("@/pages/NotFoundPage").then((m) => ({ Component: m.NotFoundPage })) },
             ],
           },

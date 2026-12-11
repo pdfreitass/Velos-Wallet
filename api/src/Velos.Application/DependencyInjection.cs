@@ -12,6 +12,8 @@ using Velos.Application.Auth.SignIn;
 using Velos.Application.Auth.SignOut;
 using Velos.Application.Auth.SignUp;
 using Velos.Application.Profiles;
+using Velos.Application.Indicators;
+using Velos.Application.Reminders;
 using Velos.Application.Simulation;
 using Velos.Application.Statements;
 using Velos.Application.Transactions;
@@ -29,6 +31,9 @@ public static class DependencyInjection
         services.AddScoped<SignUpHandler>();
         services.AddScoped<SignOutHandler>();
         services.AddScoped<GetCurrentProfileHandler>();
+        services.AddScoped<UpdateProfileHandler>();
+        services.AddScoped<ExportMyDataHandler>();
+        services.AddScoped<DeleteMyAccountHandler>();
         services.AddScoped<RequestPasswordResetHandler>();
         services.AddScoped<ConfirmPasswordResetHandler>();
         services.AddScoped<ChangePasswordHandler>();
@@ -73,6 +78,16 @@ public static class DependencyInjection
         services.AddScoped<AddContributionHandler>();
         services.AddScoped<UpdateContributionHandler>();
         services.AddScoped<DeleteContributionHandler>();
+
+        services.AddScoped<GetReminderSettingsHandler>();
+        services.AddScoped<SaveReminderSettingsHandler>();
+        services.AddScoped<SavePushDeviceHandler>();
+        services.AddScoped<RemovePushDeviceHandler>();
+        services.AddScoped<SendTestPushHandler>();
+        services.AddScoped<DailyReminderJob>();
+
+        // Spec 019.
+        services.AddScoped<GetIndicatorsHandler>();
 
         return services;
     }

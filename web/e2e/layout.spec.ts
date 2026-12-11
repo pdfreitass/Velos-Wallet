@@ -1,0 +1,305 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+/**
+ * Nenhuma tela pode ser mais larga que um iPhone (375 px, e 320 px com "Zoom de ecrã"). Antes disto, o título "Transações" e os
+ * botões "Importar" e "Nova" não cabiam lado a lado: a página ficava mais larga que o ecrã e o iPhone
+ * deixava arrastá-la para os lados.
+ *
+ * Roda contra o servidor de desenvolvimento (`npm run dev`), com a API toda simulada por
+ * `page.route`: não entra em conta nenhuma e não toca na produção. Os dados têm nomes e valores
+ * compridos de propósito.
+ *
+ *   npm run dev           (noutro terminal)
+ *   npm run test:e2e:layout
+ */
+
+const MONTH = "2026-12";
+const LONG =
+  "Uber para a Clara vir (de madrugada, depois do aniversário da prima)";
+
+const category = (
+  id: string,
+  name: string,
+  icon: string,
+  type = "expense",
+) => ({ id, name, type, color: "#e11d48", icon });
+const categories = [
+  category("c1", "Namorada vulgo Clara e afins", "heart-pulse"),
+  category("c2", "Alimentação fora de casa e mercado", "utensils-crossed"),
+  category("c3", "Salário principal da empresa", "briefcase", "income"),
+];
+
+const accounts = [
+  {
+    id: "a1",
+    name: "Nubank conta principal do dia a dia",
+    type: "checking",
+    initialBalanceCents: 0,
+    balanceCents: 123456789,
+  },
+  {
+    id: "a2",
+    name: "Caixinha Viagem para Portugal 2027",
+    type: "savings",
+    initialBalanceCents: 0,
+    balanceCents: 999999,
+  },
+  {
+    id: "a3",
+    name: "Cartão Cresol Visa Platinum Internacional",
+    type: "creditCard",
+    initialBalanceCents: 0,
+    balanceCents: -549849,
+    creditLimitCents: 1000000,
+    closingDay: 3,
+    dueDay: 10,
+    usedCents: 549849,
+    availableCents: 450151,
+  },
+];
+
+const ref = (account: (typeof accounts)[number]) => ({
+  id: account.id,
+  name: account.name,
+});
+const transaction = (
+  id: string,
+  type: string,
+  amountCents: number,
+  extra: object = {},
+) => ({
+  id,
+  type,
+  amountCents,
+  date: "2026-12-10",
+  description: LONG,
+  account: ref(accounts[0]),
+  transferAccount: null,
+  category: {
+    id: "c1",
+    name: categories[0].name,
+    color: "#e11d48",
+    icon: "heart-pulse",
+  },
+  ...extra,
+});
+const transactions = [
+  transaction("t1", "expense", 1210),
+  transaction("t2", "expense", 32500, {
+    account: ref(accounts[2]),
+    installmentNumber: 1,
+    installmentCount: 2,
+  }),
+  transaction("t3", "transfer", 25000, {
+    transferAccount: ref(accounts[1]),
+    category: null,
+  }),
+  transaction("t4", "income", 545336, {
+    category: {
+      id: "c3",
+      name: categories[2].name,
+      color: "#16a34a",
+      icon: "briefcase",
+    },
+  }),
+  transaction("t5", "expense", 100000000),
+];
+
+const goal = {
+  id: "g1",
+  name: "Reserva de emergência de seis meses de despesas",
+  targetCents: 3000000,
+  deadline: "2027-12-31",
+  currentCents: 1234567,
+  contributionCount: 4,
+  remainingCents: 1765433,
+  excessCents: 0,
+  status: "inProgress",
+  monthlyPaceCents: 147119,
+  deadlinePassed: false,
+};
+
+const API: Record<string, unknown> = {
+  "/api/me": { name: "Pedro Freitas", email: "pessoa@example.com" },
+  "/api/dashboard": {
+    month: MONTH,
+    accountCount: 2,
+    creditCardCount: 1,
+    totalBalanceCents: 124456788,
+    creditCardDebtCents: 549849,
+    incomeCents: 545336,
+    expenseCents: 100549849,
+    netCents: -100004513,
+    categories: categories.slice(0, 2).map((c, i) => ({
+      categoryId: c.id,
+      name: c.name,
+      color: c.color,
+      icon: c.icon,
+      amountCents: 50000 * (i + 1),
+    })),
+  },
+  "/api/goals": [goal],
+  "/api/goals/g1": {
+    goal,
+    contributions: [{ id: "k1", amountCents: 1234567, date: "2026-12-01" }],
+  },
+  "/api/indicators": {
+    items: [
+      { kind: "selic", value: 13.75, referenceDate: "2026-12-11" },
+      { kind: "cdi", value: 13.65, referenceDate: "2026-12-09" },
+      { kind: "ipca12m", value: 4.63, referenceDate: "2026-10-01" },
+      { kind: "dollar", value: 5.7344, referenceDate: "2026-12-10" },
+    ],
+  },
+  "/api/accounts": accounts,
+  "/api/accounts/a1": accounts[0],
+  "/api/accounts/a3/invoice": {
+    accountId: "a3",
+    accountName: accounts[2].name,
+    month: MONTH,
+    openMonth: MONTH,
+    periodStart: "2026-11-04",
+    closingDate: "2026-12-03",
+    dueDate: "2026-12-10",
+    totalCents: 549849,
+    paymentsCents: 25000,
+    creditLimitCents: 1000000,
+    availableCents: 450151,
+    items: transactions.slice(0, 2),
+    payments: [transactions[2]],
+  },
+  "/api/categories": categories,
+  "/api/categories/c1": categories[0],
+  "/api/transactions": {
+    month: MONTH,
+    incomeCents: 545336,
+    expenseCents: 100549849,
+    items: transactions,
+  },
+  "/api/simulation/base": {
+    windowMonths: 3,
+    categories: categories.slice(0, 2).map((c) => ({
+      categoryId: c.id,
+      name: c.name,
+      color: c.color,
+      icon: c.icon,
+      monthsCounted: 3,
+      averageCents: 123456,
+    })),
+  },
+  "/api/reminders": {
+    enabled: true,
+    time: "21:00",
+    monthEnabled: true,
+    marketEnabled: true,
+    devices: 1,
+    publicKey: "BPUBLICA",
+  },
+};
+
+/** Todas as telas da área logada que se abrem sem formulário preenchido. */
+const PAGES = [
+  "/painel",
+  "/transacoes",
+  "/transacoes/nova",
+  "/transacoes/importar",
+  "/contas",
+  "/contas/nova",
+  "/contas/a3/fatura",
+  "/categorias",
+  "/categorias/nova",
+  "/metas",
+  "/metas/nova",
+  "/metas/g1",
+  "/simular",
+  "/notificacoes",
+];
+
+async function mockApi(page: Page, unknown: string[]) {
+  // Só a API: um glob "**/api/**" apanharia também os módulos do Vite em /src/lib/api/.
+  await page.route(
+    (url) => url.pathname.startsWith("/api/"),
+    async (route: Route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path in API) {
+        await route.fulfill({ json: API[path] });
+        return;
+      }
+      unknown.push(path);
+      await route.fulfill({
+        status: 404,
+        json: { title: "Não encontrado", status: 404 },
+      });
+    },
+  );
+}
+
+/**
+ * O que passa da borda do ecrã. A rede de segurança do CSS (`overflow-x: clip` no html) esconderia o
+ * problema, por isso é desligada aqui. Para a mensagem do erro: os elementos fora da borda e os que
+ * têm texto a transbordar (um valor grande num cartão estreito não é um elemento próprio).
+ */
+function overflowing(page: Page) {
+  return page.evaluate(() => {
+    document.documentElement.style.setProperty(
+      "overflow-x",
+      "visible",
+      "important",
+    );
+    const root = document.documentElement;
+    const width = root.clientWidth;
+    const describe = (element: Element) =>
+      `${element.tagName.toLowerCase()}.${String(element.className).split(" ").slice(0, 3).join(".")} "${(element.textContent ?? "").trim().slice(0, 40)}"`;
+    const found: string[] = [];
+    for (const element of Array.from(
+      document.body.querySelectorAll<HTMLElement>("*"),
+    )) {
+      if (element.closest(".sr-only")) continue;
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      const clips = getComputedStyle(element).overflowX !== "visible";
+      if (box.right > width + 1 || box.left < -1) {
+        found.push(
+          `fora [${Math.round(box.left)}→${Math.round(box.right)}] ${describe(element)}`,
+        );
+      } else if (
+        !clips &&
+        element.children.length === 0 &&
+        (element.textContent ?? "").trim() !== "" &&
+        element.scrollWidth > element.clientWidth + 1
+      ) {
+        found.push(
+          `texto ${element.scrollWidth}>${element.clientWidth} ${describe(element)}`,
+        );
+      }
+    }
+    return { width, scrollWidth: root.scrollWidth, found: found.slice(0, 8) };
+  });
+}
+
+/** 375 px: iPhone comum. 320 px: iPhone pequeno, ou qualquer um com "Zoom de ecrã" ligado. */
+const WIDTHS = [375, 320];
+
+for (const width of WIDTHS)
+  for (const path of PAGES) {
+    test(`${path} cabe em ${width} px`, async ({ page }) => {
+      const unknown: string[] = [];
+      await page.setViewportSize({ width, height: 812 });
+      await mockApi(page, unknown);
+
+      await page.goto(path);
+      await expect(page.locator("main h1").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+
+      const result = await overflowing(page);
+      expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
+      expect(
+        result.found,
+        `largura ${result.width}, conteúdo ${result.scrollWidth}`,
+      ).toEqual([]);
+      expect(
+        result.scrollWidth,
+        "a página rola para os lados",
+      ).toBeLessThanOrEqual(result.width);
+    });
+  }

@@ -15,10 +15,10 @@ namespace Velos.Api.Tests.Auth;
 /// </summary>
 public class ConfirmSignUpApiTests
 {
-    private const string SignUpVerifier = "velos_signup";
-    private const string ResetVerifier = "velos_pkce";
-    private const string AccessToken = "velos_at";
-    private const string RefreshToken = "velos_rt";
+    private const string SignUpVerifier = "__Host-velos_signup";
+    private const string ResetVerifier = "__Host-velos_pkce";
+    private const string AccessToken = "__Host-velos_at";
+    private const string RefreshToken = "__Secure-velos_rt";
 
     private const string SignUpPath = "/api/auth/sign-up";
     private const string ConfirmPath = "/auth/confirmar-cadastro";
@@ -161,7 +161,8 @@ public class ConfirmSignUpApiTests
         using var response = await app.Client.SendAsync(confirm);
 
         AuthTestApp.AssertRedirect(response, "/entrar?erro=confirmacao");
-        AuthTestApp.AssertExpired(AuthTestApp.Cookie(response, SignUpVerifier));
+        // Spec 021 (VW-21): só uma troca certa consome o verifier; ele vence sozinho.
+        Assert.Empty(AuthTestApp.Cookies(response, SignUpVerifier));
         Assert.Null(AuthTestApp.Cookie(response, AccessToken));
     }
 

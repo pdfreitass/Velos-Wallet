@@ -2,9 +2,10 @@ import { Link, Outlet } from "react-router";
 
 import { VelosMark } from "@/components/brand/VelosMark";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { NotificationsPrompt } from "@/features/reminders/NotificationsPrompt";
 import { ROUTES } from "@/lib/auth/routes";
 
-import { BottomNav, SideNavLinks } from "./AppNav";
+import { BottomNav, ProfileLink, SideNavLinks } from "./AppNav";
 import { SignOutButton } from "./SignOutButton";
 
 const MAIN_ID = "conteudo";
@@ -12,7 +13,7 @@ const MAIN_ID = "conteudo";
 /**
  * Casca das rotas logadas (spec 002, T10). Celular: cabeçalho no topo e barra de navegação no
  * rodapé; o <main> reserva espaço embaixo para a barra não cobrir o último item (CA12).
- * Desktop (lg+): menu lateral fixo de 240 px com marca, navegação, tema e Sair.
+ * Desktop (lg+): menu lateral fixo de 240 px com marca, navegação, perfil, tema e Sair.
  */
 export function AppLayout() {
   return (
@@ -28,6 +29,7 @@ export function AppLayout() {
         <Brand className="px-3" />
         <SideNavLinks />
         <div className="mt-auto flex flex-col gap-2">
+          <ProfileLink />
           <ThemeToggle
             ghost
             className="h-11 w-full justify-start gap-3 px-3 text-base font-medium text-muted-foreground hover:text-foreground [&_svg:not([class*='size-'])]:size-5"
@@ -39,6 +41,7 @@ export function AppLayout() {
       <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-background/95 px-4 py-1.5 backdrop-blur lg:hidden">
         <Brand />
         <div className="flex items-center gap-1">
+          <ProfileLink iconOnly />
           <ThemeToggle iconOnly ghost />
           <SignOutButton iconOnly />
         </div>
@@ -52,6 +55,8 @@ export function AppLayout() {
         // laterais são 0, então isto não muda nada no uso normal.
         className="px-[max(1rem,env(safe-area-inset-left))] pt-6 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:pt-10 lg:pr-10 lg:pb-10 lg:pl-70"
       >
+        {/* Spec 020: o pedido de notificações ao abrir o app instalado, sem aba própria. */}
+        <NotificationsPrompt />
         <Outlet />
       </main>
 

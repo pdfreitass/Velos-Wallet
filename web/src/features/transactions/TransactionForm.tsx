@@ -17,6 +17,7 @@ import { applyServerFieldErrors, toErrorAlert, type ErrorAlert } from "@/lib/api
 import { ROUTES } from "@/lib/auth/routes";
 import { todayInSaoPaulo } from "@/lib/utils/date";
 import { lastUsed } from "@/lib/utils/last-used";
+import { randomUuid } from "@/lib/uuid";
 import {
   DESCRIPTION_MAX_LENGTH,
   MIN_TRANSACTION_DATE,
@@ -52,6 +53,8 @@ export function TransactionForm({ accounts, categories, transaction, preset, foo
   const create = useCreateTransaction();
   const update = useUpdateTransaction(transaction?.id ?? "");
   const [alert, setAlert] = useState<ErrorAlert | null>(null);
+  // Uma chave por formulário aberto (spec 021): repetir o "Salvar" não duplica o lançamento.
+  const [idempotencyKey] = useState(randomUuid);
   const isEdit = transaction !== undefined;
   const isSaving = create.isPending || update.isPending;
 
@@ -88,7 +91,7 @@ export function TransactionForm({ accounts, categories, transaction, preset, foo
     const body = toRequest(values, accounts);
     try {
       if (isEdit) await update.mutateAsync(body);
-      else await create.mutateAsync(body);
+      else await create.mutateAsync({ body, idempotencyKey });
       lastUsed.remember(body.accountId, body.type, body.categoryId);
       navigate(`${ROUTES.transactions}?${MONTH_PARAM}=${body.date.slice(0, 7)}`);
     } catch (error) {
@@ -153,7 +156,18 @@ export function TransactionForm({ accounts, categories, transaction, preset, foo
         />
       ) : null}
 
-      <FormField id="description" label="Descrição (opcional)" error={errors.description?.message}>
+      <FormField
+        id="description"
+        label="Descrição (opcional)"
+        error={errors.description?.message}
+        describedBy="description-hint"
+        footer={
+          // Spec 014: a descrição é texto livre; dado sensível (saúde, por exemplo) não precisa estar aqui.
+          <p id="description-hint" className="text-sm text-muted-foreground">
+            Evite anotar dados sensíveis, como de saúde.
+          </p>
+        }
+      >
         {(field) => (
           <Input
             {...field}

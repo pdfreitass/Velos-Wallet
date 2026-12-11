@@ -23,7 +23,15 @@ public sealed record SaveTransactionCommand(
 public sealed class CreateTransactionHandler(
     IValidator<TransactionInput> validator, IUserContext user, ITransactionStore transactions)
 {
-    public async Task<Result<Guid>> HandleAsync(SaveTransactionCommand command, CancellationToken cancellationToken)
+    public Task<Result<Guid>> HandleAsync(SaveTransactionCommand command, CancellationToken cancellationToken) =>
+        HandleAsync(command, requestId: null, cancellationToken);
+
+    /// <param name="requestId">
+    /// Chave de idempotência do formulário (cabeçalho <c>Idempotency-Key</c>, spec 021): repetir o
+    /// envio com a mesma chave não cria um segundo lançamento.
+    /// </param>
+    public async Task<Result<Guid>> HandleAsync(
+        SaveTransactionCommand command, Guid? requestId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         var userId = user.UserId;
@@ -31,7 +39,9 @@ public sealed class CreateTransactionHandler(
         var data = await TransactionPreparation.PrepareAsync(validator, transactions, userId, command.ToInput(), cancellationToken);
         if (!data.IsSuccess) return Result.Failure<Guid>(data.Error!);
 
-        return await transactions.CreateAsync(userId, data.Value, cancellationToken);
+        return requestId is { } id
+            ? await transactions.CreateOnceAsync(userId, id, data.Value, cancellationToken)
+            : await transactions.CreateAsync(userId, data.Value, cancellationToken);
     }
 }
 

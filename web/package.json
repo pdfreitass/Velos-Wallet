@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "test:e2e:readonly": "playwright test --project=readonly",
     "test:e2e:probe": "playwright test --project=probe",
+    "test:e2e:layout": "playwright test --project=layout",
     "check:password": "node scripts/password-parity.ts",
     "preview:emails": "node scripts/preview-emails.ts"
   },

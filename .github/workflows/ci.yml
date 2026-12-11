@@ -1,8 +1,10 @@
 name: CI
 
 # Spec 007 (A0.1): o que o CLAUDE.md pede antes de dizer "pronto", rodando sozinho em todo PR.
-# Sem segredos (RN8): os testes de integração com o banco são PULADOS aqui, porque não há
-# ConnectionStrings__Velos. Eles rodam na máquina de quem tem o user-secrets.
+# Sem segredos (RN8). Os testes de integração rodam no job "db", num Postgres descartável dentro
+# do próprio runner (scripts/test-db.ps1, ADR 0027), nunca no banco de produção.
+# Actions fixadas por SHA (spec 021, VW-10): uma tag pode ser movida; um SHA, não. O Dependabot
+# atualiza o SHA e o comentário da versão.
 
 on:
   pull_request:
@@ -21,14 +23,32 @@ jobs:
     name: API (.NET)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
       - name: Compilar
         run: dotnet build api --configuration Release
       - name: Testar
         run: dotnet test api --configuration Release --no-build
+      # Spec 021 (VW-29): pacote com vulnerabilidade conhecida, direto ou transitivo, derruba o CI.
+      - name: Pacotes NuGet sem vulnerabilidade conhecida
+        run: |
+          dotnet list api/Velos.slnx package --vulnerable --include-transitive --format json > vulneraveis.json
+          jq -e '[.projects[].frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[]] | length == 0' vulneraveis.json > /dev/null \
+            || { jq '.projects[] | select(.frameworks)' vulneraveis.json; echo "::error::Pacote NuGet com vulnerabilidade conhecida"; exit 1; }
+
+  db:
+    name: Banco (migrations + integração, Postgres local)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Migrations do zero e testes de banco
+        shell: pwsh
+        run: ./scripts/test-db.ps1
 
   web:
     name: Front (React + Vite)
@@ -37,13 +57,16 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # Spec 021 (VW-29): o que vai para o navegador sem vulnerabilidade alta ou crítica conhecida.
+      - name: Dependências de produção sem vulnerabilidade alta
+        run: npm audit --omit=dev --audit-level=high
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
@@ -65,8 +88,8 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
@@ -75,7 +98,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: E2E só leitura
         run: npm run test:e2e:readonly
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: playwright-report

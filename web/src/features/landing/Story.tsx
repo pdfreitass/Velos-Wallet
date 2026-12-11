@@ -52,7 +52,7 @@ export function Story() {
   return (
     <div
       ref={stageRef}
-      className="relative mx-auto grid w-full max-w-[90rem] px-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-x-12 lg:px-20"
+      className="relative mx-auto grid w-full max-w-[90rem] grid-cols-1 px-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-x-12 lg:px-20"
     >
       <ConvergeWires stageRef={stageRef} heroRef={heroRef} phoneRef={phoneRef} cardRefs={cardRefs} activeId={activeId} />
 

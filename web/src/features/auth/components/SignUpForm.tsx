@@ -8,6 +8,8 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchCurrentUser, useResendSignUpConfirmation, useSignUp } from "@/features/auth/api";
+import { useCaptcha } from "@/features/auth/captcha";
+import { CaptchaWidget } from "@/features/auth/components/Captcha";
 import { FormAlert } from "@/components/shared/FormAlert";
 import { FormField } from "@/components/shared/FormField";
 import { GoogleSignIn } from "@/features/auth/components/GoogleSignIn";
@@ -31,6 +33,7 @@ export function SignUpForm({ next }: { next: string }) {
   const navigate = useNavigate();
   const signUp = useSignUp();
   const resend = useResendSignUpConfirmation();
+  const captcha = useCaptcha();
   const [alert, setAlert] = useState<ErrorAlert | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resendAlert, setResendAlert] = useState<ErrorAlert | null>(null);
@@ -51,7 +54,7 @@ export function SignUpForm({ next }: { next: string }) {
   const onSubmit = handleSubmit(async (values) => {
     setAlert(null);
     try {
-      await signUp.mutateAsync(values);
+      await signUp.mutateAsync({ ...values, captchaToken: captcha.token });
 
       // Sessão criada (confirmação desligada) ou pendente? Só o /api/me diz: o cookie httpOnly
       // não é visível daqui (RN6 da spec 013).
@@ -64,6 +67,9 @@ export function SignUpForm({ next }: { next: string }) {
       navigate(next, { replace: true });
     } catch (error) {
       if (!applyServerFieldErrors(error, fields, setError)) setAlert(toErrorAlert(error));
+    } finally {
+      // O token vale uma vez: o reenvio (ou a nova tentativa) precisa de outro.
+      captcha.reset();
     }
   });
 
@@ -72,10 +78,12 @@ export function SignUpForm({ next }: { next: string }) {
     setResendAlert(null);
     setResendSent(false);
     try {
-      await resend.mutateAsync(sentTo);
+      await resend.mutateAsync({ email: sentTo, captchaToken: captcha.token });
       setResendSent(true);
     } catch (error) {
       setResendAlert(toErrorAlert(error));
+    } finally {
+      captcha.reset();
     }
   };
 
@@ -101,11 +109,13 @@ export function SignUpForm({ next }: { next: string }) {
 
         {resendAlert ? <FormAlert message={resendAlert.message} /> : null}
 
+        <CaptchaWidget captcha={captcha} />
+
         <Button
           type="button"
           className="h-11 w-full text-base"
           onClick={onResend}
-          disabled={resend.isPending}
+          disabled={resend.isPending || !captcha.ready}
           aria-live="polite"
         >
           {resend.isPending ? (
@@ -187,7 +197,9 @@ export function SignUpForm({ next }: { next: string }) {
         </FormField>
       </div>
 
-      <Button type="submit" className="h-11 w-full text-base" disabled={signUp.isPending}>
+      <CaptchaWidget captcha={captcha} />
+
+      <Button type="submit" className="h-11 w-full text-base" disabled={signUp.isPending || !captcha.ready}>
         {signUp.isPending ? (
           <>
             <LoaderCircle className="animate-spin" aria-hidden="true" />
@@ -199,6 +211,20 @@ export function SignUpForm({ next }: { next: string }) {
       </Button>
 
       <GoogleSignIn next={next} />
+
+      {/* Spec 014 (CDC, art. 46): o contrato fica à vista antes de criar a conta. Em outra aba, para
+          quem lê antes de criar não perder o que já digitou. */}
+      <p className="text-center text-sm text-muted-foreground">
+        Ao criar a conta, você concorda com os{" "}
+        <Link to={ROUTES.terms} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          termos de uso<span className="sr-only"> (abre em outra aba)</span>
+        </Link>{" "}
+        e com a{" "}
+        <Link to={ROUTES.privacy} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          política de privacidade<span className="sr-only"> (abre em outra aba)</span>
+        </Link>
+        .
+      </p>
 
       <p className="text-center text-sm text-muted-foreground">
         Já tem conta?{" "}

@@ -23,7 +23,7 @@ const facts = [
 export function PrivacyBand() {
   return (
     <section aria-labelledby="privacy-title" className="theme-inverse bg-background text-foreground">
-      <div className="mx-auto grid max-w-[90rem] gap-12 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20 lg:px-20 lg:py-28">
+      <div className="mx-auto grid max-w-[90rem] grid-cols-1 gap-12 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20 lg:px-20 lg:py-28">
         <div>
           <h2
             id="privacy-title"

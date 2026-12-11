@@ -38,7 +38,9 @@ Comandos de leitura permitidos: `git log`, `git diff`, `git show`, `git status`,
 - [ ] **Toda view** tem `with (security_invoker = on)`. Sem isso ela roda como o dono e **ignora a RLS**, o que é CRÍTICO.
 - [ ] FKs para tabelas do usuário são **compostas com `user_id`** (ex.: `(account_id, user_id)`), para que um ID de outro usuário não seja aceito mesmo que a RLS falhe.
 - [ ] Funções `security definer` definem `set search_path = ''`, usam nomes qualificados e validam o usuário (ou só rodam a partir de trigger confiável, como `handle_new_user`).
-- [ ] O role `velos_api` continua `noinherit`, `nobypassrls`, membro **só** de `anon` e `authenticated`, sem `grant` direto em tabela. Nenhuma migration cria role com senha.
+- [ ] O role `velos_api` continua `noinherit`, `nobypassrls`, membro **só** de `authenticated`, `velos_jobs` e `velos_lockout` (o `anon` saiu na 0021), sem `grant` direto em tabela. Nenhuma migration cria role com senha.
+- [ ] Migration que **tira** privilégio: o código em produção usa esse privilégio? Se usa, duas fases ou janela de segundos, com o SQL de volta no `plan.md` (ADR 0028, L53). Limite de texto com `length(x)`, nunca `length(trim(x))` (L55).
+- [ ] **Tabela ou função nova tem `grant` explícito na própria migration** (a `0021` revogou os *default privileges*, ADR 0028), e `anon` não ganha nada. Faixas, tamanhos e regras que protegem dado também viram CHECK ou trigger no banco.
 - [ ] Mudança de schema veio por migration **nova** (nenhuma migration já aplicada foi editada).
 
 ### Acesso ao banco pela API
@@ -52,7 +54,7 @@ Comandos de leitura permitidos: `git log`, `git diff`, `git show`, `git status`,
 - [ ] `FallbackPolicy` com `RequireAuthenticatedUser()` continua configurada. Liste **todo** `[AllowAnonymous]` / `.AllowAnonymous()` e confirme que cada um é intencional (hoje: health, rotas públicas de auth, links `/auth/*` e o fallback do SPA).
 - [ ] `JwtBearer`: `Authority` = `https://<ref>.supabase.co/auth/v1`, `Audience = "authenticated"`, emissor e assinatura validados. Achado CRÍTICO: `ValidateIssuerSigningKey = false`, `RequireSignedTokens = false`, `SignatureValidator` customizado, `ValidateLifetime = false` ou chave simétrica hardcoded.
 - [ ] O `user_id` vem **só** do claim `sub` do token. Nenhum endpoint decide permissão por `userId` recebido do cliente.
-- [ ] Cookies de sessão (`velos_at`, `velos_rt`): `HttpOnly`, `Secure`, `SameSite=Lax`, paths do plano. Tokens **nunca** no corpo da resposta, em log, em URL ou em query string. Cookies auxiliares (`velos_pw_reset`, `velos_pkce`) protegidos pelo Data Protection, com validade curta e ligados ao usuário/fluxo.
+- [ ] Cookies de sessão (`__Host-velos_at`, `__Secure-velos_rt`; ADR 0029): `HttpOnly`, `Secure`, `SameSite=Lax`, paths do plano. Tokens **nunca** no corpo da resposta, em log, em URL ou em query string. Cookies auxiliares (`velos_pw_reset`, `velos_pkce`) protegidos pelo Data Protection, com validade curta e ligados ao usuário/fluxo.
 - [ ] **CSRF:** todo método que não é GET em `/api` exige o header `X-Velos-Csrf`. Nenhuma mudança de estado via GET.
 - [ ] **Sem CORS aberto:** front e API são a mesma origem. Qualquer `AddCors`/`UseCors` é achado e precisa de justificativa.
 - [ ] **Open redirect:** todo `next`/redirect (`/auth/callback`, `/auth/confirm`, `/api/auth/google`) passa pelo `SafeRedirect` e só aceita caminho interno.

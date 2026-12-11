@@ -303,4 +303,16 @@ public class SaveTransactionHandlerTests
         Assert.Equal("validation_failed", result.Error!.Code);
         return Assert.IsType<Dictionary<string, string[]>>(result.Error.Details!["errors"]);
     }
+
+    [Fact]
+    public async Task With_an_idempotency_key_the_transaction_is_created_once_under_that_id()
+    {
+        var key = Guid.NewGuid();
+
+        var result = await Create.HandleAsync(Expense(1_000), key, default);
+
+        Assert.Equal(key, result.Value);
+        Assert.Contains(_store.Calls, call => call.StartsWith($"create-once:{key}", StringComparison.Ordinal));
+        Assert.DoesNotContain(_store.Calls, call => call.StartsWith("create:", StringComparison.Ordinal));
+    }
 }

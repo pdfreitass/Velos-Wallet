@@ -3,6 +3,12 @@ name: Backup do banco
 # ADR 0021: pg_dump diário do Supabase (plano free, sem backup) pelo pooler de
 # sessão, cifrado com GPG (AES256) e guardado como artefato do Actions.
 # Se qualquer passo falhar, abre uma issue automaticamente.
+#
+# Spec 021 (achados VW-01 e VW-25), enquanto o backup do repositório privado não é validado:
+# - TLS com verificação do servidor (verify-full + a raiz do Supabase versionada no repositório);
+# - a chave do apt do PostgreSQL conferida pela impressão digital publicada em postgresql.org;
+# - SEM os dados das tabelas de sessão do auth (tokens de renovação, sessões, códigos de uso único);
+# - a frase de cifra entra pelo stdin do gpg, não na linha de comando.
 
 on:
   schedule:
@@ -21,6 +27,11 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      # Só para ler a raiz do Supabase (api/src/Velos.Api/certs), usada no verify-full.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
       - name: Instalar o cliente PostgreSQL 17 (igual ao servidor do Supabase)
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -30,6 +41,11 @@ jobs:
           # (todas as execuções de 04/11 a 10/12).
           sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
             https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          # Impressão digital publicada em postgresql.org/download/linux/ubuntu ("Verify the key").
+          esperada=B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+          obtida=$(gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            | awk -F: '/^fpr/ { print $10; exit }')
+          [ "$obtida" = "$esperada" ] || { echo "::error::Chave do apt do PostgreSQL inesperada: $obtida"; exit 1; }
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update
@@ -51,13 +67,20 @@ jobs:
           PGPORT: '5432'
           PGUSER: postgres.khvottmyspapwsdeqqnm
           PGDATABASE: postgres
-          PGSSLMODE: require
+          PGSSLMODE: verify-full
+          PGSSLROOTCERT: api/src/Velos.Api/certs/supabase-prod-ca-2021.crt
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           pg_dump \
             --format=custom \
             --no-owner \
             --no-privileges \
+            --exclude-table-data='auth.refresh_tokens' \
+            --exclude-table-data='auth.sessions' \
+            --exclude-table-data='auth.one_time_tokens' \
+            --exclude-table-data='auth.flow_state' \
+            --exclude-table-data='auth.mfa_challenges' \
+            --exclude-table-data='auth.audit_log_entries' \
             --exclude-schema='extensions|graphql|graphql_public|pgbouncer|realtime|storage|supabase_functions|vault|net|pgmq|pgsodium|pgsodium_masks|pgtle|_analytics|_realtime|_supavisor|cron|dbdev|etl|repack|tiger|tiger_data|topology|timescaledb_*|_timescaledb_*|information_schema|pg_*' \
             --file=velos-backup.dump
 
@@ -65,16 +88,18 @@ jobs:
         run: pg_restore --list velos-backup.dump | head -n 20
 
       - name: Cifrar com GPG (AES256, frase das Actions secrets)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
-          gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "${{ secrets.BACKUP_PASSPHRASE }}" \
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output "velos-backup-$(date +%F).dump.gpg" \
             velos-backup.dump
           rm -f velos-backup.dump
 
       - name: Guardar o artefato cifrado
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: velos-db-backup
           path: velos-backup-*.dump.gpg
@@ -86,7 +111,7 @@ jobs:
 
       - name: Abrir issue se o backup falhar
         if: failure()
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             // Uma issue só, mas NUNCA em silêncio. A versão anterior saía calada quando já

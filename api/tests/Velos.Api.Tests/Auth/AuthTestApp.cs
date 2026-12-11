@@ -18,9 +18,9 @@ internal sealed class AuthTestApp : IDisposable
 
     internal HttpClient Client { get; }
 
-    internal AuthTestApp()
+    internal AuthTestApp(IReadOnlyDictionary<string, string>? settings = null)
     {
-        Factory = new AuthApiFactory();
+        Factory = new AuthApiFactory(settings);
         Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
@@ -55,6 +55,21 @@ internal sealed class AuthTestApp : IDisposable
         request.Headers.Add("Cookie", $"{name}={value}");
         return request;
     }
+
+    /// <summary>POST com o header CSRF e os cookies dados, já no formato do header Cookie.</summary>
+    internal async Task<HttpResponseMessage> PostWithCookiesAsync(string path, string cookies)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(new { }) };
+        request.Headers.Add(CsrfHeader, "1");
+        request.Headers.Add("Cookie", cookies);
+        return await Client.SendAsync(request);
+    }
+
+    /// <summary>Todos os Set-Cookie da resposta com o nome dado (para afirmar que NÃO houve nenhum).</summary>
+    internal static IReadOnlyList<SetCookieHeaderValue> Cookies(HttpResponseMessage response, string name) =>
+        response.Headers.TryGetValues("Set-Cookie", out var values)
+            ? values.Select(value => SetCookieHeaderValue.Parse(value)).Where(cookie => cookie.Name == name).ToList()
+            : [];
 
     internal static void AssertRedirect(HttpResponseMessage response, string location)
     {

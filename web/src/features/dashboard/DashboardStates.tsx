@@ -27,7 +27,7 @@ export function FirstSteps() {
 
 export function DashboardSkeleton() {
   return (
-    <div aria-busy="true" className="grid gap-6 lg:grid-cols-2 lg:items-start">
+    <div aria-busy="true" className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
       <span role="status" className="sr-only">
         Carregando o resumo…
       </span>

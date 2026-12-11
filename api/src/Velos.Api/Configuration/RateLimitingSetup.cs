@@ -37,15 +37,47 @@ public static class RateLimitingSetup
     /// </summary>
     public const string SignUpResend = "signup-resend";
 
+    /// <summary>
+    /// "Enviar teste" dos lembretes (spec 018, RN10): 5 a cada 15 minutos por pessoa. Cada um é um
+    /// pedido a um serviço de push de terceiros; sem limite, daria para usar a API para martelá-los.
+    /// </summary>
+    public const string PushTest = "push-test";
+
+    /// <summary>
+    /// Importação de extrato (spec 021, achado VW-16): 10 por minuto por pessoa, somando a
+    /// pré-visualização e a confirmação. Cada uma lê até 1 MB e até 500 linhas; quem importa de
+    /// verdade faz uma ou duas por vez.
+    /// </summary>
+    public const string Import = "import";
+
+    /// <summary>
+    /// Baixar os próprios dados (spec 014, revisão de segurança): uma exportação montada por vez na
+    /// API inteira, e até 3 na fila. Cada uma pode ocupar dezenas de MB de memória (o contêiner tem
+    /// 512 MB); a fila curta segura o abuso sem recusar quem baixa de verdade, que é raro.
+    /// </summary>
+    public const string Export = "export";
+
     /// <summary>Teto geral de qualquer rota /api: 300 por minuto por pessoa (ou por IP, sem sessão).</summary>
     public const int GlobalPermitsPerMinute = 300;
 
     public static IServiceCollection AddVelosRateLimiting(this IServiceCollection services) =>
-        services.AddRateLimiter(options =>
+        services.AddSingleton<SignOutLimiter>().AddRateLimiter(options =>
         {
             options.AddPolicy(Auth, context => PerIp(context, permits: AuthPermitsPerMinute, TimeSpan.FromMinutes(1)));
             options.AddPolicy(PasswordReset, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
             options.AddPolicy(SignUpResend, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
+            options.AddPolicy(Import, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            options.AddPolicy(Export, _ => RateLimitPartition.GetConcurrencyLimiter(
+                "export",
+                _ => new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = 1, QueueLimit = 3, QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                }));
+            options.AddPolicy(PushTest, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
 
             // Teto geral de /api (achado SEC-003 da T15): por pessoa (sub do JWT já validado, pois o
             // UseRateLimiter vem depois do UseAuthentication) ou, sem sessão, por IP. Folgado para o uso
@@ -94,6 +126,15 @@ public static class RateLimitingSetup
     /// </summary>
     public static PartitionedRateLimiter<HttpContext> CreateRefreshLimiter() =>
         PartitionedRateLimiter.Create<HttpContext, string>(context => PerIp(context, permits: 30, TimeSpan.FromMinutes(1)));
+
+    /// <summary>
+    /// Sair (spec 021): 20 chamadas ao Supabase por minuto por IP. Sair pode renovar e revogar com um
+    /// token vindo do cliente, por isso tem limite; mas o limite vale só para essas chamadas, nunca
+    /// para apagar os cookies: "Sair" recusado deixaria a sessão viva num computador compartilhado.
+    /// Usado pelo <see cref="SignOutLimiter"/>.
+    /// </summary>
+    internal static PartitionedRateLimiter<HttpContext> CreateSignOutLimiter() =>
+        PartitionedRateLimiter.Create<HttpContext, string>(context => PerIp(context, permits: 20, TimeSpan.FromMinutes(1)));
 
     private static RateLimitPartition<string> PerIp(HttpContext context, int permits, TimeSpan window) =>
         RateLimitPartition.GetFixedWindowLimiter(

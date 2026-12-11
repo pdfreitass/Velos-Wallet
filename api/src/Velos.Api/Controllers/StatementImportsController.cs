@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Velos.Api.Configuration;
 using Velos.Api.Http;
 using Velos.Application.Statements;
 using Velos.Domain.Transactions;
@@ -26,6 +28,7 @@ public sealed record ConfirmImportRequest(Guid? AccountId, IReadOnlyList<ImportL
 /// </summary>
 [ApiController]
 [Route("api/imports")]
+[EnableRateLimiting(RateLimitingSetup.Import)]
 public sealed class StatementImportsController : ControllerBase
 {
     /// <summary>1 MB de arquivo vira ~1,4 MB em base64; o resto é folga para o JSON.</summary>

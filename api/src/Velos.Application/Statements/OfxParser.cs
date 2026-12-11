@@ -55,6 +55,12 @@ internal static partial class OfxParser
             }
 
             lines.Add(new StatementLine(date, cents, description, importId));
+
+            // Para assim que passa do limite (spec 021, achado VW-16), sem ler o resto do arquivo.
+            if (lines.Count > StatementReader.MaxLines)
+            {
+                return Result.Failure<IReadOnlyList<StatementLine>>(ImportErrors.TooManyLines);
+            }
         }
 
         return Result.Success<IReadOnlyList<StatementLine>>(lines);

@@ -40,18 +40,18 @@ public class AccountStoreTests
         await using var me = StoreTestContext.Me();
         var name = StoreTestContext.UniqueName("Cartão");
         var id = (await me.Accounts.CreateAsync(
-            me.UserId, new NewAccount(name, AccountType.CreditCard, -152_741, 250_000, 27, 7), default)).Value;
+            me.UserId, new NewAccount(name, AccountType.CreditCard, -120_000, 250_000, 27, 7), default)).Value;
         try
         {
-            // CA5 da spec 016: limite 2.500,00, usado 1.527,41 → disponível 972,59.
+            // CA5 da spec 016: limite 2.500,00, usado 1.200,00 → disponível 1.300,00.
             Assert.Equal(
-                new AccountSummary(id, name, AccountType.CreditCard, -152_741, -152_741, 250_000, 27, 7, 152_741, 97_259),
+                new AccountSummary(id, name, AccountType.CreditCard, -120_000, -120_000, 250_000, 27, 7, 120_000, 130_000),
                 (await me.Accounts.GetAsync(me.UserId, id, default)).Value);
 
             // Sem limite: disponível nulo; usado continua.
-            Assert.True((await me.Accounts.UpdateAsync(me.UserId, id, new AccountChanges(name, -152_741), default)).Value);
+            Assert.True((await me.Accounts.UpdateAsync(me.UserId, id, new AccountChanges(name, -120_000), default)).Value);
             Assert.Equal(
-                new AccountSummary(id, name, AccountType.CreditCard, -152_741, -152_741, null, null, null, 152_741, null),
+                new AccountSummary(id, name, AccountType.CreditCard, -120_000, -120_000, null, null, null, 120_000, null),
                 (await me.Accounts.GetAsync(me.UserId, id, default)).Value);
         }
         finally

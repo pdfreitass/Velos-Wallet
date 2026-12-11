@@ -10,6 +10,8 @@ import { cn } from "cn";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRequestPasswordReset } from "@/features/auth/api";
+import { useCaptcha } from "@/features/auth/captcha";
+import { CaptchaWidget } from "@/features/auth/components/Captcha";
 import { FormAlert } from "@/components/shared/FormAlert";
 import { FormField } from "@/components/shared/FormField";
 import { applyServerFieldErrors, toErrorAlert, type ErrorAlert } from "@/lib/api/errors";
@@ -27,6 +29,7 @@ const linkClass = "font-medium text-foreground underline hover:text-primary";
 export function ForgotPasswordForm() {
   const [params] = useSearchParams();
   const requestReset = useRequestPasswordReset();
+  const captcha = useCaptcha();
   const [alert, setAlert] = useState<ErrorAlert | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
@@ -47,11 +50,13 @@ export function ForgotPasswordForm() {
   const onSubmit = handleSubmit(async (values) => {
     setAlert(null);
     try {
-      await requestReset.mutateAsync(values);
+      await requestReset.mutateAsync({ ...values, captchaToken: captcha.token });
       setSentTo(values.email);
     } catch (error) {
       if (applyServerFieldErrors(error, ["email"], setError)) return;
       setAlert(toErrorAlert(error));
+    } finally {
+      captcha.reset();
     }
   });
 
@@ -112,7 +117,9 @@ export function ForgotPasswordForm() {
         )}
       </FormField>
 
-      <Button type="submit" className="h-11 w-full text-base" disabled={requestReset.isPending}>
+      <CaptchaWidget captcha={captcha} />
+
+      <Button type="submit" className="h-11 w-full text-base" disabled={requestReset.isPending || !captcha.ready}>
         {requestReset.isPending ? (
           <>
             <LoaderCircle className="animate-spin" aria-hidden="true" />

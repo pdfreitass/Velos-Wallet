@@ -44,11 +44,21 @@ public static partial class ContentSecurityPolicy
     ];
 
     /// <summary>
+    /// Origem do CAPTCHA (Cloudflare Turnstile, spec 021). Script e iframe vêm só daqui, conforme a
+    /// página "Content Security Policy" da documentação do Turnstile.
+    /// </summary>
+    public const string TurnstileOrigin = "https://challenges.cloudflare.com";
+
+    /// <summary>
     /// Monta a política. <paramref name="indexHtml"/> é o conteúdo do <c>index.html</c> servido, ou
     /// <c>null</c> quando não há SPA para servir (em desenvolvimento o Vite serve o front, e a API
     /// só responde JSON). Sem HTML, o <c>script-src</c> fica em <c>'self'</c>.
     /// </summary>
-    public static string Build(string? indexHtml)
+    /// <param name="allowTurnstile">
+    /// Só quando o CAPTCHA está configurado (<c>Captcha:TurnstileSiteKey</c>): sem ele, a política
+    /// não abre porta nenhuma para fora.
+    /// </param>
+    public static string Build(string? indexHtml, bool allowTurnstile = false)
     {
         var scriptSrc = new StringBuilder("script-src 'self'");
         foreach (var hash in InlineScriptHashes(indexHtml))
@@ -56,7 +66,13 @@ public static partial class ContentSecurityPolicy
             scriptSrc.Append(" '").Append(hash).Append('\'');
         }
 
-        return string.Join("; ", Directives.Append(scriptSrc.ToString()));
+        if (!allowTurnstile)
+        {
+            return string.Join("; ", Directives.Append(scriptSrc.ToString()));
+        }
+
+        scriptSrc.Append(' ').Append(TurnstileOrigin);
+        return string.Join("; ", Directives.Append(scriptSrc.ToString()).Append($"frame-src {TurnstileOrigin}"));
     }
 
     /// <summary>

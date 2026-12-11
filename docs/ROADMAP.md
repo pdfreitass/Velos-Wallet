@@ -77,6 +77,24 @@
 - Tela **/contas/:id/fatura** com seletor de mês, total, "Fecha em", "Vence em", compras, pagamentos e **Pagar fatura** (transferência já preenchida)
 - Migrations `0015` e `0016` aplicadas; fatura calculada pelas datas, somada no SQL
 
+### Lembrete diário por notificação ([spec 018](specs/018-lembretes-push/spec.md), [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md)) — 2026-12-11
+- Página **/lembretes** (hoje **/notificacoes**, spec 020): ativar neste aparelho, ligar/desligar, hora, **Enviar teste**
+- Agendador na API a cada minuto; um lembrete por dia, nunca entre 22:00 e 08:00; texto sem valores
+- Web Push sem biblioteca (RFC 8291 + VAPID), só para serviços de push conhecidos
+- Migrations `0017` e `0018` aplicadas; chave VAPID só no `.env` da VPS
+
+### Três avisos por dia e indicadores ([spec 019](specs/019-indicadores-financeiros/spec.md), [spec 020](specs/020-tres-avisos/spec.md), [ADR 0026](adr/0026-indicadores-do-banco-central.md)) — 2026-12-11
+- Cartão de ativação ao abrir o app instalado; página **/notificacoes** só pelo link em Contas (sem sino nem item no menu)
+- Avisos às 10:00 (mercado, dias úteis), 15:00 (gastos do mês) e na hora escolhida (anotar o dia), cada um com interruptor
+- Bloco **Indicadores** no Início: Selic, CDI, IPCA 12 meses e dólar, do SGS do Banco Central, com memória de 1 h na API
+- Migration `0019` aplicada
+
+### LGPD: privacidade, termos e a própria conta ([spec 014](specs/014-lgpd-privacidade-e-termos/spec.md), [ADR 0030](adr/0030-excluir-conta-de-usuario.md)) — 2026-12-11
+- `/privacidade` e `/termos`, públicas, com ou sem sessão, conferidas frase a frase contra o código (CA7 no plan.md).
+- `/perfil`: corrigir o nome, baixar tudo (JSON) ou as movimentações (CSV para o Excel) e encerrar a conta com a senha.
+- Encerrar apaga na hora pela função `delete_my_account()` (migration 0024), que só alcança quem chama.
+- Do Pedro: a caixa `privacidade@` (o domínio ainda não tem MX), a prova da conta só-Google (T4-bis) e o *Branding* do Google (CA8).
+
 ### Backup do banco ([ADR 0021](adr/0021-backup-pg-dump-github-actions.md))
 *2026-11-03 — fechando o único risco sem volta*
 
@@ -88,11 +106,17 @@
 
 ## 🟡 Em andamento
 
+**Correção da auditoria de segurança** ([spec 021](specs/021-endurecimento-seguranca/spec.md)), a partir de 2026-12-11:
+- feitos: o código (banco, API, front) e a documentação;
+- feitos e no ar: o deploy, a VPS endurecida, a regra do `main` no GitHub e a LGPD ([spec 014](specs/014-lgpd-privacidade-e-termos/tasks.md));
+- preparado, à espera do Pedro: o backup no repositório privado `velos-backups` (chave GPG e senha nova do banco);
+- com o Pedro: o que exige painel, DNS ou senha, listado no [tasks.md](specs/021-endurecimento-seguranca/tasks.md).
+
 **Etapa 8 — PWA** ([spec 009](specs/009-pwa/tasks.md)): T1–T5 feitas (ícones, manifest, `index.html`, service worker, instalável confirmado pelo Pedro). **Em 2026-11-03 o teste offline (CA6) saiu da lista:** virou E2E com Playwright ([ADR 0022](adr/0022-testes-e2e-com-playwright.md)) — e encontrou um bug real, já corrigido: o TanStack Query no padrão `online` pausava toda query nova sem internet, e a tela ficava em "Carregando…" eterno em vez do estado de erro. **Correção no ar desde 2026-11-03**: a sonda E2E completa passou contra a produção depois do deploy (CA9 + `aria-live` estrutural + CA6 offline, 1/1) e o `readonly` fechou 4/4. **iPhone confirmado pelo Pedro no mesmo dia (CA4/CA5: instalado na tela de início, uso diário por email)**. Faltam: **Android (CA3)**, o **login com Google no iPhone (P3)** e ouvir o `aria-live` num leitor de tela.
 
 > **Atenção ao testar o PWA:** o navegador embutido do Claude **não registra service worker** — falha sempre com *"An unknown error occurred when fetching the script"*. Testar no Chrome de verdade. Confirmado em 2026-11-01: lá o SW chega a `activated` normalmente, com a CSP completa em toda resposta.
 
-**Pré-deploy** (ver a seção abaixo): o domínio foi comprado e o Resend está configurado. O que falta é a **escolha do host** (Azure *Brazil South* ou Fly.io `gru`), que destrava o resto.
+**Deploy:** no ar desde 2026-12-10 numa VPS da Hostinger em Campinas (SP), em Docker atrás do Caddy, em `veloswallet.com.br`.
 
 ### Critérios de aceite que nunca foram rodados
 
@@ -231,4 +255,8 @@ Coisas pequenas encontradas pelo caminho. Resolver na etapa indicada ou numa PR 
 | T15 | **FI-04 da auditoria:** `goal_contributions.date` ainda tem `default current_date` (que roda em UTC). A API sempre envia a data, então não machuca hoje | migration nova (0014+) | `chore` |
 | T14 | Saldo total **negativo** aparece no cartão de verde vivo (tema escuro) com o sinal "−", mas o verde ainda lê como "positivo" num relance. O DESIGN.md diz que verde vivo é *dinheiro*, não *positivo*, então não é violação — é uma escolha a confirmar. Visto ao conferir o CA2 da spec 005 | `web/src/features/dashboard/BalanceCards.tsx` | **A DEFINIR** pelo Pedro |
 | T17 | O link **"E se você cortasse um desses?"** (entrada de `/simular`) só aparece no bloco "Gastos por categoria" quando há despesa **no mês corrente**. Quem só tem gastos em meses anteriores não vê link nenhum e só chega à simulação pela URL. Visto ao conferir o CA9 da spec 012 em 2026-11-03 | `web/src/features/dashboard/CategorySpending.tsx` | **A DEFINIR** pelo Pedro |
+| ~~T18~~ | ~~Deploy depois do repositório privado~~ ✅ o repositório voltou a público em 2026-12-11 (dados reais trocados por fictícios); a VPS volta a fazer `git pull` | — | — |
+| ~~T19~~ | ~~Minutos do Actions no repositório privado~~ ✅ público de novo: Actions sem limite de minutos | — | — |
+| T20 | **Este ROADMAP e o [ADR 0020](adr/0020-host-fly-io-gru.md) dizem Fly.io**, mas o trial do Fly acabou e a produção está na VPS (Docker + Caddy) desde dezembro. Falta um ADR da mudança e atualizar o topo deste ficheiro | `docs/adr/`, `docs/ROADMAP.md` | `docs` |
+| T21 | Prévia das parcelas diz "até janeiro de 2027" (mês da **última parcela**), mas a última parcela cai na fatura de **fevereiro**: pode confundir quem pensa em faturas | `web/src/features/transactions/InstallmentsField.tsx` | **A DEFINIR** pelo Pedro |
 | T12 | Detalhes da revisão `qa`: texto "10 minutos"/"5 senhas" fixo no front (`SignInForm`, `LockedNotice`) em vez de vir da API; checklist de senha marca ✕ em momentos diferentes no cadastro e na redefinição; `SignInForm.tsx` (157) e `SupabaseAuthClient.cs` (179) acima de ~150 linhas; `result.Error!` repetido; comentários sem acento | `web/src/features/auth/`, `api/` | `chore` ou quando mexer nos arquivos |

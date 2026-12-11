@@ -1,0 +1,127 @@
+using System.Globalization;
+using Velos.Domain.Indicators;
+
+namespace Velos.Domain.Reminders;
+
+/// <summary>O que a notificação mostra e para onde o toque leva (só caminhos do próprio app).</summary>
+public sealed record ReminderMessage(string Title, string Body, string Url);
+
+/// <summary>
+/// RN4–RN6 da spec 018 e RN3–RN4 da spec 020. A notificação aparece na tela de bloqueio: **nunca** leva
+/// valor em dinheiro da pessoa, nome de conta ou de categoria. O número de lançamentos do dia é o único
+/// número da pessoa permitido; o aviso do mercado mostra números públicos (dólar, Selic, IPCA).
+/// A frase varia pelo dia do ano (determinística: o mesmo dia dá sempre a mesma frase). Os números são
+/// formatados à mão, com vírgula: o contentor da API corre sem as culturas do ICU.
+/// </summary>
+public static class ReminderMessages
+{
+    public const string Title = "Velos Wallet";
+
+    public const string NewTransactionUrl = "/transacoes/nova";
+
+    public const string TransactionsUrl = "/transacoes";
+
+    public const string HomeUrl = "/painel";
+
+    private static readonly string[] MonthNames =
+    [
+        "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+        "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+    ];
+
+    /// <summary><c>{0}</c> é o nome do mês.</summary>
+    private static readonly string[] MonthBodies =
+    [
+        "Já viu como estão seus gastos de {0}? Toque para ver o resumo.",
+        "Como está {0} até agora? Dê uma olhada no seu painel.",
+        "Que tal conferir os gastos de {0}? Leva um minuto.",
+    ];
+
+    private static readonly string[] NothingYet =
+    [
+        "Já anotou os gastos de hoje? Leva menos de um minuto.",
+        "Teve algum gasto hoje? Toque para lançar.",
+        "Fechando o dia: falta anotar alguma coisa?",
+    ];
+
+    /// <summary><c>{0}</c> é "1 lançamento" ou "3 lançamentos".</summary>
+    private static readonly string[] SomeEntries =
+    [
+        "Hoje você fez {0}. Faltou algum?",
+        "Você já registrou {0} hoje. Ficou algo de fora?",
+        "Boa! {0} hoje. Mais algum gasto para anotar?",
+    ];
+
+    private const string SundayBody = "Domingo é um bom dia para rever a semana. Toque para ver suas transações.";
+
+    private const string TestBody = "Tudo certo: é assim que o lembrete diário vai aparecer.";
+
+    /// <summary>RN5 e RN6: o texto do dia, conforme os lançamentos criados hoje.</summary>
+    public static ReminderMessage Daily(DateOnly day, int entriesToday)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(entriesToday);
+
+        if (day.DayOfWeek == DayOfWeek.Sunday)
+        {
+            return new ReminderMessage(Title, SundayBody, TransactionsUrl);
+        }
+
+        if (entriesToday == 0)
+        {
+            return new ReminderMessage(Title, Pick(NothingYet, day), NewTransactionUrl);
+        }
+
+        var body = string.Format(CultureInfo.InvariantCulture, Pick(SomeEntries, day), Entries(entriesToday));
+        return new ReminderMessage(Title, body, NewTransactionUrl);
+    }
+
+    /// <summary>Spec 020: o aviso das 15h, sem valores (RN4).</summary>
+    public static ReminderMessage Month(DateOnly day)
+    {
+        var body = string.Format(CultureInfo.InvariantCulture, Pick(MonthBodies, day), MonthNames[day.Month - 1]);
+        return new ReminderMessage(Title, body, HomeUrl);
+    }
+
+    /// <summary>
+    /// Spec 020: o aviso das 10h. Um indicador que falte só some da frase; sem dólar, Selic e IPCA,
+    /// devolve <c>null</c> e o aviso não sai (RN3). O dólar leva a data: às 10h a PTAX do dia ainda
+    /// não saiu, e na segunda é a de sexta.
+    /// </summary>
+    public static ReminderMessage? Market(IReadOnlyCollection<Indicator> indicators)
+    {
+        ArgumentNullException.ThrowIfNull(indicators);
+
+        var parts = new List<string>(3);
+        if (Find(indicators, IndicatorKind.Dollar) is { } dollar)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture,
+                $"Dólar R$ {Decimal2(dollar.Value)} ({dollar.ReferenceDate:dd'/'MM})"));
+        }
+
+        if (Find(indicators, IndicatorKind.Selic) is { } selic) parts.Add($"Selic {Decimal2(selic.Value)}%");
+        if (Find(indicators, IndicatorKind.Ipca12Months) is { } ipca) parts.Add($"IPCA {Decimal2(ipca.Value)}% em 12 meses");
+
+        return parts.Count == 0
+            ? null
+            : new ReminderMessage(Title, $"Bom dia! {string.Join(" · ", parts)}.", HomeUrl);
+    }
+
+    /// <summary>O "Enviar teste" da página Lembretes.</summary>
+    public static ReminderMessage Test() => new(Title, TestBody, NewTransactionUrl);
+
+    /// <summary>Todas as frases fixas, para o teste de privacidade (CA-priv).</summary>
+    public static IEnumerable<string> AllTemplates =>
+        NothingYet.Concat(SomeEntries).Concat(MonthBodies).Append(SundayBody).Append(TestBody);
+
+    private static string Entries(int count) =>
+        count == 1 ? "1 lançamento" : string.Create(CultureInfo.InvariantCulture, $"{count} lançamentos");
+
+    private static string Pick(string[] options, DateOnly day) => options[day.DayOfYear % options.Length];
+
+    private static Indicator? Find(IReadOnlyCollection<Indicator> indicators, IndicatorKind kind) =>
+        indicators.FirstOrDefault(indicator => indicator.Kind == kind);
+
+    /// <summary>Duas casas com vírgula (pt-BR), sem depender das culturas do sistema.</summary>
+    private static string Decimal2(decimal value) =>
+        Math.Round(value, 2, MidpointRounding.AwayFromZero).ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',');
+}

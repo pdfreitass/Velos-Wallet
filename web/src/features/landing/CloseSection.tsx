@@ -11,7 +11,7 @@ export function CloseSection() {
     <section
       id="comecar"
       aria-labelledby="close-title"
-      className="mx-auto grid max-w-[90rem] items-center gap-14 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 lg:px-20 lg:py-32"
+      className="mx-auto grid max-w-[90rem] grid-cols-1 items-center gap-14 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 lg:px-20 lg:py-32"
     >
       <div>
         <h2

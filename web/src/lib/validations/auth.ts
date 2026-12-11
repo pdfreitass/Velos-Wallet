@@ -65,7 +65,7 @@ const emailSchema = z
   .max(254, { error: "Email muito longo" })
   .pipe(z.email({ error: "Informe um email válido" }));
 
-const nameSchema = z
+export const nameSchema = z
   .string()
   .trim()
   .min(1, { error: "Informe seu nome" })

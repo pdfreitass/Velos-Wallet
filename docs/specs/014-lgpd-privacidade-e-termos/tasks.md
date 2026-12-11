@@ -22,8 +22,8 @@ Registro.br em modo avançado, **não mexer** nos três registros do Resend, con
 
 ## Banco
 
-### T1 — Migration da exclusão de conta
-`supabase/migrations/0014_excluir_conta.sql`
+### T1 — Migration da exclusão de conta ✅ (2026-12-11)
+`supabase/migrations/0024_excluir_conta.sql`
 
 - A função `public.delete_my_account()` como está no plan: `security definer`,
   `set search_path = ''`, **sem parâmetro**, `delete from auth.users where id = (select auth.uid())`.
@@ -39,7 +39,7 @@ de sonda prova que A apagando não encosta em B.
 
 ## API
 
-### T2 — Editar o nome do perfil
+### T2 — Editar o nome do perfil ✅ (2026-12-11)
 `MeController` (`PUT`), `UpdateProfile.cs`, `ProfileStore`
 
 - Validator: `NotEmpty`, `Trim`, 1–80 — **reusar o do cadastro**, não reescrever.
@@ -49,7 +49,7 @@ de sonda prova que A apagando não encosta em B.
 
 ---
 
-### T3 — Exportar meus dados
+### T3 — Exportar meus dados ✅ (2026-12-11)
 `MeController` (`GET exportar`), `ExportMyData.cs`
 
 - JSON com `perfil`, `contas`, `categorias`, `movimentacoes`, `metas`, `aportes`, mais um
@@ -63,7 +63,7 @@ tipos, e o CSV abre no **Excel de verdade** com acento certo.
 
 ---
 
-### T4 — Encerrar a conta
+### T4 — Encerrar a conta ✅ (2026-12-11)
 `MeController` (`DELETE`), `DeleteMyAccount.cs`, `IAccountDeletionStore`, `AccountDeletionStore`
 
 - Senha no **corpo**, nunca na URL. Limite por IP, como as demais rotas de auth.
@@ -88,7 +88,9 @@ coisa a quem entra com Google.
 **Pronto quando:** está escrito aqui se o GoTrue aceita ou não — e, não aceitando, a RN4 e a
 política passam a apontar o canal do titular para essas contas.
 
-**Resultado:** _(a preencher)_
+**Resultado (2026-12-11):** ainda não testado; precisa de uma conta Google de sonda (do Pedro). A tela
+e a política já dizem os dois caminhos: criar a senha pelo "Esqueci minha senha" e, se não der
+certo, pedir pelo canal do titular, em até 15 dias. Assim ninguém fica sem saída (CA5-google).
 
 ---
 
@@ -101,13 +103,18 @@ FK**) e em `auth.audit_log_entries` (sem FK nenhuma, e com payloads que podem co
 **Pronto quando:** está escrito aqui o que sobra e por quanto tempo — ou que não sobra nada.
 Se sobrar, decidir: a função cresce, ou a política declara o registro técnico.
 
-**Resultado:** _(a preencher)_
+**Resultado (2026-12-11):**
+
+- `auth.refresh_tokens`: a função apaga, porque o `user_id` não tem FK.
+- `login_attempts`: a função apaga o registro do email (só o hash), na hora.
+- `auth.audit_log_entries`: vazia em produção (o GoTrue registra nos logs do Supabase). A política
+  declara esses logs "pelo prazo do Supabase".
 
 ---
 
 ## Front
 
-### T5 — Rotas públicas, casca e descoberta
+### T5 — Rotas públicas, casca e descoberta ✅ (2026-12-11)
 `router.tsx`, `features/legal/LegalLayout.tsx`, `web/public/robots.txt`, `sitemap.xml`
 
 - **Terceiro grupo de rotas, sem guarda** — nem `GuestOnly` (que redireciona quem está logado)
@@ -122,7 +129,7 @@ Se sobrar, decidir: a função cresce, ou a política declara o registro técnic
 
 ---
 
-### T6 — A tela `/perfil`
+### T6 — A tela `/perfil` ✅ (2026-12-11)
 `pages/ProfilePage.tsx`, `features/profile/{NameForm,ExportData,DeleteAccountDialog}.tsx`, `api.ts`
 
 - Nome editável, email só leitura.
@@ -138,7 +145,7 @@ estados de carregando, erro e sucesso.
 
 ## O texto
 
-### T7 — Política de privacidade
+### T7 — Política de privacidade ✅ (2026-12-11)
 `features/legal/sections/*.tsx`
 
 Escrita a partir do levantamento da [spec](spec.md), cobrindo os **sete incisos do art. 9º**, um
@@ -158,7 +165,7 @@ quem é o controlador e o contato.
 
 ---
 
-### T8 — Termos de uso
+### T8 — Termos de uso ✅ (2026-12-11)
 `features/legal/sections/*.tsx`
 
 Quem pode usar (**18 anos**, RN11) · o que o Velos é e o que **não** é (não é banco, não é
@@ -170,7 +177,7 @@ não cola; art. 54, § 4º manda destacar o que limita direito) · mudanças nos
 
 ---
 
-### T9 — Aviso no campo de descrição
+### T9 — Aviso no campo de descrição ✅ (2026-12-11)
 `features/transactions/…`
 
 Uma linha curta abaixo do campo, desencorajando dado desnecessário. Sem alarmar: quem usa o app
@@ -182,22 +189,22 @@ não quer uma aula de LGPD ao lançar um almoço.
 
 ## Fecho
 
-### T10 — ADR 0024
-`docs/adr/0024-excluir-conta-de-usuario.md`
+### T10 — ADR 0030 ✅ (2026-12-11)
+`docs/adr/0030-excluir-conta-de-usuario.md` (o número 0024 já estava em uso)
 
 A função sem parâmetro e por quê · o `revoke`/`grant` e o `search_path` · a recusa do
 `service_role` · **a reautenticação por senha e o que ela deixa de fora** · o resultado da
 T4-bis · o que invalidaria a decisão.
 
-### T11 — Bateria completa e revisões
+### T11 — Bateria completa e revisões ✅ (2026-12-11)
 Bateria inteira + E2E `readonly`. Revisão **`security`** (a função, o `DELETE`, as rotas
 públicas) e **`qa`**. As páginas são visíveis na tela: **abrir no navegador** antes de dizer que
 está feito.
 
-### T12 — Google OAuth: publicar o app
+### T12 — Google OAuth: publicar o app (do Pedro)
 Preencher os três campos do *Branding* (página inicial, privacidade, termos) e tirar o app do
 modo **Testando** (CA8). Depende da T5 estar no ar.
 
-### T13 — Documentação
+### T13 — Documentação ✅ (2026-12-11)
 ROADMAP (o L1 sai da lista), CHANGELOG, LICOES, spec 014 como Concluída. Conventional Commits e
 PR conforme o fluxo.

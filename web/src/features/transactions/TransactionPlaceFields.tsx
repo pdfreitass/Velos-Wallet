@@ -41,7 +41,7 @@ export function TransactionPlaceFields({ type, control, errors, accounts, catego
 
   if (type === "transfer") {
     return (
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {accountSelect("De")}
         <AccountSelect
           id="transferAccountId"

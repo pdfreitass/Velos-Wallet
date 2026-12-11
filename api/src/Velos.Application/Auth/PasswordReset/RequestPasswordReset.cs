@@ -5,7 +5,8 @@ using Velos.Domain.Auth;
 
 namespace Velos.Application.Auth.PasswordReset;
 
-public sealed record RequestPasswordResetCommand(string Email);
+/// <param name="CaptchaToken">Token do CAPTCHA da tela, repassado ao Supabase (spec 021).</param>
+public sealed record RequestPasswordResetCommand(string Email, string? CaptchaToken = null);
 
 /// <summary>
 /// O verifier volta para a API gravar no cookie httpOnly. Ele NÃO vai para o navegador em JSON:
@@ -43,7 +44,7 @@ public sealed class RequestPasswordResetHandler(
         }
 
         var pkce = PkcePair.Create();
-        var sent = await identity.SendPasswordResetAsync(input.Email, pkce.Challenge, redirectTo, cancellationToken);
+        var sent = await identity.SendPasswordResetAsync(input.Email, pkce.Challenge, redirectTo, input.CaptchaToken, cancellationToken);
 
         return sent.IsSuccess
             ? Result.Success(new PasswordResetStarted(pkce.Verifier))

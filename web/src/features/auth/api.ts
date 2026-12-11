@@ -15,6 +15,9 @@ export type CurrentUser = {
 
 const meKey = ["me"] as const;
 
+/** Token do CAPTCHA (spec 021), quando ligado. A API repassa ao Supabase. */
+type WithCaptcha<T> = T & { captchaToken?: string | null };
+
 /** Usuário logado. 401 = sem sessão (quem decide é a API; o front só reage). */
 export function useCurrentUser() {
   return useQuery({
@@ -28,7 +31,7 @@ export function useCurrentUser() {
 export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: SignInInput) => api("/api/auth/sign-in", { method: "POST", body: input }),
+    mutationFn: (input: WithCaptcha<SignInInput>) => api("/api/auth/sign-in", { method: "POST", body: input }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: meKey }),
   });
 }
@@ -36,7 +39,7 @@ export function useSignIn() {
 export function useSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: SignUpInput) => api("/api/auth/sign-up", { method: "POST", body: input }),
+    mutationFn: (input: WithCaptcha<SignUpInput>) => api("/api/auth/sign-up", { method: "POST", body: input }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: meKey }),
   });
 }
@@ -61,7 +64,8 @@ export async function fetchCurrentUser(): Promise<CurrentUser | "unauthenticated
  */
 export function useResendSignUpConfirmation() {
   return useMutation({
-    mutationFn: (email: string) => api("/api/auth/sign-up/resend", { method: "POST", body: { email } }),
+    mutationFn: (input: WithCaptcha<{ email: string }>) =>
+      api("/api/auth/sign-up/resend", { method: "POST", body: input }),
   });
 }
 
@@ -71,7 +75,7 @@ export function useResendSignUpConfirmation() {
  */
 export function useRequestPasswordReset() {
   return useMutation({
-    mutationFn: (input: ForgotPasswordInput) =>
+    mutationFn: (input: WithCaptcha<ForgotPasswordInput>) =>
       api("/api/auth/password-reset", { method: "POST", body: input }),
   });
 }

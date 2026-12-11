@@ -1,0 +1,113 @@
+import { useState, type FormEvent } from "react";
+
+import { FormAlert } from "@/components/shared/FormAlert";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ApiError } from "@/lib/api/client";
+import { REMINDER_TIMES, reminderSettingsSchema } from "@/lib/validations/reminders";
+
+import { useSaveReminderSettings, type ReminderSettings } from "./api";
+import { NoticeSwitch } from "./NoticeSwitch";
+
+function devicesText(devices: number): string {
+  if (devices === 0) return "Nenhum aparelho recebe as notificações ainda.";
+  if (devices === 1) return "1 aparelho recebe as notificações.";
+  return `${devices} aparelhos recebem as notificações.`;
+}
+
+/**
+ * Os três avisos do dia (spec 020), cada um com o seu interruptor, e a hora do "lançar o dia" (spec 018,
+ * RN3). Vale para todos os aparelhos da pessoa. O estado local nasce da primeira leitura e não é recriado
+ * quando a lista é recarregada depois de salvar (senão a confirmação "Preferências salvas" sumiria).
+ */
+export function ReminderPreferencesForm({ settings }: { settings: ReminderSettings }) {
+  const [marketEnabled, setMarketEnabled] = useState(settings.marketEnabled);
+  const [monthEnabled, setMonthEnabled] = useState(settings.monthEnabled);
+  const [enabled, setEnabled] = useState(settings.enabled);
+  const [time, setTime] = useState(settings.time);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const save = useSaveReminderSettings();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const parsed = reminderSettingsSchema.safeParse({ enabled, time, monthEnabled, marketEnabled });
+    if (!parsed.success) {
+      setFieldError(parsed.error.issues[0]?.message ?? null);
+      return;
+    }
+    setFieldError(null);
+    save.mutate(parsed.data);
+  }
+
+  const saveError =
+    save.error instanceof ApiError
+      ? (save.error.fieldErrors.time?.[0] ?? save.error.message)
+      : save.error
+        ? "Não foi possível salvar. Tente de novo."
+        : null;
+
+  return (
+    <form onSubmit={submit} aria-labelledby="avisos" className="space-y-5 rounded-xl border border-border bg-card p-5" noValidate>
+      <div className="space-y-1">
+        <h2 id="avisos" className="text-lg font-semibold">
+          Avisos
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Horário de Brasília. Nada é enviado depois das 22:00, e seus valores nunca aparecem na tela de bloqueio.
+        </p>
+        <p className="text-sm text-muted-foreground">{devicesText(settings.devices)}</p>
+      </div>
+
+      <NoticeSwitch
+        id="aviso-mercado"
+        label="Mercado"
+        description="Às 10:00, em dias úteis: dólar, Selic e inflação."
+        checked={marketEnabled}
+        onChange={setMarketEnabled}
+      />
+      <NoticeSwitch
+        id="aviso-mes"
+        label="Gastos do mês"
+        description="Às 15:00: um convite para ver como está o mês."
+        checked={monthEnabled}
+        onChange={setMonthEnabled}
+      />
+      <NoticeSwitch
+        id="aviso-dia"
+        label="Anotar os gastos do dia"
+        description="Na hora escolhida: já anotou os gastos de hoje?"
+        checked={enabled}
+        onChange={setEnabled}
+      />
+
+      <div className="space-y-2">
+        <Label htmlFor="lembrete-hora">Hora do aviso para anotar os gastos</Label>
+        <Select value={time} onValueChange={(next) => typeof next === "string" && setTime(next)} disabled={!enabled}>
+          <SelectTrigger id="lembrete-hora" aria-invalid={fieldError ? true : undefined} className="h-11 w-full sm:w-48">
+            <SelectValue>{(selected: string | null) => selected ?? time}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {REMINDER_TIMES.map((option) => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {fieldError ? <p className="text-sm text-destructive">{fieldError}</p> : null}
+      </div>
+
+      {saveError ? <FormAlert message={saveError} /> : null}
+      {save.isSuccess && !save.isPending ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Preferências salvas.
+        </p>
+      ) : null}
+
+      <Button type="submit" className="h-11 px-5 text-base" disabled={save.isPending}>
+        {save.isPending ? "Salvando…" : "Salvar"}
+      </Button>
+    </form>
+  );
+}

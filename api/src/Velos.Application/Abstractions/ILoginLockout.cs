@@ -24,6 +24,13 @@ public interface ILoginLockout
     /// </summary>
     Task<Result<LockoutReservation>> ReserveAttemptAsync(string email, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Devolve a tentativa reservada quando o Supabase recusou o CAPTCHA (spec 021): o GoTrue confere
+    /// o CAPTCHA antes da senha, então nenhuma senha foi testada. Sem isto, pedidos com token falso
+    /// bloqueariam o email de qualquer pessoa sem custo.
+    /// </summary>
+    Task<Result<Unit>> ReleaseAttemptAsync(string email, CancellationToken cancellationToken);
+
     /// <summary>Zera as falhas do email do próprio usuário, que acabou de provar a senha.</summary>
     Task<Result<Unit>> ClearAsync(UserIdentity user, CancellationToken cancellationToken);
 }

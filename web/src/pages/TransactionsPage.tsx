@@ -9,7 +9,6 @@ import { TransactionList } from "@/features/transactions/TransactionList";
 import { CATEGORY_PARAM, MONTH_PARAM } from "@/features/transactions/types";
 import { ROUTES } from "@/lib/auth/routes";
 import { currentMonthKey, isMonthKey } from "@/lib/utils/date";
-import { MAX_INSTALLMENTS } from "@/lib/validations/transactions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,7 +38,8 @@ export function TransactionsPage() {
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
       <title>Transações · Velos Wallet</title>
-      <div className="mb-6 flex items-center justify-between gap-4">
+      {/* Num iPhone o título e os dois botões não cabem numa linha: os botões descem (flex-wrap). */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h1 className="text-3xl font-semibold tracking-tight">Transações</h1>
         <div className="flex gap-2">
           <Link to={ROUTES.importStatement} className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4 text-base")}>
@@ -55,8 +55,8 @@ export function TransactionsPage() {
         </div>
       </div>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-[1fr_16rem]">
-        <MonthSwitcher month={month} monthsAhead={MAX_INSTALLMENTS} onChange={(value) => update({ month: value })} />
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">
+        <MonthSwitcher month={month} onChange={(value) => update({ month: value })} />
         <CategoryFilter value={categoryId} onChange={(value) => update({ categoryId: value })} />
       </div>
 

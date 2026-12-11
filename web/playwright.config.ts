@@ -39,6 +39,20 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Nenhuma tela mais larga que um iPhone. Servidor local (`npm run dev`) e API simulada: não
+      // toca na produção nem entra em conta nenhuma.
+      name: "layout",
+      testMatch: /layout\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: process.env.E2E_LAYOUT_URL ?? "http://localhost:3000",
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 3,
+      },
+    },
+    {
       // Mobile-first como as conferências manuais (375 px), tema claro.
       name: "probe",
       testMatch: /simulation\.spec\.ts/,

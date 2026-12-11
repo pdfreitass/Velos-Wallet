@@ -26,6 +26,29 @@ public class SignInHandlerTests
     }
 
     [Fact]
+    public async Task A_refused_captcha_gives_the_attempt_back()
+    {
+        // Spec 021: o GoTrue confere o CAPTCHA antes da senha. Sem devolver, cinco pedidos com token
+        // falso bloqueariam o email de qualquer pessoa.
+        _identity.NextResult = Result.Failure<AuthSession>(AuthErrors.CaptchaFailed);
+
+        var result = await Handler.HandleAsync(new SignInCommand("pedro@example.com", "Pedro10@"), default);
+
+        Assert.Equal("captcha_failed", result.Error!.Code);
+        Assert.Equal(["reserve:pedro@example.com", "release:pedro@example.com"], _lockout.Calls);
+    }
+
+    [Fact]
+    public async Task A_wrong_password_keeps_the_attempt_counted()
+    {
+        _identity.NextResult = Result.Failure<AuthSession>(AuthErrors.InvalidCredentials(null));
+
+        await Handler.HandleAsync(new SignInCommand("pedro@example.com", "errada"), default);
+
+        Assert.Equal(["reserve:pedro@example.com"], _lockout.Calls);
+    }
+
+    [Fact]
     public async Task Invalid_input_never_reaches_the_lockout_or_the_identity_provider()
     {
         var result = await Handler.HandleAsync(new SignInCommand("nao-e-email", ""), default);

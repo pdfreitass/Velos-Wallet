@@ -71,6 +71,13 @@ internal static class CsvStatementParser
             }
 
             lines.Add(new StatementLine(date, positiveIsExpense ? -cents : cents, description, importId));
+
+            // Para assim que passa do limite (spec 021, achado VW-16): ler o resto do arquivo só
+            // gastaria processador para dar o mesmo erro no fim.
+            if (lines.Count > StatementReader.MaxLines)
+            {
+                return Result.Failure<IReadOnlyList<StatementLine>>(ImportErrors.TooManyLines);
+            }
         }
 
         return Result.Success<IReadOnlyList<StatementLine>>(lines);

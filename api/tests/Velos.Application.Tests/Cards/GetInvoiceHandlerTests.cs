@@ -23,7 +23,7 @@ public class GetInvoiceHandlerTests
     [Fact]
     public async Task Without_month_it_is_the_open_invoice_named_after_the_due_month()
     {
-        var card = Cresol(FakeUserContext.DefaultUserId);
+        var card = ExampleCard(FakeUserContext.DefaultUserId);
 
         var result = await Handler.HandleAsync(card.Id, null, default);
 
@@ -32,13 +32,13 @@ public class GetInvoiceHandlerTests
         Assert.Equal((new DateOnly(2026, 11, 28), new DateOnly(2026, 12, 27), new DateOnly(2027, 1, 7)),
             (result.Value.PeriodStart, result.Value.ClosingDate, result.Value.DueDate));
         Assert.Equal((new DateOnly(2026, 11, 28), new DateOnly(2026, 12, 27)), _invoices.LastPeriod);
-        Assert.Equal((250_000L, 97_259L), (result.Value.CreditLimitCents!.Value, result.Value.AvailableCents!.Value));
+        Assert.Equal((250_000L, 130_000L), (result.Value.CreditLimitCents!.Value, result.Value.AvailableCents!.Value));
     }
 
     [Fact]
     public async Task A_given_month_is_that_invoice_and_keeps_the_open_month()
     {
-        var card = Cresol(FakeUserContext.DefaultUserId);
+        var card = ExampleCard(FakeUserContext.DefaultUserId);
 
         var result = await Handler.HandleAsync(card.Id, "2027-02", default);
 
@@ -52,7 +52,7 @@ public class GetInvoiceHandlerTests
     [InlineData("1999-12")]
     public async Task Invalid_month_is_refused(string month)
     {
-        var card = Cresol(FakeUserContext.DefaultUserId);
+        var card = ExampleCard(FakeUserContext.DefaultUserId);
 
         var result = await Handler.HandleAsync(card.Id, month, default);
 
@@ -83,7 +83,7 @@ public class GetInvoiceHandlerTests
     [Fact]
     public async Task Someone_elses_card_is_not_found_and_nothing_is_read()
     {
-        var theirs = Cresol(OtherUser);
+        var theirs = ExampleCard(OtherUser);
 
         var result = await Handler.HandleAsync(theirs.Id, null, default);
 
@@ -91,8 +91,8 @@ public class GetInvoiceHandlerTests
         Assert.Null(_invoices.LastPeriod);
     }
 
-    private AccountSummary Cresol(Guid owner) => _accounts.Add(owner, new AccountSummary(
-        Guid.NewGuid(), "Cartão Cresol", AccountType.CreditCard, -152_741, -152_741, 250_000, 27, 7, 152_741, 97_259));
+    private AccountSummary ExampleCard(Guid owner) => _accounts.Add(owner, new AccountSummary(
+        Guid.NewGuid(), "Cartão", AccountType.CreditCard, -120_000, -120_000, 250_000, 27, 7, 120_000, 130_000));
 
     private sealed class FakeInvoiceStore : IInvoiceStore
     {

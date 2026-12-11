@@ -21,12 +21,15 @@ public class UserDbSessionTests
     }
 
     [DatabaseFact]
-    public async Task Anon_session_sees_no_profiles()
+    public async Task Lockout_session_cannot_read_user_tables()
     {
         await using var db = TestDatabase.CreateContext();
         var session = new UserDbSession(db, FakeUserContext.Anonymous);
 
-        Assert.Equal(0, await session.AsAnonAsync(CountProfilesAsync));
+        // velos_lockout (0020) só executa reserve_login_attempt: nenhuma tabela, nem para contar.
+        var error = await Assert.ThrowsAsync<PostgresException>(() => session.AsLockoutAsync(CountProfilesAsync));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, error.SqlState);
     }
 
     [DatabaseFact]

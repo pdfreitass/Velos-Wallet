@@ -119,6 +119,61 @@ internal sealed class TransactionStore(UserDbSession session, ILogger<Transactio
             return id;
         });
 
+    public async Task<Result<Guid>> CreateOnceAsync(
+        Guid userId, Guid requestId, TransactionData data, CancellationToken cancellationToken)
+    {
+        var created = await StoreGuard.RunAsync(logger, "criar transação", () =>
+            session.AsUserAsync<bool>(
+                async (db, ct) =>
+                {
+                    // Duas requests com o mesmo id ao mesmo tempo esperam uma pela outra; a segunda
+                    // já enxerga a linha da primeira e não grava de novo. O lock vale até o fim da
+                    // transação do AsUserAsync.
+                    var lockKey = "tx:" + requestId.ToString("D");
+                    await db.Database.ExecuteSqlAsync(
+                        $"select pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+
+                    var stored = await db.Database.SqlQuery<StoredHead>($"""
+                        select account_id as "AccountId", type::text as "Type", amount_cents as "AmountCents", date as "Date"
+                        from public.transactions where id = {requestId} and user_id = {userId}
+                        """).SingleOrDefaultAsync(ct);
+                    if (stored is null)
+                    {
+                        // Id de outra pessoa (só por acaso: é um UUID aleatório) cai na chave primária
+                        // e vira 409, sem revelar nada além disso.
+                        await InsertAsync(db, userId, requestId, data, ct);
+                        return true;
+                    }
+
+                    // Repetição de verdade só se é o mesmo lançamento (spec 021): a 1ª linha do plano.
+                    var plan = InstallmentPlan.For(data);
+                    return stored.AccountId == data.AccountId
+                        && stored.Type == PgEnums.ToDb(data.Type)
+                        && stored.AmountCents == plan.Amounts[0]
+                        && stored.Date == plan.Dates[0];
+                },
+                cancellationToken));
+
+        if (!created.IsSuccess)
+        {
+            return Result.Failure<Guid>(created.Error!);
+        }
+
+        return created.Value ? Result.Success(requestId) : Result.Failure<Guid>(TransactionErrors.IdempotencyMismatch);
+    }
+
+    /// <summary>O que identifica a 1ª linha de um lançamento já gravado, para conferir a repetição.</summary>
+    private sealed class StoredHead
+    {
+        public Guid AccountId { get; set; }
+
+        public string Type { get; set; } = "";
+
+        public long AmountCents { get; set; }
+
+        public DateOnly Date { get; set; }
+    }
+
     public Task<Result<bool>> UpdateAsync(Guid userId, Guid transactionId, TransactionData data, CancellationToken cancellationToken) =>
         StoreGuard.RunAsync(logger, "editar transação", () =>
             session.AsUserAsync(async (db, ct) =>
