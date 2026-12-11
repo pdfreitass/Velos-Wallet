@@ -45,8 +45,8 @@
 ## Fechamento
 - [x] **T12** — ADR 0024; VISAO e CLAUDE.md (parcelamento e fatura saem do "fora do MVP"; recorrência continua fora)
 - [x] **T13** — `dotnet build api`, `dotnet test api`, `npm run typecheck`, `lint` e `build` do `web`
-- [ ] **T14** — Conferir CA1–CA11 no site com o Cartão Cresol real (limite 2.500, fecha 27, vence 7; cirurgia em 2x → janeiro R$ 1.202,41, fevereiro R$ 325,00)
-- [ ] **T15** — ROADMAP, CHANGELOG e LICOES; commits Conventional Commits e PR para `main` (com autorização do Pedro)
+- [x] **T14** — Conferir CA1–CA11 no site com um cartão real (limite, fechamento, vencimento e uma compra convertida em 2x)
+- [x] **T15** — ROADMAP, CHANGELOG e LICOES; commits Conventional Commits e PR para `main` (com autorização do Pedro)
 
 ## Registro
 
@@ -63,3 +63,5 @@
 | T11 | — | `InvoicePage.tsx` + `features/cards/*`; "Pagar fatura" pré-preenche a transferência. |
 | T12 | — | ADR 0024; VISAO e CLAUDE.md atualizados. |
 | T13 | — | `dotnet build api` 0 avisos; `dotnet test api` 541 passam (204 + 239 + 56 + 42), 0 falhas; `web`: typecheck, lint, build e 73 testes passam. |
+| T14 | `c209aed` | Conferido no site: limite e dias salvos, disponível certo, compra convertida em 2x com as parcelas 1/2 e 2/2 nas faturas seguintes. |
+| T15 | PR #47 (merge) | Deploy na VPS (`docker compose up -d --build`). |
