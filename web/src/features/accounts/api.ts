@@ -8,8 +8,10 @@ import type { Account, AccountDeletionImpact, AccountType } from "./types";
 const accountsKey = ["accounts"] as const;
 const accountKey = (id: string) => ["accounts", id] as const;
 
-export type NewAccountRequest = { name: string; type: AccountType; initialBalanceCents: number };
-export type AccountChangesRequest = { name: string; initialBalanceCents: number };
+/** Spec 016, RN1: só no cartão; nos outros tipos a API descarta. */
+export type CardFieldsRequest = { creditLimitCents: number | null; closingDay: number | null; dueDay: number | null };
+export type NewAccountRequest = { name: string; type: AccountType; initialBalanceCents: number } & CardFieldsRequest;
+export type AccountChangesRequest = { name: string; initialBalanceCents: number } & CardFieldsRequest;
 
 export function useAccounts() {
   return useQuery({

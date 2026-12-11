@@ -9,6 +9,7 @@ import { TransactionList } from "@/features/transactions/TransactionList";
 import { CATEGORY_PARAM, MONTH_PARAM } from "@/features/transactions/types";
 import { ROUTES } from "@/lib/auth/routes";
 import { currentMonthKey, isMonthKey } from "@/lib/utils/date";
+import { MAX_INSTALLMENTS } from "@/lib/validations/transactions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -55,7 +56,7 @@ export function TransactionsPage() {
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-[1fr_16rem]">
-        <MonthSwitcher month={month} onChange={(value) => update({ month: value })} />
+        <MonthSwitcher month={month} monthsAhead={MAX_INSTALLMENTS} onChange={(value) => update({ month: value })} />
         <CategoryFilter value={categoryId} onChange={(value) => update({ categoryId: value })} />
       </div>
 

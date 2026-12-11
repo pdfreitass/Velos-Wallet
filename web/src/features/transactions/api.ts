@@ -16,6 +16,8 @@ export type SaveTransactionRequest = {
   accountId: string;
   transferAccountId: string | null;
   categoryId: string | null;
+  /** Spec 016: 2 a 24 numa despesa no cartão; null = à vista. */
+  installmentCount: number | null;
 };
 
 export function useTransactionMonth(month: string, categoryId: string | null) {

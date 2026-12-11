@@ -69,6 +69,10 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/pages/AccountFormPage").then((m) => ({ Component: m.EditAccountPage })),
               },
               {
+                path: "/contas/:id/fatura",
+                lazy: () => import("@/pages/InvoicePage").then((m) => ({ Component: m.InvoicePage })),
+              },
+              {
                 path: "/categorias",
                 lazy: () => import("@/pages/CategoriesPage").then((m) => ({ Component: m.CategoriesPage })),
               },

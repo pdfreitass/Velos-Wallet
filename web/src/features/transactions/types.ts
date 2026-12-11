@@ -19,6 +19,9 @@ export type TransactionListItem = {
   account: AccountRef;
   transferAccount: AccountRef | null;
   category: CategoryRef | null;
+  /** Spec 016: "Parcela k/N". Nulos fora de compra parcelada. */
+  installmentNumber?: number | null;
+  installmentCount?: number | null;
 };
 
 /** Os totais são do mês inteiro, mesmo com o filtro (RN7; somados no banco). */
@@ -38,6 +41,8 @@ export type TransactionDetail = {
   accountId: string;
   transferAccountId: string | null;
   categoryId: string | null;
+  /** Spec 016: numa compra parcelada, o valor é o TOTAL e a data é a da compra (parcela 1). */
+  installmentCount?: number | null;
 };
 
 type TransactionTypeInfo = {

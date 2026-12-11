@@ -21,10 +21,14 @@ import {
 
 import { AccountAmountField } from "./AccountAmountField";
 import { AccountTypeLocked, AccountTypePicker } from "./AccountTypeField";
+import { CardFields } from "./CardFields";
 import { useCreateAccount, useUpdateAccount } from "./api";
 import { fromSignedCents, toSignedCents, type Account } from "./types";
 
-const serverFields = ["name", "type"] as const;
+const serverFields = ["name", "type", "creditLimitCents", "closingDay", "dueDay"] as const;
+
+/** Campo de dia vazio = null; o resto vira número (o Zod recusa o que não for 1 a 31). */
+const toDay = (value: unknown) => (value === "" || value == null ? null : Number(value));
 
 /** Nova conta (sem `account`) ou edição. Na edição o tipo fica travado (RN1). */
 export function AccountForm({ account, footer }: { account?: Account; footer?: ReactNode }) {
@@ -42,20 +46,35 @@ export function AccountForm({ account, footer }: { account?: Account; footer?: R
   >({
     resolver: zodResolver(accountFormSchema),
     defaultValues: account
-      ? { type: account.type, name: account.name, ...fromSignedCents(account.type, account.initialBalanceCents) }
-      : { name: "", amountCents: 0, overdraft: false },
+      ? {
+          type: account.type,
+          name: account.name,
+          ...fromSignedCents(account.type, account.initialBalanceCents),
+          creditLimitCents: account.creditLimitCents ?? 0,
+          closingDay: account.closingDay ?? null,
+          dueDay: account.dueDay ?? null,
+        }
+      : { name: "", amountCents: 0, overdraft: false, creditLimitCents: 0, closingDay: null, dueDay: null },
     mode: "onTouched",
   });
   const type = useWatch({ control, name: "type" });
   const amount = useController({ control, name: "amountCents" });
   const overdraft = useController({ control, name: "overdraft" });
+  const limit = useController({ control, name: "creditLimitCents" });
 
-  const onSubmit = handleSubmit(async ({ type: accountType, name, amountCents, overdraft }) => {
+  const onSubmit = handleSubmit(async (values) => {
     setAlert(null);
-    const initialBalanceCents = toSignedCents(accountType, amountCents, overdraft);
+    const { type: accountType, name } = values;
+    const initialBalanceCents = toSignedCents(accountType, values.amountCents, values.overdraft);
+    const isCard = accountType === "creditCard";
+    const card = {
+      creditLimitCents: isCard && values.creditLimitCents > 0 ? values.creditLimitCents : null,
+      closingDay: isCard ? values.closingDay : null,
+      dueDay: isCard ? values.dueDay : null,
+    };
     try {
-      if (isEdit) await update.mutateAsync({ name, initialBalanceCents });
-      else await create.mutateAsync({ name, type: accountType, initialBalanceCents });
+      if (isEdit) await update.mutateAsync({ name, initialBalanceCents, ...card });
+      else await create.mutateAsync({ name, type: accountType, initialBalanceCents, ...card });
       navigate(ROUTES.accounts);
     } catch (error) {
       const amountError = error instanceof ApiError ? error.fieldErrors.initialBalanceCents?.[0] : undefined;
@@ -97,6 +116,22 @@ export function AccountForm({ account, footer }: { account?: Account; footer?: R
         onOverdraftChange={overdraft.field.onChange}
         error={errors.amountCents?.message}
       />
+
+      {type === "creditCard" ? (
+        <CardFields
+          limitCents={limit.field.value}
+          onLimitChange={limit.field.onChange}
+          limitRef={limit.field.ref}
+          onLimitBlur={limit.field.onBlur}
+          closingDay={register("closingDay", { setValueAs: toDay })}
+          dueDay={register("dueDay", { setValueAs: toDay })}
+          errors={{
+            creditLimitCents: errors.creditLimitCents?.message,
+            closingDay: errors.closingDay?.message,
+            dueDay: errors.dueDay?.message,
+          }}
+        />
+      ) : null}
 
       {footer}
 

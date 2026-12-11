@@ -64,7 +64,7 @@ export function AccountAmountField({
         <strong className={cn("font-semibold text-foreground tabular-nums", signed < 0 && "text-expense")}>
           {formatCurrency(signed)}
         </strong>
-        {type === "creditCard" ? ", com o rótulo “Fatura atual”." : " na lista."}
+        {type === "creditCard" ? ", como dívida do cartão." : " na lista."}
       </p>
     </div>
   );
