@@ -32,7 +32,7 @@
   - Verificação: 375 px, dois temas; typecheck, lint, testes e build.
 
 ## Entrega
-- [ ] **T10** — Chave VAPID gerada na VPS (nunca no chat nem no git), deploy, "Enviar teste" no iPhone (CA6)
+- [x] **T10** — Chave VAPID gerada na VPS (nunca no chat nem no git), deploy, "Enviar teste" no iPhone (CA6)
 - [x] **T11** — Docs: ADR 0025, CHANGELOG, ROADMAP, IDEIAS (I1 e D-A parcialmente feitas)
 
 ## Revisão (2026-12-11)

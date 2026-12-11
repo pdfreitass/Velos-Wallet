@@ -6,6 +6,19 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — Três avisos por dia e indicadores do Banco Central (specs 019 e 020)
+#### Adicionado
+- **Pedido de notificações ao abrir o app instalado**: um cartão no topo com "Ativar notificações" (abre o pedido do sistema) e "Agora não" (não volta a perguntar neste aparelho). O iPhone só mostra o pedido depois de um toque, por isso é um cartão e não um pedido automático.
+- **Três avisos**, todos no horário de Brasília e cada um com o seu interruptor: **Mercado** às 10:00 em dias úteis ("Bom dia! Dólar R$ 5,73 (10/12) · Selic 13,75% · IPCA 4,63% em 12 meses."), **Gastos do mês** às 15:00 ("Já viu como estão seus gastos de dezembro?") e o lembrete de anotar os gastos do dia, na hora escolhida.
+- **Bloco "Indicadores" no Início**: Selic, CDI, IPCA 12 meses e dólar (PTAX), cada um com a data a que se refere e "Fonte: Banco Central do Brasil". Rota `GET /api/indicators`; [ADR 0026](adr/0026-indicadores-do-banco-central.md).
+- Migration `0019_tres_avisos.sql`: os interruptores e as datas de envio dos dois avisos novos, e as funções do agendador para cada um.
+#### Alterado
+- A página **Lembretes** virou **Notificações** (`/notificacoes`) e saiu do menu e do cabeçalho: chega-se pelo link "Notificações" na tela de Contas.
+- O interruptor já não deixa a bolinha sair do trilho em telas estreitas (visto no iPhone).
+#### Segurança
+- A pessoa só escreve os interruptores, nunca as datas de envio; as funções novas só correm como `velos_jobs`.
+- O cliente do Banco Central só fala com `api.bcb.gov.br`, sem seguir redirecionamentos, com timeout de 5 s; nada da pessoa vai no pedido.
+
 ### 2026-12-11 — Lembrete diário por notificação (spec 018)
 #### Adicionado
 - **Página Lembretes** (`/lembretes`, sino no topo do celular e item no menu do desktop): ativar as notificações **neste aparelho**, ligar ou desligar o lembrete diário, escolher a hora (08:00 a 21:30, de meia em meia hora, padrão 21:00, horário de Brasília), **Enviar teste** e desativar. No iPhone fora da tela de início, explica como instalar o app.

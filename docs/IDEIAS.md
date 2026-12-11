@@ -106,7 +106,8 @@ primeiro — em vez de escolher agora, no escuro.
 > Decidido lá: um lembrete por dia na hora escolhida (padrão 21:00), texto sem valores, horário de
 > Brasília para todos (pontos 2, 3 e 5), e a fundação [D-A](#d-a--notificações-push) (push e
 > agendador, [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md)). Ficam por fazer os
-> alertas de gasto, os lembretes de meta e os resumos semanal e mensal.
+> alertas de gasto, os lembretes de meta e os resumos semanal e mensal. Em 2026-12-11 a
+> [spec 020](specs/020-tres-avisos/spec.md) somou o convite das 15h para ver os gastos do mês.
 
 ### O que é
 
@@ -237,6 +238,11 @@ manda o CLAUDE.md.
 ## I3 — Central de notícias financeiras
 
 *2026-11-01 · **expande o escopo do produto**, não só as funcionalidades*
+
+> 🟡 **Primeira parte feita em 2026-12-11: [spec 019 — Indicadores no Início](specs/019-indicadores-financeiros/spec.md)**
+> e o aviso do mercado às 10h ([spec 020](specs/020-tres-avisos/spec.md)). Fonte: SGS do Banco Central
+> ([ADR 0026](adr/0026-indicadores-do-banco-central.md)). Ficam por fazer as **notícias** (precisam de
+> uma fonte com licença para uso num app), o resumo por IA e o glossário.
 
 ### O que é
 

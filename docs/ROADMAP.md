@@ -78,10 +78,16 @@
 - Migrations `0015` e `0016` aplicadas; fatura calculada pelas datas, somada no SQL
 
 ### Lembrete diário por notificação ([spec 018](specs/018-lembretes-push/spec.md), [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md)) — 2026-12-11
-- Página **/lembretes**: ativar neste aparelho, ligar/desligar, hora, **Enviar teste**
+- Página **/lembretes** (hoje **/notificacoes**, spec 020): ativar neste aparelho, ligar/desligar, hora, **Enviar teste**
 - Agendador na API a cada minuto; um lembrete por dia, nunca entre 22:00 e 08:00; texto sem valores
 - Web Push sem biblioteca (RFC 8291 + VAPID), só para serviços de push conhecidos
 - Migrations `0017` e `0018` aplicadas; chave VAPID só no `.env` da VPS
+
+### Três avisos por dia e indicadores ([spec 019](specs/019-indicadores-financeiros/spec.md), [spec 020](specs/020-tres-avisos/spec.md), [ADR 0026](adr/0026-indicadores-do-banco-central.md)) — 2026-12-11
+- Cartão de ativação ao abrir o app instalado; página **/notificacoes** só pelo link em Contas (sem sino nem item no menu)
+- Avisos às 10:00 (mercado, dias úteis), 15:00 (gastos do mês) e na hora escolhida (anotar o dia), cada um com interruptor
+- Bloco **Indicadores** no Início: Selic, CDI, IPCA 12 meses e dólar, do SGS do Banco Central, com memória de 1 h na API
+- Migration `0019` aplicada
 
 ### Backup do banco ([ADR 0021](adr/0021-backup-pg-dump-github-actions.md))
 *2026-11-03 — fechando o único risco sem volta*
