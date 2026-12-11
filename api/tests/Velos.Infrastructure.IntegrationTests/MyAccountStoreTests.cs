@@ -32,7 +32,7 @@ public class MyAccountStoreTests
             Assert.DoesNotContain(theirs, json.Value, StringComparison.Ordinal);
             Assert.DoesNotContain(other.UserId.ToString(), json.Value, StringComparison.Ordinal);
             using var document = JsonDocument.Parse(json.Value);
-            foreach (var list in new[] { "contas", "categorias", "movimentacoes", "metas", "aportes", "aparelhos_com_notificacao", "chaves_de_acesso" })
+            foreach (var list in new[] { "contas", "categorias", "movimentacoes", "metas", "aportes", "avisos_de_meta", "aparelhos_com_notificacao", "chaves_de_acesso" })
             {
                 Assert.Equal(JsonValueKind.Array, document.RootElement.GetProperty(list).ValueKind);
             }

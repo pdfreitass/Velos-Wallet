@@ -5,7 +5,7 @@
 - **Etapa do roadmap:** pós-MVP. Fecha a [ideia I1](../../IDEIAS.md#i1--assistente-proativo-lembretes-e-resumos),
   depois da [spec 018](../018-lembretes-push/spec.md) (lembrete diário) e da [spec 020](../020-tres-avisos/spec.md) (três avisos).
 - **Status:** Aprovada (2026-12-11), com as três respostas abaixo. Entrega em três partes: (a) alerta de gasto, (b) metas, (c) resumos.
-  Parte (a) implementada (2026-12-11), sem commit; falta o `db push` da 0026, o deploy e o CA1/CA5 em produção.
+  Parte (a) **no ar** desde 2026-12-11 (PR #61, migration 0026). Parte (b): plano aprovado, em implementação.
 - **Data:** 2026-12-11
 
 ## Problema
@@ -57,6 +57,8 @@ momento certo. Objetivo da [VISAO](../../VISAO.md): **não ser surpreendido no f
   1. **quase lá:** uma meta em andamento chegou a 90% do valor (uma vez por meta);
   2. **prazo chegando:** faltam 30 dias ou menos para o prazo e ela ainda não foi atingida (uma vez por meta);
   3. **parada:** nenhuma contribuição em metas em andamento há 30 dias (no máximo uma vez por mês).
+     Conta como movimento a data do aporte, o dia em que ele foi lançado e a criação da meta: uma meta
+     nova não está parada (plano da parte b).
 - **RN4 — Resumo da semana:** a semana vai de segunda a domingo. Só sai se houve pelo menos um
   lançamento na semana; sem nada, não sai.
 - **RN5 — Resumo do mês:** sai no dia 1 sobre o mês que fechou, se houve pelo menos um lançamento nele.

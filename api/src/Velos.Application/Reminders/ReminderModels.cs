@@ -1,13 +1,17 @@
+using Velos.Domain.Reminders;
+
 namespace Velos.Application.Reminders;
 
 /// <summary>
 /// Preferências gravadas. Sem linha no banco, valem as do <see cref="Velos.Domain.Reminders.ReminderRules"/>.
 /// <see cref="Enabled"/> e <see cref="Time"/> são do aviso "lançar o dia" (spec 018); <see cref="MonthEnabled"/>
-/// e <see cref="MarketEnabled"/>, dos avisos das 15h e das 10h (spec 020); <see cref="SpendingEnabled"/>, do
-/// alerta de gasto (spec 024). Os três últimos ligados por padrão.
+/// e <see cref="MarketEnabled"/>, dos avisos das 15h e das 10h (spec 020); <see cref="SpendingEnabled"/> e
+/// <see cref="GoalEnabled"/>, do alerta de gasto e dos avisos de meta (spec 024). Os quatro últimos ligados
+/// por padrão.
 /// </summary>
 public sealed record ReminderSettings(
-    bool Enabled, TimeOnly Time, bool MonthEnabled = true, bool MarketEnabled = true, bool SpendingEnabled = true);
+    bool Enabled, TimeOnly Time, bool MonthEnabled = true, bool MarketEnabled = true, bool SpendingEnabled = true,
+    bool GoalEnabled = true);
 
 /// <summary>Preferências e quantos aparelhos recebem (<see cref="Devices"/>).</summary>
 public sealed record ReminderState(ReminderSettings? Settings, int Devices);
@@ -18,7 +22,8 @@ public sealed record ReminderState(ReminderSettings? Settings, int Devices);
 /// servidor não tem chave configurada (os lembretes ficam indisponíveis).
 /// </summary>
 public sealed record ReminderSettingsView(
-    bool Enabled, string Time, bool MonthEnabled, bool MarketEnabled, bool SpendingEnabled, int Devices, string? PublicKey);
+    bool Enabled, string Time, bool MonthEnabled, bool MarketEnabled, bool SpendingEnabled, bool GoalEnabled, int Devices,
+    string? PublicKey);
 
 /// <summary>A inscrição de push de um navegador (RFC 8030/8291): endereço e as duas chaves em base64url.</summary>
 public sealed record PushDevice(string Endpoint, string P256dh, string Auth);
@@ -28,9 +33,10 @@ public sealed record PushTarget(Guid UserId, string Endpoint, string P256dh, str
 
 /// <summary>
 /// Quem o banco marcou para receber um aviso hoje (RN1) e quantos lançamentos fez hoje (RN5; só no
-/// aviso "lançar o dia", 0 nos outros).
+/// aviso "lançar o dia", 0 nos outros). <see cref="Goal"/>: qual aviso de meta o banco escolheu (spec 024,
+/// RN3; só no <see cref="Velos.Domain.Reminders.ReminderKind.Goal"/>).
 /// </summary>
-public sealed record DueReminder(Guid UserId, DateOnly LocalDate, int EntriesToday);
+public sealed record DueReminder(Guid UserId, DateOnly LocalDate, int EntriesToday, GoalNotice? Goal = null);
 
 /// <summary>O que o serviço de push respondeu.</summary>
 public enum PushOutcome

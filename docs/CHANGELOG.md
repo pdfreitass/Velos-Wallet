@@ -6,15 +6,25 @@
 
 ## [Não lançado]
 
-### 2026-12-11 — Um título para cada aviso — sem commit
+### 2026-12-11 — Avisos de meta (spec 024, parte b; ideia I1) — sem commit
+#### Adicionado
+- No máximo **um push de meta a cada 7 dias**, entre 12:00 e 14:00, na ordem: **quase lá** (uma meta chegou a 90% do alvo), **prazo chegando** (faltam 30 dias ou menos) e **parada** (30 dias sem movimento nas metas em andamento, no máximo uma vez por mês). "Quase lá" e "prazo chegando" saem uma vez por meta.
+- Título "Metas", texto sem valor e sem o nome da meta; o toque abre Metas.
+- Interruptor **"Avisos de metas"** na página Notificações, ligado por padrão. Um app aberto numa versão anterior não o religa.
+- Migration `0027_aviso_de_metas.sql` (**ainda não aplicada em produção**): `goal_enabled`, `goal_last_sent_on` e `goal_stalled_sent_on` em `reminder_settings`; a tabela `goal_notices` (o que já saiu de cada meta; só a função escreve, a pessoa só lê as dela, apaga junto com a meta); e a função `claim_due_goal_alerts`, só para o agendador.
+- A exportação de dados ganhou `avisos_de_meta`, e a política de privacidade passou para a **versão 4** (o que os avisos de meta olham e o que fica guardado).
+#### Segurança
+- Revisões `qa` e `security`: nenhum crítico nem alto. Corrigido: o "parada" relia todas as metas para cada pessoa (7 s com 4 000 pessoas, medido no banco local; agora uma passada só, L69); a `goal_notices` entrou na exportação e na política (L68), com um teste que falha quando nasce tabela nova com `user_id`; testes de desempate e de duas pessoas candidatas ao mesmo tempo.
+
+### 2026-12-11 — Um título para cada aviso — no ar (PR #63)
 #### Alterado
 - O push deixa de ter o título fixo "Velos Wallet" e passa a dizer qual aviso é: "Lembrete do dia", "Gastos do mês", "Alerta de gastos", "Mercado" e "Teste de notificação". No iPhone, o sistema já mostra "from Velos" embaixo do título e não deixa tirar; com o título antigo, o nome aparecia duas vezes.
 
-### 2026-12-11 — Push de tamanho fixo — sem deploy
+### 2026-12-11 — Push de tamanho fixo — no ar (PR #62)
 #### Segurança
 - Todo push sai cifrado com o mesmo tamanho (texto preenchido até 512 octetos, RFC 8188; 614 no fio). Antes, os avisos saíam com 46 tamanhos diferentes, e o serviço de push (Apple, Google, Mozilla, Microsoft) conseguia saber qual tinha saído sem decifrar nada. Um teste-guarda falha se um aviso novo não entrar na lista dos que se medem.
 
-### 2026-12-11 — Alerta de gasto acima do normal (spec 024, parte a; ideia I1) — migration aplicada, falta o deploy
+### 2026-12-11 — Alerta de gasto acima do normal (spec 024, parte a; ideia I1) — no ar (PR #61)
 #### Adicionado
 - Um push **por mês**, entre 15:00 e 18:00, quando as despesas do mês passam da **média mensal dos 3 meses completos anteriores** (soma ÷ meses com despesa, como a simulação da spec 012). O mês do primeiro lançamento da pessoa não entra na média; sem histórico, o alerta não sai.
 - O texto diz o mês e "sua média mensal", nunca o valor, e abre o Início. No dia em que sai, o aviso das 15h não sai: no máximo um push na janela.

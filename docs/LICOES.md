@@ -7,6 +7,22 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L69 — Subconsulta correlacionada sobre um CTE materializado custa ao quadrado
+*2026-12-11 · revisão `security` da [spec 024](specs/024-alertas-metas-e-resumos/spec.md), parte (b)*
+
+- **O que aconteceu:** o "parada" da `claim_due_goal_alerts` fazia `(select max(...) from open_goals where user_id = k.user_id)` para cada candidato. Medido no banco local: 4 000 pessoas com 10 metas levavam 7 s por chamada (120 chamadas por dia), contra 0,11 s com `group by` e join. Contas falsas com metas que nunca casam com um aviso ficam candidatas para sempre.
+- **Por quê:** o `materialized` da L66 garante a ordem, mas o CTE vira uma lista sem índice: cada candidato relê tudo.
+- **Como evitar:** agregar por pessoa num CTE (`group by user_id`) e fazer join. Subconsulta correlacionada só contra tabela com índice. Medir pela cota (L58), não pelo uso de hoje.
+- **Regra em:** `0027_aviso_de_metas.sql` (`last_moves`).
+
+## L68 — Tabela que só o agendador escreve também é dado da pessoa
+*2026-12-11 · revisão `qa` da [spec 024](specs/024-alertas-metas-e-resumos/spec.md), parte (b)*
+
+- **O que aconteceu:** a `goal_notices` (qual aviso saiu de cada meta, e quando) nasceu fora da exportação, por ser "controle do agendador", e a política de privacidade não a mencionava. A página de direitos promete que o arquivo "tem tudo".
+- **Por quê:** a pessoa não lê nem grava a tabela, então ela parece interna. Mas guarda um fato sobre a pessoa, e a LGPD (art. 9º) pede que se diga o que fica guardado.
+- **Como evitar:** ao criar qualquer tabela com `user_id`, decidir na mesma hora se entra na exportação e escrever na política o que fica guardado, quanto tempo e quando some. Subir a versão da política.
+- **Regra em:** `SecurityHardeningTests.Every_table_with_user_id_is_a_decision_in_the_export` (falha com tabela nova), a `goal_notices` na exportação (`MyAccountStore`, a pessoa só lê) e a política v4.
+
 ## L67 — Campo novo na resposta da API: o mock do e2e não avisa
 *2026-12-11 · revisão `qa` da [spec 024](specs/024-alertas-metas-e-resumos/spec.md), parte (a)*
 

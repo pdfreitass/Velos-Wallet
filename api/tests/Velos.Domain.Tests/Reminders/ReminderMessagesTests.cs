@@ -34,6 +34,9 @@ public partial class ReminderMessagesTests
             ("Lembrete do dia", ReminderMessages.Daily(new DateOnly(2026, 12, 13), 0).Title),   // domingo
             ("Gastos do mês", ReminderMessages.Month(Thursday).Title),
             ("Alerta de gastos", ReminderMessages.Spending(Thursday).Title),
+            ("Metas", ReminderMessages.Goal(GoalNotice.NearlyThere, Thursday).Title),
+            ("Metas", ReminderMessages.Goal(GoalNotice.DeadlineSoon, Thursday).Title),
+            ("Metas", ReminderMessages.Goal(GoalNotice.Stalled, Thursday).Title),
             ("Mercado", ReminderMessages.Market([new Indicator(IndicatorKind.Selic, 13.75m, Thursday)])!.Title),
             ("Teste de notificação", ReminderMessages.Test().Title),
         ];
@@ -121,6 +124,36 @@ public partial class ReminderMessagesTests
         Assert.Equal("/painel", message.Url);
         Assert.Equal(message, ReminderMessages.Spending(Thursday));
         Assert.NotEqual(message.Body, ReminderMessages.Spending(Thursday.AddDays(1)).Body);
+    }
+
+    /// <summary>Spec 024, RN3 e RN1: cada tipo tem o seu texto, sem valor nem nome de meta, e abre Metas.</summary>
+    [Theory]
+    [InlineData(GoalNotice.NearlyThere, "quase lá")]
+    [InlineData(GoalNotice.DeadlineSoon, "prazo")]
+    [InlineData(GoalNotice.Stalled, "parada")]
+    public void Goal_notice_has_its_own_text_without_values_varies_by_day_and_opens_goals(GoalNotice notice, string firstWords)
+    {
+        var message = ReminderMessages.Goal(notice, Thursday);
+        var week = Enumerable.Range(0, 3).Select(offset => ReminderMessages.Goal(notice, Thursday.AddDays(offset)).Body).ToList();
+
+        Assert.Contains(week, body => body.Contains(firstWords, StringComparison.Ordinal));
+        Assert.Contains("meta", message.Body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotMatch(AnyDigit(), message.Body);
+        Assert.DoesNotContain("R$", message.Body, StringComparison.Ordinal);
+        Assert.Equal("/metas", message.Url);
+        Assert.Equal(message, ReminderMessages.Goal(notice, Thursday));
+        Assert.Equal(3, week.Distinct().Count());
+    }
+
+    [Fact]
+    public void The_three_goal_notices_never_share_a_text()
+    {
+        var bodies = Enum.GetValues<GoalNotice>()
+            .SelectMany(notice => Enumerable.Range(0, 3).Select(offset => ReminderMessages.Goal(notice, Thursday.AddDays(offset)).Body))
+            .ToList();
+
+        Assert.Equal(9, bodies.Distinct().Count());
+        Assert.All(bodies, body => Assert.Contains(body, ReminderMessages.AllTemplates));
     }
 
     [Fact]

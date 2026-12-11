@@ -106,16 +106,15 @@
 
 ## 🟡 Em andamento
 
-**Alerta de gasto acima do normal** ([spec 024](specs/024-alertas-metas-e-resumos/spec.md), parte a, ideia I1), 2026-12-11:
-- feitos: a migration `0026`, o alerta no agendador antes do aviso das 15h, o interruptor na página Notificações, a política de privacidade v3, os testes (892 na API com o banco local, 107 no front) e as revisões `qa` e `security`;
-- feitos em 2026-12-11: o commit, o PR #61 e o `db push` da `0026` (conferido só lendo);
-- falta: o merge, o deploy e o CA1/CA5 em produção;
-- depois: a parte (b), avisos de meta, e a (c), resumos.
+**Alertas, metas e resumos** ([spec 024](specs/024-alertas-metas-e-resumos/spec.md), ideia I1), 2026-12-11:
+- parte (a), alerta de gasto: **no ar** (PR #61, migration `0026`); o interruptor conferido no iPhone (CA5). O CA1 só se prova quando o mês passar da média;
+- parte (b), avisos de meta: migration `0027`, o aviso no agendador ao meio-dia, o interruptor, a política v4, os testes (933 na API com o banco local, 108 no front) e as revisões `qa` e `security`; falta: o commit, o `db push` da `0027`, o deploy e o CA2;
+- depois: a parte (c), resumos.
 
 **Próxima fatura no Início** ([spec 023](specs/023-proxima-fatura-no-inicio/spec.md), ideia I8), 2026-12-11:
 - feitos: a regra, a rota `GET /api/dashboard/invoices`, o bloco "Faturas" no Início, os testes (875 na API com o banco local, 106 no front) e as revisões `qa` e `security`;
-- feitos em 2026-12-11: o PR #60 (merge 37f39e4) e o deploy;
-- falta: conferir no navegador (CA1 a CA6, CA-a11y).
+- feitos em 2026-12-11: o PR #60 (merge 37f39e4) e o deploy; o bloco conferido no iPhone com um cartão de verdade (fatura de janeiro aberta);
+- falta: os outros casos no navegador (CA2 a CA6, CA-a11y nos dois temas).
 
 **Chave de acesso pessoal** ([spec 022](specs/022-chave-de-acesso-pessoal/spec.md), [ADR 0031](adr/0031-chave-de-acesso-pessoal.md)), 2026-12-11:
 - feitos: banco, API, tela em `/perfil`, testes (852 no total, com o banco local) e as revisões `security` e `qa`;

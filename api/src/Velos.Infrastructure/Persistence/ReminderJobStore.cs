@@ -5,7 +5,7 @@ using Velos.Domain.Reminders;
 
 namespace Velos.Infrastructure.Persistence;
 
-/// <summary>O agendador, pelo papel <c>velos_jobs</c> (ADR 0025): só as funções da 0017, da 0019 e da 0026.</summary>
+/// <summary>O agendador, pelo papel <c>velos_jobs</c> (ADR 0025): só as funções da 0017, da 0019, da 0026 e da 0027.</summary>
 internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
 {
     public async Task<IReadOnlyList<DueReminder>> ClaimDueAsync(
@@ -15,26 +15,43 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         var rows = await session.RunAsync(
             (db, ct) => db.Database.SqlQuery<DueRow>(ClaimQuery(kind, at)).ToListAsync(ct),
             cancellationToken);
-        return rows.Select(row => new DueReminder(row.UserId, row.LocalDate, row.EntriesToday)).ToList();
+        return rows.Select(row => new DueReminder(row.UserId, row.LocalDate, row.EntriesToday, ToGoalNotice(row.Notice))).ToList();
     }
 
-    /// <summary>Uma função por aviso (0017, 0019 e 0026); o nome da função nunca vem de fora.</summary>
+    /// <summary>
+    /// O tipo do aviso de meta que a 0027 devolve. Um valor desconhecido é erro (o ciclo regista e segue),
+    /// nunca um texto trocado.
+    /// </summary>
+    private static GoalNotice? ToGoalNotice(string? notice) => notice switch
+    {
+        null => null,
+        "near" => GoalNotice.NearlyThere,
+        "deadline" => GoalNotice.DeadlineSoon,
+        "stalled" => GoalNotice.Stalled,
+        _ => throw new InvalidOperationException($"Aviso de meta desconhecido: {notice}"),
+    };
+
+    /// <summary>Uma função por aviso (0017, 0019, 0026 e 0027); o nome da função nunca vem de fora.</summary>
     private static FormattableString ClaimQuery(ReminderKind kind, DateTimeOffset at) => kind switch
     {
         ReminderKind.Day => $"""
-            select user_id as "UserId", local_date as "LocalDate", entries_today as "EntriesToday"
+            select user_id as "UserId", local_date as "LocalDate", entries_today as "EntriesToday", null::text as "Notice"
             from public.claim_due_reminders({at})
             """,
         ReminderKind.Month => $"""
-            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday"
+            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", null::text as "Notice"
             from public.claim_due_month_reminders({at})
             """,
         ReminderKind.Spending => $"""
-            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday"
+            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", null::text as "Notice"
             from public.claim_due_spending_alerts({at})
             """,
+        ReminderKind.Goal => $"""
+            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", notice as "Notice"
+            from public.claim_due_goal_alerts({at})
+            """,
         ReminderKind.Market => $"""
-            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday"
+            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", null::text as "Notice"
             from public.claim_due_market_reminders({at})
             """,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
@@ -67,5 +84,7 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         public DateOnly LocalDate { get; init; }
 
         public int EntriesToday { get; init; }
+
+        public string? Notice { get; init; }
     }
 }

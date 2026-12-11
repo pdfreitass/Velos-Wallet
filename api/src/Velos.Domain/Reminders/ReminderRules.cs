@@ -50,6 +50,21 @@ public static class ReminderRules
         return time >= AfternoonFrom && time < AfternoonUntil;
     }
 
+    /// <summary>Spec 024: a janela dos avisos de meta, das 12:00 às 13:59; no máximo um por semana (RN3).</summary>
+    public static readonly TimeOnly LunchFrom = new(12, 0);
+
+    public static readonly TimeOnly LunchUntil = new(14, 0);
+
+    /// <summary>
+    /// A mesma janela de <c>claim_due_goal_alerts</c> (0027). Quem decide é o banco; isto só evita a
+    /// chamada (e as somas dos aportes) nas outras 22 horas do dia.
+    /// </summary>
+    public static bool IsLunchWindow(DateTime localNow)
+    {
+        var time = TimeOnly.FromDateTime(localNow);
+        return time >= LunchFrom && time < LunchUntil;
+    }
+
     /// <summary>RN3: de 08:00 a 21:30, de 30 em 30 minutos, sem segundos.</summary>
     public static bool IsValidTime(TimeOnly time) =>
         time >= EarliestTime

@@ -13,7 +13,7 @@ describe("horários do lembrete (RN3)", () => {
 
   it("recusa horários fora da lista com a mesma mensagem da API", () => {
     for (const time of ["22:00", "07:30", "21:15", "9:00", ""]) {
-      const result = reminderSettingsSchema.safeParse({ enabled: true, time, monthEnabled: true, marketEnabled: true, spendingEnabled: true });
+      const result = reminderSettingsSchema.safeParse({ enabled: true, time, monthEnabled: true, marketEnabled: true, spendingEnabled: true, goalEnabled: true });
       expect(result.success).toBe(false);
       expect(result.error?.issues[0]?.message).toBe("Escolha um horário entre 08:00 e 21:30");
     }
@@ -21,12 +21,21 @@ describe("horários do lembrete (RN3)", () => {
 
   it("aceita um horário válido", () => {
     expect(
-      reminderSettingsSchema.safeParse({ enabled: false, time: "19:30", monthEnabled: false, marketEnabled: true, spendingEnabled: false })
+      reminderSettingsSchema.safeParse({ enabled: false, time: "19:30", monthEnabled: false, marketEnabled: true, spendingEnabled: false, goalEnabled: false })
         .success,
     ).toBe(true);
   });
 
   it("manda sempre o alerta de gasto (spec 024), para a API não ficar com o valor antigo", () => {
-    expect(reminderSettingsSchema.safeParse({ enabled: true, time: "21:00", monthEnabled: true, marketEnabled: true }).success).toBe(false);
+    expect(
+      reminderSettingsSchema.safeParse({ enabled: true, time: "21:00", monthEnabled: true, marketEnabled: true, goalEnabled: true }).success,
+    ).toBe(false);
+  });
+
+  it("manda sempre os avisos de meta (spec 024, parte b)", () => {
+    expect(
+      reminderSettingsSchema.safeParse({ enabled: true, time: "21:00", monthEnabled: true, marketEnabled: true, spendingEnabled: true })
+        .success,
+    ).toBe(false);
   });
 });

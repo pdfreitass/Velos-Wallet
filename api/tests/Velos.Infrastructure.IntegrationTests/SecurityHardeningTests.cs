@@ -323,18 +323,41 @@ public class SecurityHardeningTests
                 select string_agg(c.relname || '.' || a.attname, ',' order by c.relname, a.attnum)
                 from pg_attribute a join pg_class c on c.oid = a.attrelid
                 where c.relnamespace = 'public'::regnamespace and a.attnum > 0 and not a.attisdropped
-                  and c.relname in ('profiles', 'accounts', 'categories', 'transactions', 'goals', 'goal_contributions', 'reminder_settings')
+                  and c.relname in ('profiles', 'accounts', 'categories', 'transactions', 'goals', 'goal_contributions', 'goal_notices', 'reminder_settings')
                 """));
         });
     }
+
+    /// <summary>
+    /// Toda tabela com <c>user_id</c> é dado da pessoa (L68): entra na exportação ou fica de fora por
+    /// decisão escrita. Uma tabela nova faz este teste falhar até alguém decidir.
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Every_table_with_user_id_is_a_decision_in_the_export()
+    {
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            Assert.Equal(TablesWithUserId, await sql.ScalarAsync<string>("""
+                select string_agg(c.relname, ',' order by c.relname)
+                from pg_class c join pg_attribute a on a.attrelid = c.oid
+                where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+                  and a.attname = 'user_id' and not a.attisdropped
+                """));
+        });
+    }
+
+    /// <summary>Todas na exportação (MyAccountStore.ExportJsonAsync); dos aparelhos e das chaves, sem os segredos.</summary>
+    private const string TablesWithUserId =
+        "accounts,categories,goal_contributions,goal_notices,goals,personal_access_tokens,push_subscriptions,reminder_settings,transactions";
 
     private const string ExportedColumns =
         "accounts.id,accounts.user_id,accounts.name,accounts.type,accounts.initial_balance_cents,accounts.created_at,accounts.updated_at,accounts.credit_limit_cents,accounts.closing_day,accounts.due_day,"
         + "categories.id,categories.user_id,categories.name,categories.type,categories.color,categories.icon,categories.created_at,categories.updated_at,"
         + "goal_contributions.id,goal_contributions.user_id,goal_contributions.goal_id,goal_contributions.amount_cents,goal_contributions.date,goal_contributions.created_at,goal_contributions.updated_at,"
+        + "goal_notices.goal_id,goal_notices.user_id,goal_notices.kind,goal_notices.sent_on,"
         + "goals.id,goals.user_id,goals.name,goals.target_cents,goals.deadline,goals.created_at,goals.updated_at,"
         + "profiles.id,profiles.name,profiles.currency,profiles.created_at,profiles.updated_at,"
-        + "reminder_settings.user_id,reminder_settings.enabled,reminder_settings.remind_at,reminder_settings.last_sent_on,reminder_settings.created_at,reminder_settings.updated_at,reminder_settings.market_enabled,reminder_settings.market_last_sent_on,reminder_settings.month_enabled,reminder_settings.month_last_sent_on,reminder_settings.spending_enabled,reminder_settings.spending_last_sent_on,"
+        + "reminder_settings.user_id,reminder_settings.enabled,reminder_settings.remind_at,reminder_settings.last_sent_on,reminder_settings.created_at,reminder_settings.updated_at,reminder_settings.market_enabled,reminder_settings.market_last_sent_on,reminder_settings.month_enabled,reminder_settings.month_last_sent_on,reminder_settings.spending_enabled,reminder_settings.spending_last_sent_on,reminder_settings.goal_enabled,reminder_settings.goal_last_sent_on,reminder_settings.goal_stalled_sent_on,"
         + "transactions.id,transactions.user_id,transactions.account_id,transactions.category_id,transactions.type,transactions.amount_cents,transactions.description,transactions.date,transactions.transfer_account_id,transactions.created_at,transactions.updated_at,transactions.import_id,transactions.installment_group_id,transactions.installment_number,transactions.installment_count";
 
     private static Task<bool> AsCloserAsync(DbRules.Sql sql, Guid userId, Guid? sessionId, string role = "velos_account_closer")

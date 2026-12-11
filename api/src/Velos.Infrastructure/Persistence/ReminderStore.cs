@@ -23,7 +23,7 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
                 var settings = await db.Database.SqlQuery<SettingsRow>($"""
                     select enabled as "Enabled", remind_at as "RemindAt",
                            month_enabled as "MonthEnabled", market_enabled as "MarketEnabled",
-                           spending_enabled as "SpendingEnabled"
+                           spending_enabled as "SpendingEnabled", goal_enabled as "GoalEnabled"
                     from public.reminder_settings where user_id = {userId}
                     """).SingleOrDefaultAsync(ct);
                 var devices = await db.Database.SqlQuery<int>($"""
@@ -38,12 +38,13 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
             ArgumentNullException.ThrowIfNull(settings);
             await session.AsUserAsync(
                 (db, ct) => db.Database.ExecuteSqlAsync($"""
-                    insert into public.reminder_settings (user_id, enabled, remind_at, month_enabled, market_enabled, spending_enabled)
+                    insert into public.reminder_settings
+                      (user_id, enabled, remind_at, month_enabled, market_enabled, spending_enabled, goal_enabled)
                     values ({userId}, {settings.Enabled}, {settings.Time}, {settings.MonthEnabled}, {settings.MarketEnabled},
-                            {settings.SpendingEnabled})
+                            {settings.SpendingEnabled}, {settings.GoalEnabled})
                     on conflict (user_id) do update set enabled = excluded.enabled, remind_at = excluded.remind_at,
                       month_enabled = excluded.month_enabled, market_enabled = excluded.market_enabled,
-                      spending_enabled = excluded.spending_enabled
+                      spending_enabled = excluded.spending_enabled, goal_enabled = excluded.goal_enabled
                     """, ct),
                 cancellationToken);
             return Unit.Value;
@@ -102,7 +103,9 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
 
         public bool SpendingEnabled { get; init; }
 
-        public ReminderSettings ToSettings() => new(Enabled, RemindAt, MonthEnabled, MarketEnabled, SpendingEnabled);
+        public bool GoalEnabled { get; init; }
+
+        public ReminderSettings ToSettings() => new(Enabled, RemindAt, MonthEnabled, MarketEnabled, SpendingEnabled, GoalEnabled);
     }
 }
 

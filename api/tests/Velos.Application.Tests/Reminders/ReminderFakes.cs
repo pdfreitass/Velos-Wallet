@@ -55,6 +55,9 @@ internal sealed class FakeReminderJobStore : IReminderJobStore
     /// <summary>Spec 024: o alerta de gasto.</summary>
     public List<DueReminder> SpendingDue { get; } = [];
 
+    /// <summary>Spec 024: os avisos de meta.</summary>
+    public List<DueReminder> GoalDue { get; } = [];
+
     public List<ReminderKind> ClaimedKinds { get; } = [];
 
     /// <summary>Tipos cuja marcação falha (função em falta, banco fora).</summary>
@@ -76,6 +79,7 @@ internal sealed class FakeReminderJobStore : IReminderJobStore
             ReminderKind.Month => MonthDue,
             ReminderKind.Market => MarketDue,
             ReminderKind.Spending => SpendingDue,
+            ReminderKind.Goal => GoalDue,
             _ => Due,
         };
         return Task.FromResult<IReadOnlyList<DueReminder>>(due);

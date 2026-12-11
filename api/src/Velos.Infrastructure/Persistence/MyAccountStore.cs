@@ -47,6 +47,9 @@ internal sealed class MyAccountStore(UserDbSession session, ILogger<MyAccountSto
                                 from public.goals g where g.user_id = (select auth.uid())),
                       'aportes', (select coalesce(jsonb_agg(to_jsonb(gc) - 'user_id' order by gc.date, gc.created_at), '[]')
                                   from public.goal_contributions gc where gc.user_id = (select auth.uid())),
+                      -- Spec 024 (b): qual aviso saiu de cada meta, e quando (L68).
+                      'avisos_de_meta', (select coalesce(jsonb_agg(to_jsonb(n) - 'user_id' order by n.sent_on, n.kind), '[]')
+                                         from public.goal_notices n where n.user_id = (select auth.uid())),
                       'notificacoes', (select to_jsonb(r) - 'user_id' from public.reminder_settings r
                                        where r.user_id = (select auth.uid())),
                       'aparelhos_com_notificacao', (select coalesce(jsonb_agg(
