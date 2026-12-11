@@ -4,7 +4,8 @@
 
 - **Etapa do roadmap:** pós-MVP. Fecha a [ideia I1](../../IDEIAS.md#i1--assistente-proativo-lembretes-e-resumos),
   depois da [spec 018](../018-lembretes-push/spec.md) (lembrete diário) e da [spec 020](../020-tres-avisos/spec.md) (três avisos).
-- **Status:** Rascunho, à espera da aprovação do Pedro
+- **Status:** Aprovada (2026-12-11), com as três respostas abaixo. Entrega em três partes: (a) alerta de gasto, (b) metas, (c) resumos.
+  Parte (a) implementada (2026-12-11), sem commit; falta o `db push` da 0026, o deploy e o CA1/CA5 em produção.
 - **Data:** 2026-12-11
 
 ## Problema
@@ -48,8 +49,9 @@ momento certo. Objetivo da [VISAO](../../VISAO.md): **não ser surpreendido no f
 - **RN1 — Nunca valores na notificação.** Como na spec 018 (RN4): nada de dinheiro, nome de conta, de
   categoria ou **de meta** na tela de bloqueio. Os valores aparecem só dentro do app.
 - **RN2 — Gasto acima do normal:** dispara na primeira vez no mês em que as despesas do mês corrente
-  passam da **média mensal dos últimos 3 meses completos** (a mesma base da spec 012, RN1). Exige pelo
-  menos 1 mês completo com despesa; sem histórico, não sai. No dia em que sai, o aviso das 15h
+  passam da **média mensal dos últimos 3 meses completos** (a mesma base da spec 012, RN1). O mês do
+  primeiro lançamento da pessoa não entra na média: está incompleto e a deixaria baixa demais. Exige
+  pelo menos 1 mês completo com despesa; sem histórico, não sai. No dia em que sai, o aviso das 15h
   (spec 020) não sai: no máximo uma notificação nessa janela.
 - **RN3 — Metas:** no máximo um aviso de meta por semana por pessoa, na ordem de prioridade:
   1. **quase lá:** uma meta em andamento chegou a 90% do valor (uma vez por meta);
@@ -90,11 +92,10 @@ Em 375 px, nos dois temas. Textos em português do Brasil, com acento.
 - [ ] **CA-a11y** — A tela do resumo funciona em 375 px, nos dois temas, com a comparação em texto.
 - [ ] **CA-build** — `dotnet build api`, `dotnet test api`, e `typecheck`, `lint` e `build` do `web` passam.
 
-## Perguntas em aberto (para o Pedro)
+## Decisões do Pedro (2026-12-11)
 
-- [ ] **1. O alerta de gasto: passar da média do mês inteiro** (proposta, mais simples e sem falso
-  alarme) **ou estar no ritmo de passar** (avisa mais cedo, mas erra mais: uma compra grande no dia 3
-  dispara)?
-- [ ] **2. Os horários:** meta ao almoço (12h), resumos às 8h. Prefere outros?
-- [ ] **3. Ordem de entrega:** proposta em três partes, cada uma no ar antes da próxima:
-  (a) alerta de gasto, (b) metas, (c) resumos com a tela nova.
+- [x] **1. O alerta de gasto dispara quando o mês passa da média** do mês inteiro (RN2), não pelo
+  ritmo.
+- [x] **2. Horários:** aviso de meta ao meio-dia (12:00 a 13:59); resumos às 8h (08:00 a 09:59).
+- [x] **3. Entrega em três partes**, cada uma no ar antes da próxima: (a) alerta de gasto,
+  (b) metas, (c) resumos com a tela nova.

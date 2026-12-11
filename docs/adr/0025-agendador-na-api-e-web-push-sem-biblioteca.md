@@ -19,7 +19,9 @@ Três perguntas: **onde corre o agendador**, **como não enviar duas vezes**, **
 2. **O banco decide e marca numa só instrução.** `claim_due_reminders` faz `update … set last_sent_on =
    hoje … returning` só para quem ainda não recebeu hoje, com `for update skip locked`. Dois ciclos (ou duas
    réplicas) nunca pegam a mesma pessoa. É **no máximo uma vez**: se o processo morrer depois de marcar e
-   antes de enviar, perde-se o lembrete daquele dia, mas nunca chegam dois.
+   antes de enviar, perde-se o lembrete daquele dia, mas nunca chegam dois. No alerta de gasto (spec 024),
+   que sai uma vez por mês e silencia o aviso das 15h, perde-se o alerta **do mês** e o aviso das 15h
+   daquele dia.
 3. **O agendador fala com o banco com um papel próprio, `velos_jobs`.** O `velos_api` continua sem
    privilégios próprios (0007) e só ganha os do `velos_jobs` dentro da transação do ciclo. O `velos_jobs`
    só executa quatro funções `security definer` de interface estreita; não lê tabela nenhuma diretamente.
