@@ -24,6 +24,8 @@ export const ROUTES = {
   newGoal: "/metas/nova",
   /** Spec 012. Aceita `?categoria=<id>` para abrir já numa categoria. */
   simulation: "/simular",
+  /** Spec 018. */
+  reminders: "/lembretes",
 } as const;
 
 export const accountPath = (id: string) => `${ROUTES.accounts}/${id}`;

@@ -1,4 +1,5 @@
-import { Link, Outlet } from "react-router";
+import { Bell } from "lucide-react";
+import { Link, NavLink, Outlet } from "react-router";
 
 import { VelosMark } from "@/components/brand/VelosMark";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
@@ -39,6 +40,14 @@ export function AppLayout() {
       <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-background/95 px-4 py-1.5 backdrop-blur lg:hidden">
         <Brand />
         <div className="flex items-center gap-1">
+          {/* Lembretes (spec 018): no celular a barra de baixo já está cheia, então fica aqui. */}
+          <NavLink
+            to={ROUTES.reminders}
+            aria-label="Lembretes"
+            className="flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-foreground"
+          >
+            <Bell className="size-5" aria-hidden="true" />
+          </NavLink>
           <ThemeToggle iconOnly ghost />
           <SignOutButton iconOnly />
         </div>

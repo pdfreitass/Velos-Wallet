@@ -98,6 +98,10 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/pages/GoalFormPage").then((m) => ({ Component: m.EditGoalPage })),
               },
               {
+                path: "/lembretes",
+                lazy: () => import("@/pages/RemindersPage").then((m) => ({ Component: m.RemindersPage })),
+              },
+              {
                 path: "/simular",
                 lazy: () => import("@/pages/SimulationPage").then((m) => ({ Component: m.SimulationPage })),
               },
