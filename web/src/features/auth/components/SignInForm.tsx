@@ -8,6 +8,8 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useResendSignUpConfirmation, useSignIn } from "@/features/auth/api";
+import { useCaptcha } from "@/features/auth/captcha";
+import { CaptchaWidget } from "@/features/auth/components/Captcha";
 import { FormAlert } from "@/components/shared/FormAlert";
 import { FormField } from "@/components/shared/FormField";
 import { LockedNotice } from "@/features/auth/components/LockedNotice";
@@ -37,6 +39,7 @@ export function SignInForm({ next }: { next: string }) {
   const navigate = useNavigate();
   const signIn = useSignIn();
   const resend = useResendSignUpConfirmation();
+  const captcha = useCaptcha();
   const [alert, setAlert] = useState<ErrorAlert | null>(null);
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
   const [lock, setLock] = useState<Lock | null>(null);
@@ -69,9 +72,10 @@ export function SignInForm({ next }: { next: string }) {
     setResendAlert(null);
     setResendSent(false);
     try {
-      await signIn.mutateAsync(values);
+      await signIn.mutateAsync({ ...values, captchaToken: captcha.token });
       navigate(next, { replace: true });
     } catch (error) {
+      captcha.reset();
       if (applyServerFieldErrors(error, ["email", "password"], setError)) return;
       const minutes = minutesLeftOf(error);
       if (minutes !== null) {
@@ -92,10 +96,12 @@ export function SignInForm({ next }: { next: string }) {
     setResendAlert(null);
     setResendSent(false);
     try {
-      await resend.mutateAsync(notConfirmedEmail);
+      await resend.mutateAsync({ email: notConfirmedEmail, captchaToken: captcha.token });
       setResendSent(true);
     } catch (error) {
       setResendAlert(toErrorAlert(error));
+    } finally {
+      captcha.reset();
     }
   };
 
@@ -125,7 +131,7 @@ export function SignInForm({ next }: { next: string }) {
               type="button"
               className="h-11 text-base"
               onClick={onResendConfirmation}
-              disabled={resend.isPending}
+              disabled={resend.isPending || !captcha.ready}
               aria-live="polite"
             >
               {resend.isPending ? (
@@ -190,7 +196,9 @@ export function SignInForm({ next }: { next: string }) {
         </FormField>
       </div>
 
-      <Button type="submit" className="h-11 w-full text-base" disabled={signIn.isPending || isLocked}>
+      <CaptchaWidget captcha={captcha} />
+
+      <Button type="submit" className="h-11 w-full text-base" disabled={signIn.isPending || isLocked || !captcha.ready}>
         {signIn.isPending ? (
           <>
             <LoaderCircle className="animate-spin" aria-hidden="true" />

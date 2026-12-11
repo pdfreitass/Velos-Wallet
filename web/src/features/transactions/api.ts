@@ -51,11 +51,19 @@ export function invalidateMoney(queryClient: QueryClient) {
   ]);
 }
 
+/**
+ * `idempotencyKey` (spec 021): um UUID por formulário aberto. Se a resposta se perde no 4G e a
+ * pessoa toca em "Salvar" de novo, a API devolve o mesmo lançamento em vez de criar outro.
+ */
 export function useCreateTransaction() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: SaveTransactionRequest) =>
-      api<{ id: string }>("/api/transactions", { method: "POST", body }),
+    mutationFn: ({ body, idempotencyKey }: { body: SaveTransactionRequest; idempotencyKey: string }) =>
+      api<{ id: string }>("/api/transactions", {
+        method: "POST",
+        body,
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
     onSuccess: () => invalidateMoney(queryClient),
   });
 }

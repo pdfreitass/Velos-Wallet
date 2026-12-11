@@ -19,6 +19,8 @@ const OWN_MESSAGES = new Set([
   "auth_unavailable",
   "lockout_unavailable",
   "session_expired",
+  // Spec 021: CAPTCHA recusado pelo Supabase.
+  "captcha_failed",
   // Recuperação de senha e Google: sem estes, o erro caía no genérico "tente de novo", que nunca
   // resolve um link vencido (achado da T23 da spec 001).
   "reset_link_invalid",
@@ -29,6 +31,11 @@ const OWN_MESSAGES = new Set([
   "validation_failed",
   "not_found",
   "category_name_taken",
+  // Spec 021: cota por pessoa (a mensagem diz qual) e registro repetido.
+  "limit_reached",
+  "conflict",
+  // Spec 021: a mesma chave de idempotência com outro conteúdo (a API explica o que fazer).
+  "idempotency_mismatch",
   // Importação de extrato (spec 015): a mensagem diz o que fazer com o arquivo.
   "import_too_large",
   "import_unrecognized_format",
