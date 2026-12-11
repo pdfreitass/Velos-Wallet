@@ -16,9 +16,30 @@ public partial class ReminderMessagesTests
     {
         var message = ReminderMessages.Daily(Thursday, entriesToday: 0);
 
-        Assert.Equal("Velos Wallet", message.Title);
+        Assert.Equal("Lembrete do dia", message.Title);
         Assert.Equal("/transacoes/nova", message.Url);
         Assert.DoesNotMatch(AnyDigit(), message.Body);
+    }
+
+    /// <summary>
+    /// No iPhone o sistema já mostra "from Velos" embaixo do título: o título diz qual aviso é, sem
+    /// repetir o nome do app e sem valores.
+    /// </summary>
+    [Fact]
+    public void Each_notice_has_its_own_title_without_the_app_name()
+    {
+        (string Expected, string Actual)[] titles =
+        [
+            ("Lembrete do dia", ReminderMessages.Daily(Thursday, 0).Title),
+            ("Lembrete do dia", ReminderMessages.Daily(new DateOnly(2026, 12, 13), 0).Title),   // domingo
+            ("Gastos do mês", ReminderMessages.Month(Thursday).Title),
+            ("Alerta de gastos", ReminderMessages.Spending(Thursday).Title),
+            ("Mercado", ReminderMessages.Market([new Indicator(IndicatorKind.Selic, 13.75m, Thursday)])!.Title),
+            ("Teste de notificação", ReminderMessages.Test().Title),
+        ];
+
+        Assert.All(titles, pair => Assert.Equal(pair.Expected, pair.Actual));
+        Assert.All(titles, pair => Assert.DoesNotContain("Velos", pair.Actual, StringComparison.Ordinal));
     }
 
     [Theory]
