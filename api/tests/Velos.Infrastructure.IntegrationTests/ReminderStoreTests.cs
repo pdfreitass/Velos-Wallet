@@ -25,11 +25,11 @@ public class ReminderStoreTests
         {
             Assert.Equal(new ReminderState(null, 0), (await store.GetAsync(me.UserId, default)).Value);
 
-            Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(19, 30)), default)).IsSuccess);
+            Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false), default)).IsSuccess);
             Assert.True((await store.SaveDeviceAsync(me.UserId, new PushDevice(endpoint, P256dh, Auth), default)).IsSuccess);
 
             // Gravar o aparelho não religa o lembrete nem muda a hora.
-            Assert.Equal(new ReminderState(new ReminderSettings(false, new TimeOnly(19, 30)), 1), (await store.GetAsync(me.UserId, default)).Value);
+            Assert.Equal(new ReminderState(new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false), 1), (await store.GetAsync(me.UserId, default)).Value);
             var device = Assert.Single((await store.ListDevicesAsync(me.UserId, default)).Value);
             Assert.Equal(endpoint, device.Endpoint);
 
@@ -55,12 +55,12 @@ public class ReminderStoreTests
         await CleanUpAsync(me);
         try
         {
-            // O lembrete fica ligado só entre a primeira e a terceira linha abaixo: o agendador de
-            // produção só o pegaria se corresse exatamente nesse instante, e entre as 21:00 e as 22:00.
+            // Os avisos ficam ligados só entre a primeira e a terceira linha abaixo: o agendador de
+            // produção só os pegaria se corresse exatamente nesse instante e dentro de uma janela.
             var endpoint = $"https://web.push.apple.com/teste-{Guid.NewGuid():N}";
             Assert.True((await store.SaveDeviceAsync(me.UserId, new PushDevice(endpoint, P256dh, Auth), default)).IsSuccess);
             var created = (await store.GetAsync(me.UserId, default)).Value.Settings;
-            Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(21, 0)), default)).IsSuccess);
+            Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(21, 0), MonthEnabled: false, MarketEnabled: false), default)).IsSuccess);
 
             Assert.Equal(new ReminderSettings(true, new TimeOnly(21, 0)), created);
         }

@@ -1,3 +1,5 @@
+using Velos.Domain.Reminders;
+using Velos.Domain.Indicators;
 using Velos.Application.Reminders;
 using Velos.Application.Tests.Accounts;
 
@@ -14,8 +16,11 @@ public class DailyReminderJobTests
 
     private readonly FakeReminderJobStore _store = new();
     private readonly FakePushSender _sender = new();
+    private readonly FakeIndicatorsProvider _indicators = new();
 
-    private DailyReminderJob Job => new(_store, _sender, new FixedTimeProvider(Now));
+    private DailyReminderJob Job => JobAt(Now);
+
+    private DailyReminderJob JobAt(DateTimeOffset now) => new(_store, _sender, _indicators, new FixedTimeProvider(now));
 
     [Fact]
     public async Task Each_due_person_gets_the_text_of_their_day_on_every_device()
@@ -74,6 +79,86 @@ public class DailyReminderJobTests
         Assert.Equal(2, _sender.Sent.Count);
         Assert.Single(error.InnerExceptions);
         Assert.Contains("1 entregues", error.Message, StringComparison.Ordinal);
+    }
+
+    // Spec 020. 14/12/2026 é segunda; 10:30 em São Paulo = 13:30 UTC.
+    private static readonly DateTimeOffset MondayMorning = new(2026, 12, 14, 13, 30, 0, TimeSpan.Zero);
+    private static readonly DateOnly Monday = new(2026, 12, 14);
+
+    [Fact]
+    public async Task Weekday_morning_sends_the_market_notice_with_the_indicators()
+    {
+        _indicators.Items.Add(new Indicator(IndicatorKind.Selic, 13.75m, Monday));
+        _store.MarketDue.Add(new DueReminder(Me, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        var summary = await JobAt(MondayMorning).RunOnceAsync(default);
+
+        Assert.Equal(new ReminderRunSummary(1, Delivered: 1, Gone: 0, Failed: 0), summary);
+        var (_, message) = Assert.Single(_sender.Sent);
+        Assert.Equal("Bom dia! Selic 13,75%.", message.Body);
+        Assert.Equal([ReminderKind.Market, ReminderKind.Month, ReminderKind.Day], _store.ClaimedKinds);
+    }
+
+    [Fact]
+    public async Task Without_indicators_nobody_is_marked_for_the_market_notice()
+    {
+        _store.MarketDue.Add(new DueReminder(Me, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        await JobAt(MondayMorning).RunOnceAsync(default);
+
+        Assert.DoesNotContain(ReminderKind.Market, _store.ClaimedKinds);   // RN3
+        Assert.Empty(_sender.Sent);
+    }
+
+    [Fact]
+    public async Task Outside_the_market_window_the_central_bank_is_not_asked()
+    {
+        await Job.RunOnceAsync(default);   // quinta às 21h
+
+        Assert.Equal(0, _indicators.Calls);
+        Assert.Equal([ReminderKind.Month, ReminderKind.Day], _store.ClaimedKinds);
+    }
+
+    [Fact]
+    public async Task A_failing_notice_does_not_stop_the_next_ones()
+    {
+        var mondayNight = new DateTimeOffset(2026, 12, 15, 0, 0, 0, TimeSpan.Zero);   // segunda 21h em SP
+        _store.FailingClaims.Add(ReminderKind.Month);
+        _store.Due.Add(new DueReminder(Me, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        var error = await Assert.ThrowsAsync<AggregateException>(() => JobAt(mondayNight).RunOnceAsync(default));
+
+        Assert.Single(error.InnerExceptions);
+        Assert.Single(_sender.Sent);   // o "lançar o dia" saiu
+    }
+
+    [Fact]
+    public async Task Indicators_failing_still_lets_the_month_and_day_notices_run()
+    {
+        _indicators.Throws = true;
+        _store.MonthDue.Add(new DueReminder(Me, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        await Assert.ThrowsAsync<AggregateException>(() => JobAt(MondayMorning).RunOnceAsync(default));
+
+        Assert.Equal([ReminderKind.Month, ReminderKind.Day], _store.ClaimedKinds);
+        Assert.Single(_sender.Sent);
+    }
+
+    [Fact]
+    public async Task Month_notice_names_the_month_and_opens_home()
+    {
+        _store.MonthDue.Add(new DueReminder(Me, Thursday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        await Job.RunOnceAsync(default);
+
+        var (_, message) = Assert.Single(_sender.Sent);
+        Assert.Contains("dezembro", message.Body, StringComparison.Ordinal);
+        Assert.Equal("/painel", message.Url);
     }
 
     [Fact]

@@ -1,15 +1,16 @@
 using Velos.Application.Reminders;
+using Velos.Domain.Reminders;
 
 namespace Velos.Application.Abstractions;
 
 /// <summary>
-/// O agendador (ADR 0025), pelo papel <c>velos_jobs</c>: só as funções da 0017, nunca as tabelas.
+/// O agendador (ADR 0025), pelo papel <c>velos_jobs</c>: só as funções da 0017 e da 0019, nunca as tabelas.
 /// Falha de banco lança: o ciclo é registado e o seguinte tenta de novo.
 /// </summary>
 public interface IReminderJobStore
 {
-    /// <summary>RN1: quem volta já está marcado como enviado hoje.</summary>
-    Task<IReadOnlyList<DueReminder>> ClaimDueAsync(DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>RN1: quem volta já está marcado como enviado hoje, para este tipo de aviso.</summary>
+    Task<IReadOnlyList<DueReminder>> ClaimDueAsync(ReminderKind kind, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PushTarget>> TargetsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 

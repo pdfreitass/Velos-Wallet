@@ -1,7 +1,11 @@
 namespace Velos.Application.Reminders;
 
-/// <summary>Preferências gravadas. Sem linha no banco, valem as do <see cref="Velos.Domain.Reminders.ReminderRules"/>.</summary>
-public sealed record ReminderSettings(bool Enabled, TimeOnly Time);
+/// <summary>
+/// Preferências gravadas. Sem linha no banco, valem as do <see cref="Velos.Domain.Reminders.ReminderRules"/>.
+/// <see cref="Enabled"/> e <see cref="Time"/> são do aviso "lançar o dia" (spec 018); os outros dois,
+/// dos avisos das 15h e das 10h (spec 020), ligados por padrão.
+/// </summary>
+public sealed record ReminderSettings(bool Enabled, TimeOnly Time, bool MonthEnabled = true, bool MarketEnabled = true);
 
 /// <summary>Preferências e quantos aparelhos recebem (<see cref="Devices"/>).</summary>
 public sealed record ReminderState(ReminderSettings? Settings, int Devices);
@@ -11,7 +15,8 @@ public sealed record ReminderState(ReminderSettings? Settings, int Devices);
 /// chave pública VAPID em base64url (o navegador precisa dela para se inscrever); <c>null</c> quando o
 /// servidor não tem chave configurada (os lembretes ficam indisponíveis).
 /// </summary>
-public sealed record ReminderSettingsView(bool Enabled, string Time, int Devices, string? PublicKey);
+public sealed record ReminderSettingsView(
+    bool Enabled, string Time, bool MonthEnabled, bool MarketEnabled, int Devices, string? PublicKey);
 
 /// <summary>A inscrição de push de um navegador (RFC 8030/8291): endereço e as duas chaves em base64url.</summary>
 public sealed record PushDevice(string Endpoint, string P256dh, string Auth);
@@ -19,7 +24,10 @@ public sealed record PushDevice(string Endpoint, string P256dh, string Auth);
 /// <summary>Um aparelho a receber uma notificação.</summary>
 public sealed record PushTarget(Guid UserId, string Endpoint, string P256dh, string Auth);
 
-/// <summary>Quem o banco marcou para receber o lembrete de hoje (RN1) e quantos lançamentos fez hoje (RN5).</summary>
+/// <summary>
+/// Quem o banco marcou para receber um aviso hoje (RN1) e quantos lançamentos fez hoje (RN5; só no
+/// aviso "lançar o dia", 0 nos outros).
+/// </summary>
 public sealed record DueReminder(Guid UserId, DateOnly LocalDate, int EntriesToday);
 
 /// <summary>O que o serviço de push respondeu.</summary>

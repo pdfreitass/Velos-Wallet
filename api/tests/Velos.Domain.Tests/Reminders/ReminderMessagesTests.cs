@@ -1,9 +1,10 @@
 using System.Text.RegularExpressions;
+using Velos.Domain.Indicators;
 using Velos.Domain.Reminders;
 
 namespace Velos.Domain.Tests.Reminders;
 
-/// <summary>RN4–RN6 e CA-priv da spec 018.</summary>
+/// <summary>RN4–RN6 e CA-priv da spec 018; RN3, RN4 e CA3–CA4 da spec 020.</summary>
 public partial class ReminderMessagesTests
 {
     private static readonly DateOnly Thursday = new(2026, 12, 10);
@@ -86,6 +87,45 @@ public partial class ReminderMessagesTests
     [Fact]
     public void Negative_count_is_a_bug() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => ReminderMessages.Daily(Thursday, -1));
+
+    [Fact]
+    public void Month_notice_names_the_month_without_values_and_opens_home()
+    {
+        var message = ReminderMessages.Month(Thursday);
+
+        Assert.Contains("dezembro", message.Body, StringComparison.Ordinal);
+        Assert.DoesNotMatch(AnyDigit(), message.Body);
+        Assert.Equal("/painel", message.Url);
+        Assert.Contains("março", ReminderMessages.Month(new DateOnly(2027, 3, 2)).Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Market_notice_shows_public_numbers_with_comma_and_the_dollar_date()
+    {
+        Indicator[] indicators =
+        [
+            new(IndicatorKind.Selic, 13.75m, Thursday),
+            new(IndicatorKind.Cdi, 13.65m, Thursday),
+            new(IndicatorKind.Ipca12Months, 4.63m, new DateOnly(2026, 10, 1)),
+            new(IndicatorKind.Dollar, 5.7344m, Thursday),
+        ];
+
+        var message = ReminderMessages.Market(indicators);
+
+        Assert.NotNull(message);
+        Assert.Equal("Bom dia! Dólar R$ 5,73 (10/12) · Selic 13,75% · IPCA 4,63% em 12 meses.", message.Body);
+        Assert.Equal("/painel", message.Url);
+    }
+
+    [Fact]
+    public void Market_notice_skips_what_is_missing_and_does_not_go_without_data()
+    {
+        var onlySelic = ReminderMessages.Market([new Indicator(IndicatorKind.Selic, 13.755m, Thursday)]);
+
+        Assert.Equal("Bom dia! Selic 13,76%.", onlySelic?.Body);
+        Assert.Null(ReminderMessages.Market([]));
+        Assert.Null(ReminderMessages.Market([new Indicator(IndicatorKind.Cdi, 13.65m, Thursday)]));
+    }
 
     [GeneratedRegex("[0-9]")]
     private static partial Regex AnyDigit();

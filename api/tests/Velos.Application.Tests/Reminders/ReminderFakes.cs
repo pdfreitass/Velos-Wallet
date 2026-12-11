@@ -1,3 +1,4 @@
+using Velos.Domain.Indicators;
 using Velos.Application.Abstractions;
 using Velos.Application.Common;
 using Velos.Application.Reminders;
@@ -43,7 +44,18 @@ internal sealed class FakeReminderStore : IReminderStore
 
 internal sealed class FakeReminderJobStore : IReminderJobStore
 {
+    /// <summary>Quem está para receber o "lançar o dia" (spec 018).</summary>
     public List<DueReminder> Due { get; } = [];
+
+    /// <summary>Spec 020: os avisos das 15h e das 10h.</summary>
+    public List<DueReminder> MonthDue { get; } = [];
+
+    public List<DueReminder> MarketDue { get; } = [];
+
+    public List<ReminderKind> ClaimedKinds { get; } = [];
+
+    /// <summary>Tipos cuja marcação falha (função em falta, banco fora).</summary>
+    public HashSet<ReminderKind> FailingClaims { get; } = [];
 
     public List<PushTarget> Targets { get; } = [];
 
@@ -51,10 +63,18 @@ internal sealed class FakeReminderJobStore : IReminderJobStore
 
     public DateTimeOffset? ClaimedAt { get; private set; }
 
-    public Task<IReadOnlyList<DueReminder>> ClaimDueAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<DueReminder>> ClaimDueAsync(ReminderKind kind, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ClaimedAt = now;
-        return Task.FromResult<IReadOnlyList<DueReminder>>(Due);
+        ClaimedKinds.Add(kind);
+        if (FailingClaims.Contains(kind)) throw new InvalidOperationException($"claim {kind} falhou");
+        var due = kind switch
+        {
+            ReminderKind.Month => MonthDue,
+            ReminderKind.Market => MarketDue,
+            _ => Due,
+        };
+        return Task.FromResult<IReadOnlyList<DueReminder>>(due);
     }
 
     public Task<IReadOnlyList<PushTarget>> TargetsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
@@ -103,4 +123,20 @@ internal static class PushSamples
     public static PushDevice Device(string endpoint = AppleEndpoint) => new(endpoint, P256dh, Auth);
 
     public static PushTarget Target(Guid userId, string endpoint = AppleEndpoint) => new(userId, endpoint, P256dh, Auth);
+}
+
+internal sealed class FakeIndicatorsProvider : IIndicatorsProvider
+{
+    public List<Indicator> Items { get; } = [];
+
+    public int Calls { get; private set; }
+
+    public bool Throws { get; set; }
+
+    public Task<IReadOnlyList<Indicator>> GetAsync(CancellationToken cancellationToken)
+    {
+        Calls++;
+        if (Throws) throw new InvalidOperationException("indicadores falharam");
+        return Task.FromResult<IReadOnlyList<Indicator>>(Items);
+    }
 }

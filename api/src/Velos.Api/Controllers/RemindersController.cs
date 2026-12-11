@@ -6,10 +6,13 @@ using Velos.Application.Reminders;
 
 namespace Velos.Api.Controllers;
 
-/// <summary>Lembrete ligado e hora em <c>HH:mm</c> (horário de Brasília).</summary>
-public sealed record SaveReminderSettingsRequest(bool Enabled, string? Time)
+/// <summary>
+/// "Lançar o dia" ligado e a hora em <c>HH:mm</c> (horário de Brasília, spec 018), e os avisos das 15h e
+/// das 10h (spec 020). Os dois últimos, se não vierem, ficam como estavam.
+/// </summary>
+public sealed record SaveReminderSettingsRequest(bool Enabled, string? Time, bool? MonthEnabled = null, bool? MarketEnabled = null)
 {
-    internal ReminderSettingsInput ToInput() => new(Enabled, Time);
+    internal ReminderSettingsInput ToInput() => new(Enabled, Time, MonthEnabled, MarketEnabled);
 }
 
 /// <summary>A inscrição do navegador (<c>PushSubscription</c>): endereço e as chaves em base64url.</summary>

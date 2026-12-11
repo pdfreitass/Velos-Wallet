@@ -1,7 +1,7 @@
 namespace Velos.Domain.Reminders;
 
 /// <summary>
-/// RN2 e RN3 da spec 018. A mesma faixa está na check de <c>reminder_settings.remind_at</c> (0017) e
+/// RN2 e RN3 da spec 018 e RN2 da spec 020. A mesma faixa está na check de <c>reminder_settings.remind_at</c> (0017) e
 /// no Zod do front (<c>web/src/lib/validations/reminders.ts</c>). Horário de Brasília em tudo.
 /// </summary>
 public static class ReminderRules
@@ -17,6 +17,23 @@ public static class ReminderRules
 
     /// <summary>RN2: a partir daqui nada é enviado até as 08:00 do dia seguinte.</summary>
     public static readonly TimeOnly QuietFrom = new(22, 0);
+
+    /// <summary>Spec 020, RN2: o aviso do mercado ("Bom dia") só sai de manhã, em dia útil.</summary>
+    public static readonly TimeOnly MarketFrom = new(10, 0);
+
+    public static readonly TimeOnly MarketUntil = new(12, 0);
+
+    /// <summary>
+    /// A mesma janela de <c>claim_due_market_reminders</c> (0019). Quem decide é o banco; isto só
+    /// evita ir ao Banco Central nos minutos em que ninguém pode receber o aviso.
+    /// </summary>
+    public static bool IsMarketWindow(DateTime localNow)
+    {
+        var time = TimeOnly.FromDateTime(localNow);
+        return localNow.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)
+            && time >= MarketFrom
+            && time < MarketUntil;
+    }
 
     /// <summary>RN3: de 08:00 a 21:30, de 30 em 30 minutos, sem segundos.</summary>
     public static bool IsValidTime(TimeOnly time) =>

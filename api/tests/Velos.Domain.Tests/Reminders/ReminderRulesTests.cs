@@ -35,4 +35,14 @@ public class ReminderRulesTests
     [Fact]
     public void Quiet_hours_start_after_the_latest_option() =>
         Assert.True(ReminderRules.LatestTime < ReminderRules.QuietFrom);
+
+    [Theory]
+    [InlineData("2026-12-14 10:00", true)]   // segunda
+    [InlineData("2026-12-18 11:59", true)]   // sexta
+    [InlineData("2026-12-14 09:59", false)]
+    [InlineData("2026-12-14 12:00", false)]
+    [InlineData("2026-12-19 10:30", false)]  // sábado
+    [InlineData("2026-12-20 10:30", false)]  // domingo
+    public void Market_window_is_weekday_mornings(string local, bool expected) =>
+        Assert.Equal(expected, ReminderRules.IsMarketWindow(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture)));
 }

@@ -18,12 +18,14 @@ public sealed class GetReminderSettingsHandler(IUserContext user, IReminderStore
         return Result.Success(new ReminderSettingsView(
             settings.Enabled,
             settings.Time.ToString(ReminderSettingsInput.TimeFormat, CultureInfo.InvariantCulture),
+            settings.MonthEnabled,
+            settings.MarketEnabled,
             state.Value.Devices,
             sender.IsConfigured ? sender.PublicKey : null));
     }
 }
 
-/// <summary>Ligar, desligar e mudar a hora (vale para todos os aparelhos da pessoa).</summary>
+/// <summary>Ligar e desligar cada aviso e mudar a hora do "lançar o dia" (vale para todos os aparelhos).</summary>
 public sealed class SaveReminderSettingsHandler(
     IValidator<ReminderSettingsInput> validator, IUserContext user, IReminderStore store)
 {
@@ -37,7 +39,26 @@ public sealed class SaveReminderSettingsHandler(
             return Result.Failure<Unit>(ValidationErrors.From(validation));
         }
 
-        return await store.SaveSettingsAsync(user.UserId, new ReminderSettings(input.Enabled, time), cancellationToken);
+        var current = await CurrentAsync(input, cancellationToken);
+        if (!current.IsSuccess) return Result.Failure<Unit>(current.Error!);
+
+        var settings = new ReminderSettings(
+            input.Enabled,
+            time,
+            input.MonthEnabled ?? current.Value?.MonthEnabled ?? true,
+            input.MarketEnabled ?? current.Value?.MarketEnabled ?? true);
+        return await store.SaveSettingsAsync(user.UserId, settings, cancellationToken);
+    }
+
+    /// <summary>Só lê o que está gravado se faltar algum aviso no pedido.</summary>
+    private async Task<Result<ReminderSettings?>> CurrentAsync(ReminderSettingsInput input, CancellationToken cancellationToken)
+    {
+        if (input.MonthEnabled is not null && input.MarketEnabled is not null) return Result.Success<ReminderSettings?>(null);
+
+        var state = await store.GetAsync(user.UserId, cancellationToken);
+        return state.IsSuccess
+            ? Result.Success(state.Value.Settings)
+            : Result.Failure<ReminderSettings?>(state.Error!);
     }
 }
 

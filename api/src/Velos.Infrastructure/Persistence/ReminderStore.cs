@@ -21,13 +21,14 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
             session.AsUserAsync(async (db, ct) =>
             {
                 var settings = await db.Database.SqlQuery<SettingsRow>($"""
-                    select enabled as "Enabled", remind_at as "RemindAt"
+                    select enabled as "Enabled", remind_at as "RemindAt",
+                           month_enabled as "MonthEnabled", market_enabled as "MarketEnabled"
                     from public.reminder_settings where user_id = {userId}
                     """).SingleOrDefaultAsync(ct);
                 var devices = await db.Database.SqlQuery<int>($"""
                     select count(*)::int as "Value" from public.push_subscriptions where user_id = {userId}
                     """).SingleAsync(ct);
-                return new ReminderState(settings is null ? null : new ReminderSettings(settings.Enabled, settings.RemindAt), devices);
+                return new ReminderState(settings?.ToSettings(), devices);
             }, cancellationToken));
 
     public Task<Result<Unit>> SaveSettingsAsync(Guid userId, ReminderSettings settings, CancellationToken cancellationToken) =>
@@ -36,9 +37,10 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
             ArgumentNullException.ThrowIfNull(settings);
             await session.AsUserAsync(
                 (db, ct) => db.Database.ExecuteSqlAsync($"""
-                    insert into public.reminder_settings (user_id, enabled, remind_at)
-                    values ({userId}, {settings.Enabled}, {settings.Time})
-                    on conflict (user_id) do update set enabled = excluded.enabled, remind_at = excluded.remind_at
+                    insert into public.reminder_settings (user_id, enabled, remind_at, month_enabled, market_enabled)
+                    values ({userId}, {settings.Enabled}, {settings.Time}, {settings.MonthEnabled}, {settings.MarketEnabled})
+                    on conflict (user_id) do update set enabled = excluded.enabled, remind_at = excluded.remind_at,
+                      month_enabled = excluded.month_enabled, market_enabled = excluded.market_enabled
                     """, ct),
                 cancellationToken);
             return Unit.Value;
@@ -90,6 +92,12 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
         public bool Enabled { get; init; }
 
         public TimeOnly RemindAt { get; init; }
+
+        public bool MonthEnabled { get; init; }
+
+        public bool MarketEnabled { get; init; }
+
+        public ReminderSettings ToSettings() => new(Enabled, RemindAt, MonthEnabled, MarketEnabled);
     }
 }
 

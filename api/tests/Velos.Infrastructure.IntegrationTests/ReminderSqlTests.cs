@@ -102,6 +102,8 @@ public class ReminderSqlTests
 
             await sql.SucceedsAsync("select set_config('role', 'anon', true)");
             Assert.Equal(denied, await sql.FailsWithAsync("select * from public.claim_due_reminders(now())"));
+            Assert.Equal(denied, await sql.FailsWithAsync("select * from public.claim_due_market_reminders(now())"));
+            Assert.Equal(denied, await sql.FailsWithAsync("select * from public.claim_due_month_reminders(now())"));
             Assert.Equal(denied, await sql.FailsWithAsync("select public.save_push_subscription('https://web.push.apple.com/x', 'a', 'b')"));
         });
     }
@@ -175,6 +177,61 @@ public class ReminderSqlTests
         });
     }
 
+    // Spec 020 (0019). 14/12/2026 é segunda-feira; 19/12/2026, sábado.
+    private static readonly DateOnly Monday = new(2026, 12, 14);
+    private static readonly DateOnly Saturday = new(2026, 12, 19);
+
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Market_notice_goes_once_on_weekdays_between_ten_and_noon()
+    {
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            await ArrangeAsync(sql, enabled: true);
+            await AsSchedulerAsync(sql);
+
+            Assert.Equal("", await ClaimKindAsync(sql, "market", Monday, "09:59"));
+            Assert.Equal("2026-12-14", await ClaimKindAsync(sql, "market", Monday, "10:00"));
+            Assert.Equal("", await ClaimKindAsync(sql, "market", Monday, "10:30"));                 // RN1
+            Assert.Equal("", await ClaimKindAsync(sql, "market", Monday.AddDays(1), "12:00"));      // RN2
+            Assert.Equal("2026-12-15", await ClaimKindAsync(sql, "market", Monday.AddDays(1), "11:59"));
+            Assert.Equal("", await ClaimKindAsync(sql, "market", Saturday, "10:00"));               // CA3
+        });
+    }
+
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Month_notice_goes_once_a_day_between_three_and_six()
+    {
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            await ArrangeAsync(sql, enabled: true);
+            await AsSchedulerAsync(sql);
+
+            Assert.Equal("", await ClaimKindAsync(sql, "month", Saturday, "14:59"));
+            Assert.Equal("2026-12-19", await ClaimKindAsync(sql, "month", Saturday, "15:00"));
+            Assert.Equal("", await ClaimKindAsync(sql, "month", Saturday, "16:00"));
+            Assert.Equal("", await ClaimKindAsync(sql, "month", Saturday.AddDays(1), "18:00"));
+            Assert.Equal("2026-12-20", await ClaimKindAsync(sql, "month", Saturday.AddDays(1), "17:59"));
+        });
+    }
+
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Each_notice_turns_off_on_its_own_and_the_person_never_writes_the_sent_dates()
+    {
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            await ArrangeAsync(sql, enabled: true);
+            Assert.True(await sql.SucceedsAsync("update public.reminder_settings set market_enabled = false where user_id = @u"));
+            Assert.Equal("42501", await sql.FailsWithAsync("update public.reminder_settings set market_last_sent_on = null where user_id = @u"));
+            Assert.Equal("42501", await sql.FailsWithAsync("update public.reminder_settings set month_last_sent_on = null where user_id = @u"));
+            Assert.Equal("42501", await sql.FailsWithAsync("select * from public.claim_due_market_reminders(now(), @u)"));
+            Assert.Equal("42501", await sql.FailsWithAsync("select * from public.claim_due_month_reminders(now(), @u)"));
+
+            await AsSchedulerAsync(sql);
+            Assert.Equal("", await ClaimKindAsync(sql, "market", Monday, "10:00"));                 // CA5
+            Assert.Equal("2026-12-14", await ClaimKindAsync(sql, "month", Monday, "15:00"));
+        });
+    }
+
     /// <summary>Lembrete às 21:00, nunca enviado, e um aparelho de teste (endereço único). Devolve o endereço.</summary>
     private static async Task<string> ArrangeAsync(DbRules.Sql sql, bool enabled)
     {
@@ -197,5 +254,12 @@ public class ReminderSqlTests
         sql.ScalarAsync<string>($"""
             select coalesce(string_agg(local_date::text || ':' || entries_today, ','), '')
             from public.claim_due_reminders('{day:yyyy-MM-dd} {time} America/Sao_Paulo'::timestamptz, @u)
+            """);
+
+    /// <summary>Datas marcadas por <c>claim_due_{kind}_reminders</c> (spec 020), ou vazio.</summary>
+    private static Task<string> ClaimKindAsync(DbRules.Sql sql, string kind, DateOnly day, string time) =>
+        sql.ScalarAsync<string>($"""
+            select coalesce(string_agg(local_date::text, ','), '')
+            from public.claim_due_{kind}_reminders('{day:yyyy-MM-dd} {time} America/Sao_Paulo'::timestamptz, @u)
             """);
 }
