@@ -31,6 +31,8 @@ export function DeleteGoalDialog({ goal }: { goal: Goal }) {
   const count = goal.contributionCount;
 
   function handleOpenChange(next: boolean) {
+    // Com o pedido no ar, não fecha: o item pode já ter sido apagado e a navegação se perderia.
+    if (!next && remove.isPending) return;
     setOpen(next);
     if (!next) remove.reset();
   }

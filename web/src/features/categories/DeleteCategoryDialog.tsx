@@ -32,6 +32,8 @@ export function DeleteCategoryDialog({ category }: { category: Category }) {
   const count = impact.data?.transactionCount ?? 0;
 
   function handleOpenChange(next: boolean) {
+    // Com o pedido no ar, não fecha: o item pode já ter sido apagado e a navegação se perderia.
+    if (!next && remove.isPending) return;
     setOpen(next);
     if (!next) remove.reset();
   }
@@ -99,7 +101,7 @@ export function DeleteCategoryDialog({ category }: { category: Category }) {
             {remove.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
             {remove.isPending ? "Excluindo…" : "Excluir categoria"}
           </Button>
-          <AlertDialogCancel className="h-11 text-base" autoFocus>
+          <AlertDialogCancel className="h-11 text-base" autoFocus disabled={remove.isPending}>
             Cancelar
           </AlertDialogCancel>
         </AlertDialogFooter>

@@ -39,6 +39,8 @@ export function DeleteAccountDialog({ account }: { account: Account }) {
   const canDelete = impact.isSuccess && (!needsConfirmation || understood) && !remove.isPending;
 
   function handleOpenChange(next: boolean) {
+    // Com o pedido no ar, não fecha: o item pode já ter sido apagado e a navegação se perderia.
+    if (!next && remove.isPending) return;
     setOpen(next);
     if (!next) {
       setUnderstood(false);
@@ -100,7 +102,7 @@ export function DeleteAccountDialog({ account }: { account: Account }) {
             {remove.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
             {remove.isPending ? "Excluindo…" : actionLabel}
           </Button>
-          <AlertDialogCancel className="h-11 text-base" autoFocus>
+          <AlertDialogCancel className="h-11 text-base" autoFocus disabled={remove.isPending}>
             Cancelar
           </AlertDialogCancel>
         </AlertDialogFooter>
