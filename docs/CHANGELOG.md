@@ -15,6 +15,7 @@
   - pacotes `Microsoft.*` de 10.0.12 para 10.0.16 (PR #39);
   - `coverlet.collector` de 6.0.4 para 10.1.1 (PR #17; os #24 a #27 eram o mesmo, um projeto por vez).
 - **CI:** `setup-node` v7, `upload-artifact` v7 e `github-script` v9, ainda fixadas por SHA e com o comentário da versão (PRs #9, #42 e #43, que trocavam tag por tag).
+- **Vídeo de lançamento** (PR #53, só `media/video-lancamento/remotion`): fonte Geist 5.3.1 e `@types/react` 19.3.3.
 #### Fora, com o motivo
 - **TypeScript 7** (PR #14): typecheck, testes e build passam, mas o `typescript-eslint` 8.75 só aceita TypeScript abaixo de 6.1 e para o lint ("does not support TS 7.0"). O Dependabot propõe de novo na próxima 7.x, e o CI mostra se já dá.
 - **`@types/node` 26** (PR #37): passa na bateria, mas o código roda em Node 24 (Dockerfile e CI). O `dependabot.yml` agora ignora as majors do `@types/node`: trocar o Node primeiro, depois os tipos.
@@ -23,6 +24,7 @@
 - `scripts/test-db.ps1 -All`: 768 testes da API no Postgres local.
 - No `web`: typecheck, lint, 99 testes, build, `npm audit --omit=dev` sem achados e a paridade da regra de senha.
 - `dotnet list package --vulnerable`: nenhum pacote vulnerável.
+- Vídeo: `tsc --noEmit` do projeto Remotion.
 
 ### 2026-12-11 — LGPD: privacidade, termos e a própria conta (spec 014, achado VW-40)
 #### Adicionado
