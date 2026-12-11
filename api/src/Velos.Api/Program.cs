@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Velos.Api.Auth;
+using Velos.Api.Auth.AccessKeys;
 using Velos.Api.Configuration;
 using Velos.Api.Http;
 using Velos.Api.Jobs;
@@ -165,6 +166,9 @@ app.UseAuthentication();
 // Entre a autenticação e a autorização: o limite já enxerga a pessoa (sub do JWT) e também conta
 // as requests anônimas a rotas privadas, que a autorização recusaria antes de chegar aqui.
 app.UseRateLimiter();
+// Chave de acesso (spec 022): depois do limite (que também conta as recusadas) e antes da
+// autorização. Pedido com chave ou é válido numa ação marcada, ou para aqui (401/403/429/503).
+app.UseMiddleware<PersonalAccessTokenGate>();
 app.UseAuthorization();
 
 app.MapControllers();

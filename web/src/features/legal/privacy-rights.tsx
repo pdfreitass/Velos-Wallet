@@ -19,6 +19,10 @@ export const PRIVACY_RIGHTS_SECTIONS: readonly LegalSection[] = [
           <strong>Seus dados:</strong> enquanto a sua conta existir. Encerrou a conta, apagamos na hora (veja abaixo).
         </li>
         <li>
+          <strong>Chaves de acesso:</strong> a revogada ou vencida é apagada sozinha depois de 30 dias, na próxima vez
+          que você gerar uma chave. Quem encerra a conta tem todas apagadas na hora.
+        </li>
+        <li>
           <strong>Cópias de segurança:</strong> até 90 dias, cifradas. Depois disso, são apagadas.
         </li>
         <li>

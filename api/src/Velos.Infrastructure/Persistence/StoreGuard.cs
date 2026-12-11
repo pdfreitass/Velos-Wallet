@@ -48,6 +48,9 @@ internal static partial class StoreGuard
         ["goals"] = "Você chegou ao limite de metas. Exclua uma meta que não usa para criar outra.",
         ["transactions"] = "Você chegou ao limite de lançamentos por dia. Tente de novo amanhã.",
         ["goal_contributions"] = "Você chegou ao limite de aportes por dia. Tente de novo amanhã.",
+        // Spec 022, RN9: as duas cotas da create_personal_access_token (migration 0025).
+        ["personal_access_tokens"] = "Você já tem 5 chaves ativas. Revogue uma que não usa para gerar outra.",
+        ["personal_access_tokens_stored"] = "Você gerou chaves demais nos últimos 30 dias. Tente de novo mais tarde.",
     };
 
     internal const string LimitReachedCode = "limit_reached";

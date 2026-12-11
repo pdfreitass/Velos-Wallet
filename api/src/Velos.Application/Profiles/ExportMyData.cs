@@ -39,7 +39,8 @@ public sealed class ExportMyDataHandler(IMyAccountStore store, IUserContext user
         "Seus dados no Velos Wallet. Valores em centavos (12345 = R$ 123,45). Datas no formato " +
         "AAAA-MM-DD. Cada lista é uma tabela do app, com todas as colunas que guardamos sobre você. " +
         "Este arquivo é a cópia fiel; o CSV é para planilha e põe um apóstrofo antes de texto que " +
-        "começa com =, +, - ou @, para o Excel não o executar como fórmula.";
+        "começa com =, +, - ou @, para o Excel não o executar como fórmula. As chaves de acesso " +
+        "aparecem sem o código: guardamos só uma impressão dele (hash), que não abre nada.";
 
     public static readonly AppError InvalidFormat = new("invalid_format", ErrorKind.Validation, "Formato inválido: use json ou csv.");
 

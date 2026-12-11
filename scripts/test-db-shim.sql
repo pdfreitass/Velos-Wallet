@@ -13,6 +13,7 @@ create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
+  banned_until timestamptz,
   created_at timestamptz not null default now()
 );
 create table auth.sessions (id uuid primary key default gen_random_uuid(),

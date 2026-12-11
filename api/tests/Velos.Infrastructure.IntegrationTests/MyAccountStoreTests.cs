@@ -32,7 +32,7 @@ public class MyAccountStoreTests
             Assert.DoesNotContain(theirs, json.Value, StringComparison.Ordinal);
             Assert.DoesNotContain(other.UserId.ToString(), json.Value, StringComparison.Ordinal);
             using var document = JsonDocument.Parse(json.Value);
-            foreach (var list in new[] { "contas", "categorias", "movimentacoes", "metas", "aportes", "aparelhos_com_notificacao" })
+            foreach (var list in new[] { "contas", "categorias", "movimentacoes", "metas", "aportes", "aparelhos_com_notificacao", "chaves_de_acesso" })
             {
                 Assert.Equal(JsonValueKind.Array, document.RootElement.GetProperty(list).ValueKind);
             }
@@ -40,6 +40,8 @@ public class MyAccountStoreTests
             // O user_id não vai (é sempre o de quem pede); nem as chaves de cifra do push.
             Assert.DoesNotContain("\"user_id\"", json.Value, StringComparison.Ordinal);
             Assert.DoesNotContain("p256dh", json.Value, StringComparison.Ordinal);
+            // Das chaves de acesso, nem o hash (spec 022, RN13).
+            Assert.DoesNotContain("token_hash", json.Value, StringComparison.Ordinal);
             Assert.Contains(csvRows.Value, row => row.Account == mine && row.AmountCents == 1234 && row.Type == "expense");
             Assert.DoesNotContain(csvRows.Value, row => row.Account == theirs);
 

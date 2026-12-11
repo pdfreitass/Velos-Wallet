@@ -31,8 +31,8 @@ export function ExportData() {
           Baixar meus dados
         </h2>
         <p className="text-sm text-muted-foreground">
-          O arquivo completo (JSON) tem seu perfil, contas, categorias, movimentações, metas, aportes e preferências de
-          notificação. O CSV tem só as movimentações e abre no Excel.
+          O arquivo completo (JSON) tem seu perfil, contas, categorias, movimentações, metas, aportes, preferências de
+          notificação e as chaves de acesso (sem o código). O CSV tem só as movimentações e abre no Excel.
         </p>
       </div>
 

@@ -1,4 +1,4 @@
-import { LEGAL_UPDATED } from "@/features/legal/contact";
+import { PRIVACY_UPDATED } from "@/features/legal/contact";
 import { LegalLayout } from "@/features/legal/LegalLayout";
 import { PrivacyMailLink } from "@/features/legal/PrivacyMailLink";
 import { PRIVACY_RIGHTS_SECTIONS } from "@/features/legal/privacy-rights";
@@ -12,7 +12,7 @@ export function PrivacyPage() {
     <LegalLayout
       title="Política de privacidade"
       description="O que o Velos Wallet guarda, para quê, com quem e por quanto tempo, e como corrigir, baixar ou apagar seus dados."
-      updated={LEGAL_UPDATED}
+      updated={PRIVACY_UPDATED}
       sections={SECTIONS}
       intro={
         <>

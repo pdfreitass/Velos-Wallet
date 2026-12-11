@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Velos.Application.Abstractions;
+using Velos.Application.AccessKeys;
 using Velos.Infrastructure.Persistence;
 using Velos.Infrastructure.Indicators;
 using Velos.Infrastructure.Push;
@@ -27,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<ILoginLockout, LoginLockoutStore>();
         services.AddScoped<IProfileReader, ProfileReader>();
         services.AddScoped<IMyAccountStore, MyAccountStore>();
+        services.AddScoped<IAccessKeyStore, AccessKeyStore>();
+        services.AddScoped<IAccessKeyResolver, AccessKeyResolver>();
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<ICategoryStore, CategoryStore>();
         services.AddScoped<ITransactionStore, TransactionStore>();

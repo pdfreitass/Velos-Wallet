@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { LoadError } from "@/components/shared/LoadError";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AccessKeysSection } from "@/features/access-keys/AccessKeysSection";
 import { useCurrentUser } from "@/features/auth/api";
 import { CloseAccountDialog } from "@/features/profile/CloseAccountDialog";
 import { ExportData } from "@/features/profile/ExportData";
@@ -18,7 +19,7 @@ export function ProfilePage() {
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Meu perfil</h1>
         <p className="text-muted-foreground">
-          Corrija seu nome, baixe tudo o que é seu ou encerre a conta. Veja a{" "}
+          Corrija seu nome, baixe tudo o que é seu, gerencie as chaves de acesso ou encerre a conta. Veja a{" "}
           <Link to={ROUTES.privacy} className="underline underline-offset-4">
             política de privacidade
           </Link>{" "}
@@ -49,6 +50,8 @@ export function ProfilePage() {
       )}
 
       <ExportData />
+
+      <AccessKeysSection />
 
       <section aria-labelledby="encerrar" className="space-y-3 rounded-xl border border-destructive/30 bg-card p-5">
         <div className="space-y-1">

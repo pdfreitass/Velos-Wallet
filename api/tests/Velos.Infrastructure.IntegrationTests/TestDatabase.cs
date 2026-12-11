@@ -32,6 +32,10 @@ internal static class TestDatabase
     public static Guid? FreshSessionId =>
         Guid.TryParse(Configuration["Tests:FreshSessionId"], out var id) ? id : null;
 
+    /// <summary>Sessão viva da conta de teste em auth.sessions (Tests:TestSessionId): gerar chave de acesso a exige (0025).</summary>
+    public static Guid? TestSessionId =>
+        Guid.TryParse(Configuration["Tests:TestSessionId"], out var id) ? id : null;
+
     /// <summary>
     /// Spec 021 (achado VW-41): os testes gravam e apagam dados, então só rodam num banco local e
     /// descartável (scripts/test-db.ps1), nunca no Supabase de produção.

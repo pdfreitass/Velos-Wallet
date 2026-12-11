@@ -106,6 +106,12 @@
 
 ## 🟡 Em andamento
 
+**Chave de acesso pessoal** ([spec 022](specs/022-chave-de-acesso-pessoal/spec.md), [ADR 0031](adr/0031-chave-de-acesso-pessoal.md)), 2026-12-11:
+- feitos: banco, API, tela em `/perfil`, testes (852 no total, com o banco local) e as revisões `security` e `qa`;
+- decidido: a chave lê e lança, mas não edita nem apaga movimentações;
+- feitos em 2026-12-11: o `db push` da migration `0025` (conferido só lendo: ACL, RLS e grants iguais aos testes) e o commit;
+- falta: o deploy, e depois o CA1 (`curl`) e o CA-a11y (navegador).
+
 **Correção da auditoria de segurança** ([spec 021](specs/021-endurecimento-seguranca/spec.md)), a partir de 2026-12-11:
 - feitos: o código (banco, API, front) e a documentação;
 - feitos e no ar: o deploy, a VPS endurecida, a regra do `main` no GitHub e a LGPD ([spec 014](specs/014-lgpd-privacidade-e-termos/tasks.md));

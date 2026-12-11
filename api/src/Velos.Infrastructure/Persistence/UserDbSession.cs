@@ -64,15 +64,40 @@ public sealed class UserDbSession(VelosDbContext db, IUserContext user)
     /// </summary>
     public Task<T> AsAccountCloserAsync<T>(
         Func<VelosDbContext, CancellationToken, Task<T>> work,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        AsUserWithSessionAsync("velos_account_closer", work, cancellationToken);
+
+    /// <summary>
+    /// Executa <paramref name="work"/> no papel <c>velos_pat_issuer</c> (migration 0025), com os claims
+    /// e a sessão do usuário: <c>create_personal_access_token</c> só roda assim, depois de a senha ser
+    /// reconferida (spec 022, RN8; ADR 0031). Uma chave de acesso nunca chega aqui: ela não tem sessão.
+    /// </summary>
+    public Task<T> AsAccessKeyIssuerAsync<T>(
+        Func<VelosDbContext, CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default) =>
+        AsUserWithSessionAsync("velos_pat_issuer", work, cancellationToken);
+
+    /// <summary>
+    /// Executa <paramref name="work"/> antes de haver usuário, no papel <c>velos_pat_resolver</c>
+    /// (migration 0025): ele só pode chamar <c>resolve_personal_access_token</c> (spec 022).
+    /// </summary>
+    public Task<T> AsAccessKeyResolverAsync<T>(
+        Func<VelosDbContext, CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default) =>
+        RunAsync("velos_pat_resolver", NoUserClaims, work, cancellationToken);
+
+    private Task<T> AsUserWithSessionAsync<T>(
+        string role,
+        Func<VelosDbContext, CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {
-            throw new InvalidOperationException("Encerrar a conta pedido sem usuário autenticado.");
+            throw new InvalidOperationException($"Papel {role} pedido sem usuário autenticado.");
         }
 
         var claims = JsonSerializer.Serialize(new SessionClaims(user.UserId, "authenticated", user.Email, user.SessionId));
-        return RunAsync("velos_account_closer", claims, work, cancellationToken);
+        return RunAsync(role, claims, work, cancellationToken);
     }
 
     private async Task<T> RunAsync<T>(
@@ -97,7 +122,8 @@ public sealed class UserDbSession(VelosDbContext db, IUserContext user)
 
     /// <summary>
     /// Só o que a RLS e as funções do banco usam: auth.uid() lê "sub",
-    /// clear_my_login_failures() lê "email" e delete_my_account() lê "session_id". Montado a partir
+    /// clear_my_login_failures() lê "email"; delete_my_account() e
+    /// create_personal_access_token() leem "session_id". Montado a partir
     /// do JWT validado.
     /// </summary>
     private sealed record SessionClaims(

@@ -1,7 +1,9 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Velos.Application.AccessKeys;
 using Velos.Application.Accounts;
+using Velos.Application.Auth;
 using Velos.Application.Cards;
 using Velos.Application.Categories;
 using Velos.Application.Dashboard;
@@ -34,6 +36,11 @@ public static class DependencyInjection
         services.AddScoped<UpdateProfileHandler>();
         services.AddScoped<ExportMyDataHandler>();
         services.AddScoped<DeleteMyAccountHandler>();
+        // Chaves de acesso pessoais (spec 022). A senha é reconferida pelo mesmo caminho do login.
+        services.AddScoped<PasswordProof>();
+        services.AddScoped<CreateAccessKeyHandler>();
+        services.AddScoped<ListAccessKeysHandler>();
+        services.AddScoped<RevokeAccessKeyHandler>();
         services.AddScoped<RequestPasswordResetHandler>();
         services.AddScoped<ConfirmPasswordResetHandler>();
         services.AddScoped<ChangePasswordHandler>();

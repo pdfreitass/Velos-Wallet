@@ -3,3 +3,7 @@ export const CONTROLLER_NAME = "Pedro Freitas";
 export const PRIVACY_EMAIL = "privacidade@veloswallet.com.br";
 /** RN9: muda a cada versão publicada, com o que mudou. */
 export const LEGAL_UPDATED = "Versão 1, de 11 de dezembro de 2026. Primeira publicação.";
+
+/** A política mudou sozinha na versão 2 (spec 022); os termos seguem na 1. */
+export const PRIVACY_UPDATED =
+  "Versão 2, de 11 de dezembro de 2026: inclui as chaves de acesso pessoais. Versão 1, do mesmo dia: primeira publicação.";
