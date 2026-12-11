@@ -104,5 +104,10 @@ public class GetInvoiceHandlerTests
             LastPeriod = (periodStart, closingDate);
             return Task.FromResult(Result.Success(new InvoicePeriod(0, 0, [], [])));
         }
+
+        /// <summary>A tela da fatura lê um período com as linhas; só o bloco do Início usa as somas em lote.</summary>
+        public Task<Result<IReadOnlyList<InvoicePeriodTotals>>> GetTotalsAsync(
+            Guid userId, IReadOnlyList<InvoicePeriodKey> periods, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("A tela da fatura usa GetPeriodAsync.");
     }
 }

@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<ConfirmImportHandler>();
 
         services.AddScoped<GetDashboardHandler>();
+        services.AddScoped<ListNextInvoicesHandler>();
 
         services.AddScoped<GetSimulationBaseHandler>();
 

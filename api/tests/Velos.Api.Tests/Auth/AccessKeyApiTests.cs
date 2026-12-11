@@ -122,6 +122,7 @@ public sealed class AccessKeyApiTests : IDisposable
     [InlineData("GET", "/api/me/exportar?formato=json")]
     [InlineData("DELETE", "/api/me")]
     [InlineData("GET", "/api/goals")]
+    [InlineData("GET", "/api/dashboard/invoices")]
     [InlineData("POST", "/api/imports/preview")]
     [InlineData("PUT", "/api/reminders")]
     [InlineData("POST", "/api/accounts")]

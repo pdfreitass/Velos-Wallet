@@ -6,7 +6,18 @@
 
 ## [Não lançado]
 
-### 2026-12-11 — Chave de acesso pessoal (spec 022, ADR 0031) — migration aplicada, falta o deploy
+### 2026-12-11 — Próxima fatura no Início (spec 023, ideia I8) — sem commit, falta o deploy
+#### Adicionado
+- Bloco **"Faturas"** no Início, logo abaixo dos saldos: uma linha por cartão com dia de fechamento e de vencimento, com o valor e a situação. Tocar abre a fatura daquele mês.
+- Mostra a fatura **fechada** enquanto não vence e ainda há valor a pagar ("Fatura de dezembro · vence em 7 de dezembro"); depois, a **aberta** ("Fatura de janeiro, aberta · fecha em 27 de dezembro"), com o total até agora.
+- Os pagamentos ao cartão feitos depois do fechamento abatem a fechada no bloco; com pagamento parcial, a linha diz "Já pagou R$ X de R$ Y".
+- `GET /api/dashboard/invoices`, só com a sessão do navegador: a chave de acesso recebe 403.
+- Sem migration. As somas de todos os cartões vêm numa consulta só (`IInvoiceStore.GetTotalsAsync`), e a tela da fatura passou a somar pelo mesmo SQL: bloco e tela nunca divergem.
+#### Segurança
+- Revisões `security` e `qa`: nenhum crítico nem alto. Corrigido o custo: a primeira versão lia as linhas de cada fatura, duas por cartão; pela cota de 50 contas, um GET seriam 101 transações e até 200 mil linhas (L65).
+- `AccessKeyScopeTests` fixa a lista das 9 ações abertas à chave de acesso: abrir uma ação nova exige mudar o teste.
+
+### 2026-12-11 — Chave de acesso pessoal (spec 022, ADR 0031) — no ar
 #### Adicionado
 - **Chaves de acesso** em `/perfil`: gerar (nome, validade de 30, 90 ou 365 dias e a senha atual), ver a chave uma vez com "Copiar", listar com a situação em texto e revogar com confirmação. No máximo 5 ativas.
 - A API aceita `Authorization: Bearer vw_pat_…` (esquema `VelosPat`, escolhido por um policy scheme) em 9 ações: ler contas, fatura, categorias, painel e movimentações, e lançar movimentações. Editar e apagar ficam só no app (um assistente enganado por uma mensagem apagaria sem volta). Qualquer outra ação responde 403 `pat_scope_denied`; ação nova nasce fechada (`[AllowPersonalAccessToken]`).

@@ -1,4 +1,5 @@
 using Velos.Application.Accounts;
+using Velos.Application.Cards;
 using Velos.Application.Transactions;
 using Velos.Domain.Accounts;
 using Velos.Domain.Transactions;
@@ -69,6 +70,45 @@ public class InvoiceStoreTests
         finally
         {
             await me.Accounts.DeleteAsync(me.UserId, card, default);
+        }
+    }
+
+    /// <summary>
+    /// Spec 023, RN7: a soma em lote do bloco do Início é a mesma da tela da fatura, um item por
+    /// período na ordem pedida, zero para o período vazio; o cartão de outra pessoa soma zero.
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Batch_totals_match_the_invoice_screen_and_ignore_other_people()
+    {
+        await using var me = StoreTestContext.Me();
+        await using var stranger = StoreTestContext.Stranger();
+        var card = await AccountAsync(me, AccountType.CreditCard);
+        var checking = await AccountAsync(me, AccountType.Checking);
+        try
+        {
+            await AddAsync(me, new(TransactionType.Expense, 10_000, Start, "Compra", card, null, null));
+            await AddAsync(me, new(TransactionType.Income, 3_000, Closing, "Estorno", card, null, null));
+            await AddAsync(me, new(TransactionType.Transfer, 4_000, Closing, "Pagamento", checking, card, null));
+            // O período seguinte: só um pagamento, depois do fechamento.
+            await AddAsync(me, new(TransactionType.Transfer, 5_000, Closing.AddDays(1), "Pagamento", checking, card, null));
+            var next = new InvoicePeriodKey(card, Closing.AddDays(1), new DateOnly(2002, 1, 27));
+            var empty = new InvoicePeriodKey(card, new DateOnly(2001, 1, 28), new DateOnly(2001, 2, 27));
+            InvoicePeriodKey[] periods = [next, new(card, Start, Closing), empty];
+
+            var totals = (await me.Invoices.GetTotalsAsync(me.UserId, periods, default)).Value;
+            var screen = (await me.Invoices.GetPeriodAsync(me.UserId, card, Start, Closing, default)).Value;
+            var theirs = (await stranger.Invoices.GetTotalsAsync(stranger.UserId, periods, default)).Value;
+
+            Assert.Equal(
+                [(next.PeriodStart, 0L, 5_000L), (Start, 7_000L, 4_000L), (empty.PeriodStart, 0L, 0L)],
+                totals.Select(t => (t.PeriodStart, t.TotalCents, t.PaymentsCents)));
+            Assert.Equal((screen.TotalCents, screen.PaymentsCents), (totals[1].TotalCents, totals[1].PaymentsCents));
+            Assert.All(theirs, t => Assert.Equal((0L, 0L), (t.TotalCents, t.PaymentsCents)));
+        }
+        finally
+        {
+            await me.Accounts.DeleteAsync(me.UserId, card, default);
+            await me.Accounts.DeleteAsync(me.UserId, checking, default);
         }
     }
 

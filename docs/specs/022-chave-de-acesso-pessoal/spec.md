@@ -3,7 +3,7 @@
 > **O QUE** fazer e **como saber que está pronto.** O como está no [plan.md](plan.md).
 
 - **Etapa do roadmap:** pós-MVP (integrações)
-- **Status:** Em implementação
+- **Status:** No ar (2026-12-11); falta o CA-a11y
 - **Data:** 2026-12-11
 - **Origem:** rascunho escrito por um assistente externo (Hermes) como "spec 018". Revisado contra o
   código em 2026-12-11: a numeração (018, migration 0017 e ADR 0025 já existiam), as rotas, o papel
@@ -103,7 +103,7 @@ Textos da interface em **português do Brasil**, com acento. Mobile-first (375 p
 
 ## Critérios de aceite
 
-- [ ] **CA1** — Com `curl -H "Authorization: Bearer vw_pat_…" -X POST /api/transactions …`, sem
+- [x] **CA1** — *(provado em 2026-12-11 pelo agente Hermes no Telegram, com a chave, sem cookie: despesa de teste lançada e depois apagada.)* Com `curl -H "Authorization: Bearer vw_pat_…" -X POST /api/transactions …`, sem
   cookie e sem o cabeçalho anti-CSRF, a despesa é criada (201) e aparece no painel.
   *Coberto em teste de API (lançar e ler pela chave, sem cookie nem CSRF, como o dono); a prova com
   `curl` contra o banco de verdade fica para depois do `db push` e do deploy.*

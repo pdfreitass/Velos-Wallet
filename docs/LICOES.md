@@ -7,6 +7,14 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L65 — Reaproveitar a consulta de uma tela num agregado multiplica o custo pela cota
+*2026-12-11 · revisão `security` da [spec 023](specs/023-proxima-fatura-no-inicio/spec.md)*
+
+- **O que aconteceu:** o bloco "Faturas" do Início chamava o `GetPeriodAsync`, feito para a tela de UMA fatura (até 2 000 linhas e a soma), duas vezes por cartão, cada uma numa transação. Pela cota da 0023 (50 contas), um GET viraria 101 transações e até 200 mil linhas lidas e jogadas fora, para usar dois números por período.
+- **Por quê:** o método reaproveitado devolve mais do que o novo chamador precisa, e o laço multiplica pelo número de contas, que é limitado pela cota e não pelo uso de hoje (L58).
+- **Como evitar:** rota que agrega N itens faz uma consulta em lote, só com as somas, numa sessão. A tela e o bloco usam o mesmo SQL de soma, para nunca divergirem. Dimensionar pela cota.
+- **Regra em:** `IInvoiceStore.GetTotalsAsync` (e o `GetPeriodAsync` soma pelo mesmo SQL), `ListNextInvoicesHandler`, `InvoiceStoreTests.Batch_totals_match_the_invoice_screen_and_ignore_other_people`.
+
 ## L64 — `OnMessageReceived` com `Token = null` faz o JwtBearer ler o cabeçalho
 *2026-12-11 · revisão `security` da [spec 022](specs/022-chave-de-acesso-pessoal/spec.md)*
 
