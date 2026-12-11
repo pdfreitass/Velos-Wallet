@@ -15,7 +15,12 @@ public sealed record ReminderMessage(string Title, string Body, string Url);
 /// </summary>
 public static class ReminderMessages
 {
-    public const string Title = "Velos Wallet";
+    // Um título por aviso: no iPhone o sistema já põe "from Velos" embaixo, e "Velos Wallet" ali repetia o nome.
+    public const string DailyTitle = "Lembrete do dia";
+    public const string MonthTitle = "Gastos do mês";
+    public const string SpendingTitle = "Alerta de gastos";
+    public const string MarketTitle = "Mercado";
+    public const string TestTitle = "Teste de notificação";
 
     public const string NewTransactionUrl = "/transacoes/nova";
 
@@ -71,23 +76,23 @@ public static class ReminderMessages
 
         if (day.DayOfWeek == DayOfWeek.Sunday)
         {
-            return new ReminderMessage(Title, SundayBody, TransactionsUrl);
+            return new ReminderMessage(DailyTitle, SundayBody, TransactionsUrl);
         }
 
         if (entriesToday == 0)
         {
-            return new ReminderMessage(Title, Pick(NothingYet, day), NewTransactionUrl);
+            return new ReminderMessage(DailyTitle, Pick(NothingYet, day), NewTransactionUrl);
         }
 
         var body = string.Format(CultureInfo.InvariantCulture, Pick(SomeEntries, day), Entries(entriesToday));
-        return new ReminderMessage(Title, body, NewTransactionUrl);
+        return new ReminderMessage(DailyTitle, body, NewTransactionUrl);
     }
 
     /// <summary>Spec 020: o aviso das 15h, sem valores (RN4).</summary>
     public static ReminderMessage Month(DateOnly day)
     {
         var body = string.Format(CultureInfo.InvariantCulture, Pick(MonthBodies, day), MonthNames[day.Month - 1]);
-        return new ReminderMessage(Title, body, HomeUrl);
+        return new ReminderMessage(MonthTitle, body, HomeUrl);
     }
 
     /// <summary>
@@ -97,7 +102,7 @@ public static class ReminderMessages
     public static ReminderMessage Spending(DateOnly day)
     {
         var body = string.Format(CultureInfo.InvariantCulture, Pick(SpendingBodies, day), MonthNames[day.Month - 1]);
-        return new ReminderMessage(Title, body, HomeUrl);
+        return new ReminderMessage(SpendingTitle, body, HomeUrl);
     }
 
     /// <summary>
@@ -121,11 +126,11 @@ public static class ReminderMessages
 
         return parts.Count == 0
             ? null
-            : new ReminderMessage(Title, $"Bom dia! {string.Join(" · ", parts)}.", HomeUrl);
+            : new ReminderMessage(MarketTitle, $"Bom dia! {string.Join(" · ", parts)}.", HomeUrl);
     }
 
     /// <summary>O "Enviar teste" da página Lembretes.</summary>
-    public static ReminderMessage Test() => new(Title, TestBody, NewTransactionUrl);
+    public static ReminderMessage Test() => new(TestTitle, TestBody, NewTransactionUrl);
 
     /// <summary>Todas as frases fixas, para o teste de privacidade (CA-priv).</summary>
     public static IEnumerable<string> AllTemplates =>

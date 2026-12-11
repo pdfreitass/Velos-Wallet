@@ -6,6 +6,10 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — Um título para cada aviso — sem commit
+#### Alterado
+- O push deixa de ter o título fixo "Velos Wallet" e passa a dizer qual aviso é: "Lembrete do dia", "Gastos do mês", "Alerta de gastos", "Mercado" e "Teste de notificação". No iPhone, o sistema já mostra "from Velos" embaixo do título e não deixa tirar; com o título antigo, o nome aparecia duas vezes.
+
 ### 2026-12-11 — Push de tamanho fixo — sem deploy
 #### Segurança
 - Todo push sai cifrado com o mesmo tamanho (texto preenchido até 512 octetos, RFC 8188; 614 no fio). Antes, os avisos saíam com 46 tamanhos diferentes, e o serviço de push (Apple, Google, Mozilla, Microsoft) conseguia saber qual tinha saído sem decifrar nada. Um teste-guarda falha se um aviso novo não entrar na lista dos que se medem.
