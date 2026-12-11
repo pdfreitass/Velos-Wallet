@@ -77,6 +77,12 @@
 - Tela **/contas/:id/fatura** com seletor de mês, total, "Fecha em", "Vence em", compras, pagamentos e **Pagar fatura** (transferência já preenchida)
 - Migrations `0015` e `0016` aplicadas; fatura calculada pelas datas, somada no SQL
 
+### Lembrete diário por notificação ([spec 018](specs/018-lembretes-push/spec.md), [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md)) — 2026-12-11
+- Página **/lembretes**: ativar neste aparelho, ligar/desligar, hora, **Enviar teste**
+- Agendador na API a cada minuto; um lembrete por dia, nunca entre 22:00 e 08:00; texto sem valores
+- Web Push sem biblioteca (RFC 8291 + VAPID), só para serviços de push conhecidos
+- Migration `0017` aplicada; chave VAPID só no `.env` da VPS
+
 ### Backup do banco ([ADR 0021](adr/0021-backup-pg-dump-github-actions.md))
 *2026-11-03 — fechando o único risco sem volta*
 

@@ -6,6 +6,17 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — Lembrete diário por notificação (spec 018)
+#### Adicionado
+- **Página Lembretes** (`/lembretes`, sino no topo do celular e item no menu do desktop): ativar as notificações **neste aparelho**, ligar ou desligar o lembrete diário, escolher a hora (08:00 a 21:30, de meia em meia hora, padrão 21:00, horário de Brasília), **Enviar teste** e desativar. No iPhone fora da tela de início, explica como instalar o app.
+- **Lembrete diário** enviado pelo servidor com o app fechado, de domingo a domingo: "Já anotou os gastos de hoje?" sem lançamentos, "Hoje você fez 3 lançamentos. Faltou algum?" com lançamentos, e no domingo um convite a rever a semana. Tocar abre "Nova transação" (ou "Transações", no domingo). **Nunca mostra valores.**
+- Agendador dentro da API (a cada minuto), Web Push com cifra RFC 8291 e VAPID RFC 8292 implementados com o .NET, sem biblioteca nova; [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md).
+- Rotas `GET/PUT /api/reminders`, `PUT/DELETE /api/reminders/devices` e `POST /api/reminders/test` (5 a cada 15 minutos por pessoa).
+- Migration `0017_lembretes_push.sql`: papel `velos_jobs`, tabelas `push_subscriptions` e `reminder_settings` com RLS, e as funções do agendador.
+#### Segurança
+- O servidor só envia para os serviços de push da Apple, do Google, da Mozilla e da Microsoft, por `https`, sem seguir redirecionamentos (o endereço vem do navegador; sem a lista seria SSRF). A lista é conferida ao salvar e de novo antes de cada envio.
+- Um lembrete por dia no máximo: o banco marca o dia como enviado e devolve quem deve receber numa só instrução. Nada sai entre 22:00 e 08:00.
+
 ### 2026-12-11 — Fatura do cartão e compras parceladas (spec 016)
 #### Adicionado
 - **Cartão com limite, fechamento e vencimento** (opcionais). Na lista de contas, o cartão mostra **Usado** (a dívida, com as parcelas futuras), **Disponível** ou **Passou do limite** (com ícone, não só cor) e o link **Ver fatura**.

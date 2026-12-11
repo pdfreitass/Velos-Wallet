@@ -14,7 +14,7 @@
 
 | # | Ideia | Tamanho | Depende de |
 |---|---|---|---|
-| [I1](#i1--assistente-proativo-lembretes-e-resumos) | Assistente proativo: lembretes e resumos | G | PWA, push, agendador |
+| [I1](#i1--assistente-proativo-lembretes-e-resumos) | Assistente proativo: lembretes e resumos | G | 🟡 **lembrete diário feito na [spec 018](specs/018-lembretes-push/spec.md)**; faltam alertas, metas e resumos |
 | [I2](#i2--assinatura-do-velos-saas-com-7-dias-grátis) | Assinatura do Velos (SaaS) | G | LGPD, CNPJ, gateway, push |
 | [I3](#i3--central-de-notícias-financeiras) | Central de notícias financeiras | G | API externa, IA, licenciamento |
 | [I4](#i4--velos-score) | Velos Score (0 a 100) | M | histórico de uso real |
@@ -46,6 +46,9 @@ No iPhone, push **só funciona com o PWA instalado** (iOS 16.4+), então a [spec
 vem antes de qualquer coisa aqui.
 
 **Usada por:** I1, I2 (aviso de cobrança), I6 (próxima cobrança), I3 (alertas econômicos).
+
+> ✅ **Feita em 2026-12-11** na [spec 018](specs/018-lembretes-push/spec.md): chaves VAPID, tabela de
+> inscrições, agendador dentro da API e o [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md).
 
 ### D-B · Inteligência artificial
 
@@ -98,6 +101,12 @@ primeiro — em vez de escolher agora, no escuro.
 ## I1 — Assistente proativo: lembretes e resumos
 
 *2026-11-01 · relacionada com [X7](audit/08-implementation-roadmap.md) (push, P3)*
+
+> 🟡 **Primeira parte feita em 2026-12-11: [spec 018 — Lembrete diário por notificação](specs/018-lembretes-push/spec.md).**
+> Decidido lá: um lembrete por dia na hora escolhida (padrão 21:00), texto sem valores, horário de
+> Brasília para todos (pontos 2, 3 e 5), e a fundação [D-A](#d-a--notificações-push) (push e
+> agendador, [ADR 0025](adr/0025-agendador-na-api-e-web-push-sem-biblioteca.md)). Ficam por fazer os
+> alertas de gasto, os lembretes de meta e os resumos semanal e mensal.
 
 ### O que é
 
