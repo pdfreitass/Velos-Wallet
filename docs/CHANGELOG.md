@@ -6,6 +6,18 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — Fatura do cartão e compras parceladas (spec 016)
+#### Adicionado
+- **Cartão com limite, fechamento e vencimento** (opcionais). Na lista de contas, o cartão mostra **Usado** (a dívida, com as parcelas futuras), **Disponível** ou **Passou do limite** (com ícone, não só cor) e o link **Ver fatura**.
+- **Compras parceladas** de 2x a 24x, só em despesa no cartão. Prévia "2x de R$ 325,00, até fevereiro de 2027"; a sobra de centavos vai para a 1ª parcela. Na lista, "Parcela k/N". Editar ou excluir uma parcela age na compra inteira ("Excluir as N parcelas desta compra?").
+- **Tela da fatura** (`/contas/:id/fatura?mes=yyyy-MM`): seletor de mês, total (compras − estornos), "Fecha em", "Vence em", disponível, compras e pagamentos. **Pagar fatura** abre a transferência já preenchida para o cartão.
+- `GET /api/accounts/{id}/invoice?month=yyyy-MM`; sem mês, a fatura aberta. Cartão sem os dias responde `card_days_missing`.
+- Migrations `0015_fatura_e_parcelas.sql` e `0016_parcelas_sem_nulos.sql`; [ADR 0024](adr/0024-parcelas-agrupadas-e-fatura-calculada.md).
+#### Alterado
+- O seletor de mês das transações vai até 24 meses à frente (as parcelas futuras).
+#### Corrigido
+- Testes de integração voltaram a rodar: usuário dedicado `teste-integracao` recriado ([L48](LICOES.md)).
+
 ### 2026-11-07 — Confirmação de email no cadastro (spec 013)
 #### Adicionado
 - **Confirmação de email religada** (C1 da Revisão 1 da spec 001): cadastro não entra mais direto; o email chega em português, com a logo e o botão verde, e o link volta por `/auth/confirmar-cadastro`, que troca o código por sessão (PKCE) e leva a `/painel` já logado. Telas de "confira seu email", reenvio com resposta neutra e limite por IP nas rotas novas.

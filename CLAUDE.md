@@ -73,7 +73,7 @@ npx supabase db push                     # aplica (altera PRODUÇÃO)
 - Mobile-first (**375 px**), tema claro e escuro, e estados **loading (skeleton), vazio e erro** em toda lista.
 
 ### Escopo
-Fora do MVP: recorrência, parcelamento, fatura de cartão, offline-first, app nativo. **Não reintroduzir no meio de outra etapa.**
+Fora do MVP: recorrência, offline-first, app nativo. (Parcelamento e fatura de cartão entraram pela [spec 016](docs/specs/016-fatura-e-parcelas/spec.md), [ADR 0024](docs/adr/0024-parcelas-agrupadas-e-fatura-calculada.md).) **Não reintroduzir no meio de outra etapa.**
 
 ## Fluxo de trabalho (Spec-Driven Development)
 
