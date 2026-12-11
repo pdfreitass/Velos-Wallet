@@ -3,7 +3,8 @@
 > **O QUE** fazer e **como saber que está pronto.** O detalhe técnico vai no [plan.md](plan.md).
 
 - **Etapa do roadmap:** item **L1** da [auditoria](../../audit/08-implementation-roadmap.md) · pré-divulgação
-- **Status:** **Aprovada** (Pedro, 2026-11-08) · aguardando o `plan.md`
+- **Status:** **Implementada** (2026-12-11, pela auditoria de segurança, achado VW-40). Faltam a caixa
+  `privacidade@` (T0), a prova da conta só-Google (T4-bis) e o *Branding* do Google (CA8), que são do Pedro.
 - **Data:** 2026-11-08
 - **Decisões do Pedro (2026-11-08):** o **controlador é pessoa física** (Pedro Freitas, em nome próprio) · o canal do titular é uma **caixa no próprio domínio**.
 

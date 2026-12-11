@@ -89,6 +89,12 @@
 - Bloco **Indicadores** no Início: Selic, CDI, IPCA 12 meses e dólar, do SGS do Banco Central, com memória de 1 h na API
 - Migration `0019` aplicada
 
+### LGPD: privacidade, termos e a própria conta ([spec 014](specs/014-lgpd-privacidade-e-termos/spec.md), [ADR 0030](adr/0030-excluir-conta-de-usuario.md)) — 2026-12-11
+- `/privacidade` e `/termos`, públicas, com ou sem sessão, conferidas frase a frase contra o código (CA7 no plan.md).
+- `/perfil`: corrigir o nome, baixar tudo (JSON) ou as movimentações (CSV para o Excel) e encerrar a conta com a senha.
+- Encerrar apaga na hora pela função `delete_my_account()` (migration 0024), que só alcança quem chama.
+- Do Pedro: a caixa `privacidade@` (o domínio ainda não tem MX), a prova da conta só-Google (T4-bis) e o *Branding* do Google (CA8).
+
 ### Backup do banco ([ADR 0021](adr/0021-backup-pg-dump-github-actions.md))
 *2026-11-03 — fechando o único risco sem volta*
 
@@ -102,14 +108,15 @@
 
 **Correção da auditoria de segurança** ([spec 021](specs/021-endurecimento-seguranca/spec.md)), a partir de 2026-12-11:
 - feitos: o código (banco, API, front) e a documentação;
-- em andamento: o deploy, a VPS, o backup privado, o GitHub e a LGPD ([spec 014](specs/014-lgpd-privacidade-e-termos/tasks.md));
+- feitos e no ar: o deploy, a VPS endurecida, a regra do `main` no GitHub e a LGPD ([spec 014](specs/014-lgpd-privacidade-e-termos/tasks.md));
+- preparado, à espera do Pedro: o backup no repositório privado `velos-backups` (chave GPG e senha nova do banco);
 - com o Pedro: o que exige painel, DNS ou senha, listado no [tasks.md](specs/021-endurecimento-seguranca/tasks.md).
 
 **Etapa 8 — PWA** ([spec 009](specs/009-pwa/tasks.md)): T1–T5 feitas (ícones, manifest, `index.html`, service worker, instalável confirmado pelo Pedro). **Em 2026-11-03 o teste offline (CA6) saiu da lista:** virou E2E com Playwright ([ADR 0022](adr/0022-testes-e2e-com-playwright.md)) — e encontrou um bug real, já corrigido: o TanStack Query no padrão `online` pausava toda query nova sem internet, e a tela ficava em "Carregando…" eterno em vez do estado de erro. **Correção no ar desde 2026-11-03**: a sonda E2E completa passou contra a produção depois do deploy (CA9 + `aria-live` estrutural + CA6 offline, 1/1) e o `readonly` fechou 4/4. **iPhone confirmado pelo Pedro no mesmo dia (CA4/CA5: instalado na tela de início, uso diário por email)**. Faltam: **Android (CA3)**, o **login com Google no iPhone (P3)** e ouvir o `aria-live` num leitor de tela.
 
 > **Atenção ao testar o PWA:** o navegador embutido do Claude **não registra service worker** — falha sempre com *"An unknown error occurred when fetching the script"*. Testar no Chrome de verdade. Confirmado em 2026-11-01: lá o SW chega a `activated` normalmente, com a CSP completa em toda resposta.
 
-**Pré-deploy** (ver a seção abaixo): o domínio foi comprado e o Resend está configurado. O que falta é a **escolha do host** (Azure *Brazil South* ou Fly.io `gru`), que destrava o resto.
+**Deploy:** no ar desde 2026-12-10 numa VPS da Hostinger em Campinas (SP), em Docker atrás do Caddy, em `veloswallet.com.br`.
 
 ### Critérios de aceite que nunca foram rodados
 

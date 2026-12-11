@@ -98,7 +98,7 @@ Legenda:
 | VW-26 Container | ✅ | `cap_drop: ALL`, `no-new-privileges`, `pids_limit`, raiz só leitura |
 | VW-27 Segredos sobrando na VPS | 🟡 | As 6 cópias antigas do `.env` foram apagadas. A chave da Anthropic fica com o Pedro |
 | VW-28 SSH | ✅ | `X11Forwarding no`, `MaxAuthTries 3` |
-| VW-29 Governança do repositório e do deploy | ✅ | Regra no `main`, alertas de dependência, CodeQL, `SECURITY.md` |
+| VW-29 Governança do repositório e do deploy | ✅ | Regra `main protegido` (sem apagar nem force-push, PR obrigatório, CI de API, front e banco), só Actions do GitHub, alertas de dependência, CodeQL, `SECURITY.md` |
 | VW-30 Logs e alertas | 🟡 | Ver o [plan.md](plan.md). A retenção externa precisa de um serviço escolhido pelo Pedro |
 | VW-31 Chave publicável no repositório | 📘 | Pública por desenho; não dá acesso com o Data API desligado |
 | VW-32 `velos_api` como chave-mestra | 📘 | Mitigado pela RN2 e pelos papéis por transação; documentado no ARQUITETURA |
@@ -109,10 +109,10 @@ Legenda:
 | VW-37 ClockSkew, cabeçalhos no 500, `/ready` | ✅ | ClockSkew de 30 s; cabeçalhos em toda resposta; `/ready` consulta o banco no máximo a cada 10 s |
 | VW-38 Identificadores pessoais no repositório | ✅ | Commits com o e-mail `noreply` do GitHub; não se reescreve o histórico |
 | VW-39 Chaves do Data Protection sem cifra | 📘 | Aceito pela auditoria; arquivo com modo 600 no volume |
-| VW-40 LGPD | ✅ | [Spec 014](../014-lgpd-privacidade-e-termos/spec.md): exportar e excluir a conta, política de privacidade |
+| VW-40 LGPD | 🟡 | [Spec 014](../014-lgpd-privacidade-e-termos/spec.md) no código: `/privacidade`, `/termos` e `/perfil` (corrigir, baixar, encerrar a conta). Falta o Pedro: a caixa `privacidade@` (o domínio não tem MX) e o *Branding* do Google |
 | VW-41 Testes escrevem em produção | ✅ | `DatabaseFact` só roda contra `localhost`; banco local em `scripts/test-db.ps1` (RN7) |
 | VW-42 `pg_stat_statements` | 👤 | O Pedro roda `pg_stat_statements_reset()` depois de trocar a senha do postgres |
-| VW-43 Diversos | ✅ | `security.txt`, `robots.txt`, índices de FK, *single-flight* nos indicadores, PRs do Dependabot |
+| VW-43 Diversos | 🟡 | `security.txt`, `robots.txt`, índices de FK, *single-flight* nos indicadores e os alertas do Remotion corrigidos. Falta a triagem dos PRs do Dependabot (manutenção, como a auditoria recomenda) |
 
 ## Critérios de aceite
 

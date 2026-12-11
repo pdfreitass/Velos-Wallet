@@ -24,7 +24,7 @@ Quase tudo no Velos é dado financeiro de uma pessoa. O erro mais provável não
 
 Endereço desconhecido em `/api/*` sem sessão responde **401**, e não 404, para não revelar quais rotas existem.
 
-**No front**, o roteador ([`router.tsx`](../../web/src/router.tsx)) põe toda rota que não está no grupo público (`GuestOnly`: `/`, `/entrar`, `/cadastro`, `/recuperar-senha`, `/auth/erro`) dentro de `RequireAuth`, **inclusive o `*`**. Endereço desconhecido sem sessão leva a `/entrar` e só vira 404 depois do login. O `RequireAuth` é **experiência do usuário**: quem protege os dados é a API.
+**No front**, o roteador ([`router.tsx`](../../web/src/router.tsx)) põe toda rota que não está no grupo público (`GuestOnly`: `/`, `/entrar`, `/cadastro`, `/recuperar-senha`, `/auth/erro`) dentro de `RequireAuth`, **inclusive o `*`**. Desde a [spec 014](../specs/014-lgpd-privacidade-e-termos/spec.md) (2026-12-11) há um terceiro grupo, sem guarda nenhum: `/privacidade` e `/termos`, que abrem com ou sem sessão e não chamam a API. Endereço desconhecido sem sessão leva a `/entrar` e só vira 404 depois do login. O `RequireAuth` é **experiência do usuário**: quem protege os dados é a API.
 
 ## Alternativas consideradas
 

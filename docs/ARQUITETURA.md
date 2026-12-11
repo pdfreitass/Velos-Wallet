@@ -22,7 +22,7 @@ Desde o [ADR 0013](adr/0013-api-aspnet-e-front-react-vite.md) (2026-10-12). Esta
 | Gráficos | Recharts | planejado (Etapa 6) | — |
 | Banco e Auth | Supabase (Postgres 17, Auth, RLS), **chamado só pela API** | ativo | [0002](adr/0002-supabase-ssr-rls.md), [0013](adr/0013-api-aspnet-e-front-react-vite.md) |
 | CLI do banco | `supabase` (devDependency do `package.json` da raiz) | instalado | [0012](adr/0012-migrations-via-supabase-cli.md) |
-| Deploy | Um app só (API serve o SPA) em São Paulo: Azure *Brazil South* ou Fly.io `gru` | **A DEFINIR** antes do deploy | [0013](adr/0013-api-aspnet-e-front-react-vite.md) |
+| Deploy | Um app só (API serve o SPA), em Docker atrás do Caddy, numa VPS da Hostinger em Campinas (SP) | ativo desde 2026-12-10 | [0013](adr/0013-api-aspnet-e-front-react-vite.md) |
 
 ## Estrutura de pastas
 
@@ -102,7 +102,7 @@ Formulário React (RHF + zodResolver)  ── useMutation ──► POST/PUT/DEL
 ### Banco: privilégios e limites ([ADR 0028](adr/0028-privilegios-minimos-e-regras-no-banco.md))
 
 - **Toda tabela nova precisa de `grant` explícito na própria migration:** a `0021` revogou os *default privileges* do Supabase. `anon` não tem acesso a nada; `authenticated` não tem TRUNCATE, REFERENCES nem TRIGGER.
-- O bloqueio de login corre como o papel `velos_lockout` (`UserDbSession.AsLockoutAsync`); o agendador, como `velos_jobs`; o resto, como `authenticated` com o `sub` da sessão.
+- O bloqueio de login corre como o papel `velos_lockout` (`UserDbSession.AsLockoutAsync`); o agendador, como `velos_jobs`; encerrar a conta, como `velos_account_closer` com o `session_id` da sessão (`AsAccountCloserAsync`); o resto, como `authenticated` com o `sub` da sessão.
 - **Regras no banco** (`0022`): faixas e tamanhos por CHECK, tipo da conta imutável, parcela só em cartão, host do push numa lista.
 - **Cotas por pessoa** (`0023`): 50 contas, 200 categorias e 100 metas; 5 000 lançamentos e 1 000 aportes por 24 h. Excedeu, a API responde 409 `limit_reached`.
 - **Erros do Postgres na API** (`StoreGuard`): classe 22 → 400, `23505` → 409, `54000` → 409, conexão → 503.
@@ -117,7 +117,7 @@ Formulário React (RHF + zodResolver)  ── useMutation ──► POST/PUT/DEL
 | Postgres | 17 |
 | Plano | Free (limite de 2 projetos ativos por organização) |
 | Vínculo local | `npx supabase link --project-ref khvottmyspapwsdeqqnm` (grava em `supabase/.temp/`, fora do git) |
-| Data API (PostgREST, `/rest/v1`) | **Desligada** desde 2026-10-15: desde o [ADR 0013](adr/0013-api-aspnet-e-front-react-vite.md) só a API acessa o banco, direto no Postgres. Ligada, qualquer um com a chave publicável chamaria as funções do bloqueio |
+| Data API (PostgREST, `/rest/v1`) | **Desligada** desde 2026-10-15: desde o [ADR 0013](adr/0013-api-aspnet-e-front-react-vite.md) só a API acessa o banco, direto no Postgres. **A conferir no painel (P1 da spec 021):** em 2026-12-11 o `/rest/v1` respondia `503 PGRST002` (cache do esquema), que parece PostgREST ligado e quebrado, não desligado. Mesmo ligada, nenhuma função de risco está em `authenticated`/`anon` (0020, 0024) |
 
 ### Enums
 
@@ -168,6 +168,7 @@ O "saldo total" do app soma apenas contas `checking`/`savings`/`cash`. O cartão
 | `reserve_login_attempt(email)` | Antes de todo login por senha (como `velos_lockout`, 0020) | Conta a tentativa com a linha travada e diz se está liberada (0008). Guarda só o sha256 do email em `login_attempts` |
 | `release_login_attempt(email)` | Quando o GoTrue recusa o CAPTCHA (como `velos_lockout`) | Devolve a tentativa: nenhuma senha foi testada (0020, RN8 da spec 021) |
 | `clear_my_login_failures()` | Depois de login certo ou senha redefinida (como `authenticated`) | Zera só o registro do email do próprio JWT (0005) |
+| `delete_my_account()` | `DELETE /api/me`, depois de a senha ser reconferida (como `velos_account_closer`) | Exige o `session_id` de uma sessão viva do mesmo usuário. Apaga `auth.users`, os refresh tokens, o `flow_state` e o registro de tentativas de `auth.uid()`; o resto cai em cascata. Sem parâmetro: só alcança quem chama (0024, [ADR 0030](adr/0030-excluir-conta-de-usuario.md)) |
 
 Categorias padrão — despesa: Alimentação, Moradia, Transporte, Saúde, Lazer, Educação, Outros · receita: Salário, Freelance, Outros.
 
@@ -178,7 +179,7 @@ Todas as funções usam `set search_path = ''` e nomes totalmente qualificados (
 - Email/senha (**sem confirmação por enquanto**, Revisão 1 da spec 001; a opção *Confirm email* estava ligada por engano e foi desligada em 2026-10-15) + **Google OAuth** (PKCE feito pela API).
 - Assinatura dos JWT: **ES256** (chave assimétrica), validada pela API sem segredo.
 - *Site URL* e *Redirect URLs*: `http://localhost:3000` / `http://localhost:3000/**`. O domínio de produção entra antes do deploy.
-- Role de login da API: `velos_api` (`noinherit`, sem `bypassrls`), migration `0007`. Assume só `authenticated`, `velos_jobs` (0017) e `velos_lockout` (0020); o `anon` saiu na `0021`.
+- Role de login da API: `velos_api` (`noinherit`, sem `bypassrls`), migration `0007`. Assume só `authenticated`, `velos_jobs` (0017), `velos_lockout` (0020) e `velos_account_closer` (0024); o `anon` saiu na `0021`.
 
 ## Dinheiro, datas e tema
 
@@ -211,7 +212,7 @@ As **12 cores das categorias** (`--category-*`) têm um tom por tema, com o íco
 |---|---|---|
 | Supabase | Banco, Auth, RLS | ✅ ativo (sa-east-1) |
 | GitHub | `pdfreitass/Velos-Wallet`, PRs para `main` | ✅ ativo |
-| Host do app | API + SPA num processo só | ⬜ **A DEFINIR** antes do deploy: Azure *Brazil South* ou Fly.io `gru` |
+| Host do app | API + SPA num processo só | ✅ VPS Hostinger (Campinas, SP), contêiner só leitura, sem capacidades |
 | Google Cloud | OAuth client para login com Google | ✅ ativo (C4/C5 em 2026-10-15; app em modo *Teste*, só usuários de teste) |
 
 ## Configuração e segredos

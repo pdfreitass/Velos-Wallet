@@ -6,6 +6,28 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — LGPD: privacidade, termos e a própria conta (spec 014, achado VW-40)
+#### Adicionado
+- **`/privacidade` e `/termos`**: páginas públicas, abertas com ou sem sessão, com sumário, versão e data. Cada frase foi conferida contra o código e o banco (lista no `plan.md`).
+- **`/perfil`** (link no menu e no cabeçalho do celular):
+  - corrigir o nome (`PUT /api/me`);
+  - baixar tudo em JSON ou as movimentações em CSV para o Excel (`GET /api/me/exportar`), com `;`, BOM e fórmulas neutralizadas;
+  - encerrar a conta com a senha (`DELETE /api/me`).
+- **Encerrar a conta** apaga na hora a conta e tudo o que é dela, pela função `delete_my_account()` (migration `0024`, [ADR 0030](adr/0030-excluir-conta-de-usuario.md)). A senha passa pelo mesmo bloqueio de tentativas do login.
+- Links para a política e os termos na página inicial, nas telas de entrar e de cadastro e no perfil. O cadastro diz que criar a conta é concordar com eles.
+- Aviso no campo de descrição: evitar dados sensíveis.
+- `sitemap.xml`, e o `robots.txt` aponta para ele.
+- CI: `npm audit` (dependências de produção do front, alta ou crítica) e `dotnet list package --vulnerable` derrubam o build (VW-29).
+#### Segurança (revisões `security` e `qa` da spec 014)
+- `delete_my_account()` só roda no papel próprio `velos_account_closer` e exige a sessão viva de quem chama; também apaga o `flow_state` do login com Google e o registro de tentativas.
+- Exportação: no máximo 50 000 movimentações, uma montagem por vez, sem cópia em árvore; o download exige o cabeçalho do app (um link de outro site não o dispara).
+- CSV: todo texto entre aspas, e fórmula neutralizada em qualquer início de célula, inclusive depois de vírgula.
+- A sessão aberta só para conferir a senha é revogada quando o encerramento não acontece.
+- Política: responsabilidades dos operadores (LGPD art. 9º, VI), endereço IP, e o prazo honesto do registro de tentativas.
+- `fly.toml` removido; a [ADR 0020](adr/0020-host-fly-io-gru.md) foi marcada como substituída.
+#### Corrigido
+- **Excluir conta, categoria, meta ou movimentação:** fechar o diálogo com Esc ou "Cancelar" enquanto o pedido estava no ar apagava o item, mas a tela não saía dele. Agora o diálogo só fecha depois da resposta.
+
 ### 2026-12-11 — Correção da auditoria de segurança (spec 021)
 #### Segurança
 - **Banco** (migrations `0020` a `0023`, [ADR 0028](adr/0028-privilegios-minimos-e-regras-no-banco.md)):

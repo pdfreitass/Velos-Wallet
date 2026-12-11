@@ -7,11 +7,11 @@
 - [x] **T3** — API: erros, sair, renovação, cookies, CAPTCHA, cabeçalhos, limites, idempotência
 - [x] **T4** — Front: CAPTCHA opcional, `Idempotency-Key`, mensagens, `security.txt`
 - [x] **T5** — Revisões `security` e `qa`; bateria completa (os achados das duas foram corrigidos)
-- [ ] **T6** — `db push`, commit, push, deploy e conferência em produção (CA2)
-- [ ] **T7** — VPS: porta, atualizações, SSH, container, Caddy, `.env` antigos
-- [ ] **T8** — Backup em repositório privado
-- [ ] **T9** — GitHub: Actions por SHA, alertas, regra no `main`, `SECURITY.md`
-- [ ] **T10** — LGPD: exportar e excluir a conta ([spec 014](../014-lgpd-privacidade-e-termos/tasks.md))
+- [x] **T6** — `db push`, commit, push, deploy e conferência em produção (CA2) — 2026-12-11, `7ef8c9f`
+- [x] **T7** — VPS: porta, atualizações, SSH, container, Caddy, `.env` antigos — 2026-12-11 (reinício às 04:00 de 12/12)
+- [ ] **T8** — Backup em repositório privado: `pdfreitass/velos-backups` e o workflow prontos; falta a chave GPG do Pedro (P7)
+- [x] **T9** — GitHub: Actions por SHA, alertas, regra no `main` (ruleset `main protegido`), `SECURITY.md`, auditoria de dependências no CI — 2026-12-11
+- [x] **T10** — LGPD: exportar e excluir a conta ([spec 014](../014-lgpd-privacidade-e-termos/tasks.md)) — 2026-12-11; falta a caixa `privacidade@` (P14)
 - [ ] **T11** — Em **2027-01-11**: tirar a leitura do `velos_rt` antigo (`SessionCookies.ReadRefreshToken`
   e o `DeleteLegacy`). Quem não abriu o app em 30 dias entra de novo.
 
@@ -34,6 +34,9 @@ Cada item exige uma senha, uma conta ou o painel de um serviço.
 | P11 | Conferir o **2FA** no GitHub, na Hostinger, no Registro.br e no Supabase | Cada painel | VW-29 |
 | P12 | Escolher o serviço de **logs por 30 dias** | — | VW-30 |
 | P13 | Medir a **enumeração por tempo** quando houver staging | — | VW-36 |
+| P14 | Criar a caixa **`privacidade@veloswallet.com.br`** (o domínio não tem MX: hoje o email volta). A política e os termos publicam esse endereço | Registro.br → DNS; provedor de email | VW-40 |
+| P15 | Testar o caminho da conta **só-Google**: "Esqueci minha senha" cria a senha e o encerramento funciona (T4-bis da spec 014) | Uma conta Google de sonda | VW-40 |
+| P16 | Decidir: apagar as **14 linhas órfãs de `auth.flow_state`** (de usuários já apagados, provavelmente sondas). Daqui para a frente a `0024` apaga junto | Uma migration, com autorização | VW-40 |
 
 ## Registro
 
