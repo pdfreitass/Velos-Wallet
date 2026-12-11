@@ -15,6 +15,8 @@ export type ReminderSettings = {
   marketEnabled: boolean;
   /** Spec 024: o alerta de gasto acima da média. */
   spendingEnabled: boolean;
+  /** Spec 024: os avisos de meta, ao meio-dia. */
+  goalEnabled: boolean;
   devices: number;
   publicKey: string | null;
 };

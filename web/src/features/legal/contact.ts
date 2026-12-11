@@ -4,7 +4,7 @@ export const PRIVACY_EMAIL = "privacidade@veloswallet.com.br";
 /** RN9: muda a cada versão publicada, com o que mudou. */
 export const LEGAL_UPDATED = "Versão 1, de 11 de dezembro de 2026. Primeira publicação.";
 
-/** A política mudou sozinha nas versões 2 (spec 022) e 3 (spec 024); os termos seguem na 1. */
+/** A política mudou sozinha nas versões 2 (spec 022), 3 e 4 (spec 024); os termos seguem na 1. */
 export const PRIVACY_UPDATED =
-  "Versão 3, de 11 de dezembro de 2026: inclui o alerta de gastos. Versão 2, do mesmo dia: inclui as chaves de " +
-  "acesso pessoais. Versão 1, do mesmo dia: primeira publicação.";
+  "Versão 4, de 11 de dezembro de 2026: inclui os avisos de metas. Versão 3, do mesmo dia: inclui o alerta de " +
+  "gastos. Versão 2, do mesmo dia: inclui as chaves de acesso pessoais. Versão 1, do mesmo dia: primeira publicação.";

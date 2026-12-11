@@ -17,6 +17,8 @@ export const reminderSettingsSchema = z.object({
   marketEnabled: z.boolean(),
   /** Spec 024: o alerta de gasto acima da média. */
   spendingEnabled: z.boolean(),
+  /** Spec 024: os avisos de meta, ao meio-dia. */
+  goalEnabled: z.boolean(),
   time: z.string().refine((value) => REMINDER_TIMES.includes(value), "Escolha um horário entre 08:00 e 21:30"),
 });
 

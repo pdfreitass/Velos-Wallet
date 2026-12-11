@@ -193,6 +193,7 @@ const API: Record<string, unknown> = {
     monthEnabled: true,
     marketEnabled: true,
     spendingEnabled: true,
+    goalEnabled: true,
     devices: 1,
     publicKey: "BPUBLICA",
   },

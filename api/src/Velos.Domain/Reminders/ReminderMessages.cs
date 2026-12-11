@@ -20,6 +20,7 @@ public static class ReminderMessages
     public const string MonthTitle = "Gastos do mês";
     public const string SpendingTitle = "Alerta de gastos";
     public const string MarketTitle = "Mercado";
+    public const string GoalTitle = "Metas";
     public const string TestTitle = "Teste de notificação";
 
     public const string NewTransactionUrl = "/transacoes/nova";
@@ -27,6 +28,8 @@ public static class ReminderMessages
     public const string TransactionsUrl = "/transacoes";
 
     public const string HomeUrl = "/painel";
+
+    public const string GoalsUrl = "/metas";
 
     private static readonly string[] MonthNames =
     [
@@ -48,6 +51,28 @@ public static class ReminderMessages
         "Seus gastos de {0} já passaram da sua média mensal. Toque para ver onde.",
         "Atenção: {0} já está acima da sua média mensal de gastos. Quer ver para onde foi?",
         "Os gastos de {0} já estão acima da sua média mensal. Que tal conferir as categorias?",
+    ];
+
+    /// <summary>Spec 024, RN3: os avisos de meta. Nunca o valor nem o nome da meta (RN1).</summary>
+    private static readonly string[] NearlyThereBodies =
+    [
+        "Uma das suas metas está quase lá. Que tal dar o último passo?",
+        "Falta pouco para cumprir uma das suas metas. Toque para ver quanto.",
+        "Você está pertinho de cumprir uma das suas metas. Que tal um último aporte?",
+    ];
+
+    private static readonly string[] DeadlineSoonBodies =
+    [
+        "O prazo de uma das suas metas está chegando. Veja quanto falta.",
+        "Uma das suas metas vence em breve. Toque para ver como está.",
+        "O prazo de uma meta está perto. Ainda dá tempo de um aporte.",
+    ];
+
+    private static readonly string[] StalledBodies =
+    [
+        "Faz um mês sem aporte nas metas. Um aporte pequeno já ajuda a retomar.",
+        "Meta parada não anda. Que tal um aporte hoje, mesmo pequeno?",
+        "Faz um mês que nenhuma meta recebe aporte. Que tal retomar hoje?",
     ];
 
     private static readonly string[] NothingYet =
@@ -105,6 +130,19 @@ public static class ReminderMessages
         return new ReminderMessage(SpendingTitle, body, HomeUrl);
     }
 
+    /// <summary>Spec 024, RN3: o aviso de meta que o banco escolheu (0027). O toque abre Metas.</summary>
+    public static ReminderMessage Goal(GoalNotice notice, DateOnly day)
+    {
+        var bodies = notice switch
+        {
+            GoalNotice.NearlyThere => NearlyThereBodies,
+            GoalNotice.DeadlineSoon => DeadlineSoonBodies,
+            GoalNotice.Stalled => StalledBodies,
+            _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, null),
+        };
+        return new ReminderMessage(GoalTitle, Pick(bodies, day), GoalsUrl);
+    }
+
     /// <summary>
     /// Spec 020: o aviso das 10h. Um indicador que falte só some da frase; sem dólar, Selic e IPCA,
     /// devolve <c>null</c> e o aviso não sai (RN3). O dólar leva a data: às 10h a PTAX do dia ainda
@@ -134,7 +172,9 @@ public static class ReminderMessages
 
     /// <summary>Todas as frases fixas, para o teste de privacidade (CA-priv).</summary>
     public static IEnumerable<string> AllTemplates =>
-        NothingYet.Concat(SomeEntries).Concat(MonthBodies).Concat(SpendingBodies).Append(SundayBody).Append(TestBody);
+        NothingYet.Concat(SomeEntries).Concat(MonthBodies).Concat(SpendingBodies)
+            .Concat(NearlyThereBodies).Concat(DeadlineSoonBodies).Concat(StalledBodies)
+            .Append(SundayBody).Append(TestBody);
 
     private static string Entries(int count) =>
         count == 1 ? "1 lançamento" : string.Create(CultureInfo.InvariantCulture, $"{count} lançamentos");

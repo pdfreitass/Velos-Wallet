@@ -17,12 +17,14 @@ function devicesText(devices: number): string {
 }
 
 /**
- * Os avisos (spec 020 e o alerta de gasto da spec 024), cada um com o seu interruptor, e a hora do
- * "lançar o dia" (spec 018, RN3). Vale para todos os aparelhos da pessoa. O estado local nasce da primeira leitura e não é recriado
- * quando a lista é recarregada depois de salvar (senão a confirmação "Preferências salvas" sumiria).
+ * Os avisos (spec 020; o alerta de gasto e os avisos de meta da spec 024), cada um com o seu interruptor,
+ * e a hora do "lançar o dia" (spec 018, RN3). Vale para todos os aparelhos da pessoa. O estado local nasce
+ * da primeira leitura e não é recriado quando a lista é recarregada depois de salvar (senão a confirmação
+ * "Preferências salvas" sumiria).
  */
 export function ReminderPreferencesForm({ settings }: { settings: ReminderSettings }) {
   const [marketEnabled, setMarketEnabled] = useState(settings.marketEnabled);
+  const [goalEnabled, setGoalEnabled] = useState(settings.goalEnabled);
   const [spendingEnabled, setSpendingEnabled] = useState(settings.spendingEnabled);
   const [monthEnabled, setMonthEnabled] = useState(settings.monthEnabled);
   const [enabled, setEnabled] = useState(settings.enabled);
@@ -32,7 +34,7 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = reminderSettingsSchema.safeParse({ enabled, time, monthEnabled, marketEnabled, spendingEnabled });
+    const parsed = reminderSettingsSchema.safeParse({ enabled, time, monthEnabled, marketEnabled, spendingEnabled, goalEnabled });
     if (!parsed.success) {
       setFieldError(parsed.error.issues[0]?.message ?? null);
       return;
@@ -66,6 +68,13 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
         description="Às 10:00, em dias úteis: dólar, Selic e inflação."
         checked={marketEnabled}
         onChange={setMarketEnabled}
+      />
+      <NoticeSwitch
+        id="aviso-meta"
+        label="Avisos de metas"
+        description="Entre 12:00 e 14:00, no máximo uma vez por semana: quando uma meta estiver quase lá, com o prazo chegando ou parada."
+        checked={goalEnabled}
+        onChange={setGoalEnabled}
       />
       <NoticeSwitch
         id="aviso-gasto"

@@ -82,7 +82,7 @@ public sealed class WebPushSenderTests : IDisposable
             .Select(method => method.Name)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["Daily", "Market", "Month", "Spending", "Test"], kinds);
+        Assert.Equal(["Daily", "Goal", "Market", "Month", "Spending", "Test"], kinds);
     }
 
     [Theory]
@@ -153,6 +153,7 @@ public sealed class WebPushSenderTests : IDisposable
                 yield return ReminderMessages.Daily(day, int.MaxValue);
                 yield return ReminderMessages.Month(day);
                 yield return ReminderMessages.Spending(day);
+                foreach (var notice in Enum.GetValues<GoalNotice>()) yield return ReminderMessages.Goal(notice, day);
             }
         }
 

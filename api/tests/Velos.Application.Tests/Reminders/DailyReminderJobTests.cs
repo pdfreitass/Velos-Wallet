@@ -155,6 +155,49 @@ public class DailyReminderJobTests
         Assert.Equal(ReminderMessages.Spending(Monday), message);
     }
 
+    /// <summary>Spec 024, RN3: ao meio-dia, o aviso de meta com o texto do tipo que o banco escolheu.</summary>
+    [Fact]
+    public async Task Goal_notice_goes_at_lunch_with_the_text_of_its_kind()
+    {
+        var mondayNoon = new DateTimeOffset(2026, 12, 14, 15, 0, 0, TimeSpan.Zero);   // 12h em SP
+        _store.GoalDue.Add(new DueReminder(Me, Monday, 0, GoalNotice.DeadlineSoon));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        var summary = await JobAt(mondayNoon).RunOnceAsync(default);
+
+        Assert.Equal(new ReminderRunSummary(1, Delivered: 1, Gone: 0, Failed: 0), summary);
+        Assert.Equal([ReminderKind.Month, ReminderKind.Goal, ReminderKind.Day], _store.ClaimedKinds);
+        var (_, message) = Assert.Single(_sender.Sent);
+        Assert.Equal(ReminderMessages.Goal(GoalNotice.DeadlineSoon, Monday), message);
+    }
+
+    [Fact]
+    public async Task Outside_lunch_the_goal_claim_is_not_run()
+    {
+        var mondayAfternoon = new DateTimeOffset(2026, 12, 14, 18, 0, 0, TimeSpan.Zero);   // 15h em SP
+
+        await JobAt(mondayAfternoon).RunOnceAsync(default);
+
+        Assert.DoesNotContain(ReminderKind.Goal, _store.ClaimedKinds);
+    }
+
+    /// <summary>Um aviso de meta sem o tipo é um erro, nunca um texto trocado; o "lançar o dia" sai.</summary>
+    [Fact]
+    public async Task A_goal_due_without_its_kind_fails_alone_and_sends_nothing_wrong()
+    {
+        var mondayNoon = new DateTimeOffset(2026, 12, 14, 15, 0, 0, TimeSpan.Zero);
+        _store.GoalDue.Add(new DueReminder(Me, Monday, 0));
+        _store.Due.Add(new DueReminder(Other, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+        _store.Targets.Add(PushSamples.Target(Other, "https://web.push.apple.com/outro"));
+
+        var error = await Assert.ThrowsAsync<AggregateException>(() => JobAt(mondayNoon).RunOnceAsync(default));
+
+        Assert.Single(error.InnerExceptions);
+        var (target, _) = Assert.Single(_sender.Sent);
+        Assert.Equal(Other, target.UserId);
+    }
+
     [Fact]
     public async Task A_failing_spending_alert_does_not_stop_the_three_pm_notice()
     {

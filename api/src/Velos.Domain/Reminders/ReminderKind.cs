@@ -15,6 +15,9 @@ public enum ReminderKind
     /// <summary>15:00 a 17:59: os gastos do mês.</summary>
     Month,
 
+    /// <summary>12:00 a 13:59, no máximo um a cada 7 dias: as metas (spec 024, RN3).</summary>
+    Goal,
+
     /// <summary>Da hora escolhida até 21:59: lançar o dia (spec 018).</summary>
     Day,
 }
