@@ -111,7 +111,7 @@ if (!app.Environment.IsDevelopment())
 
 // Em produção o build do Vite fica em wwwroot e é servido daqui: mesma origem, sem CORS.
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(StaticFileCaching.Options());
 
 app.UseNoStoreForApi();
 // CSRF antes da renovação: uma mutação forjada é recusada sem tocar na sessão.
@@ -130,7 +130,7 @@ app.Map("/api/{**path}", () => Results.NotFound());
 
 // Qualquer outra rota é do SPA (React Router decide). Precisa ser pública:
 // a tela de login também vem daqui.
-app.MapFallbackToFile("index.html").AllowAnonymous();
+app.MapFallbackToFile("index.html", StaticFileCaching.Options()).AllowAnonymous();
 
 app.Run();
 

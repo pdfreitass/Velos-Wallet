@@ -16,8 +16,15 @@ namespace Velos.Api.Configuration;
 /// </summary>
 public static class RateLimitingSetup
 {
-    /// <summary>Entrar, criar conta, Google e as voltas dos links: 10 por minuto por IP.</summary>
+    /// <summary>Entrar, criar conta, Google e as voltas dos links: <see cref="AuthPermitsPerMinute"/> por minuto por IP.</summary>
     public const string Auth = "auth";
+
+    /// <summary>
+    /// 30 por minuto por IP (era 10 até 2026-12-10). No 4G muita gente sai pelo mesmo IP da operadora
+    /// (CGNAT), e 10 bloqueava pessoas que não fizeram nada. O bloqueio por email (ADR 0014) continua a
+    /// travar a força bruta numa conta: 5 falhas e o email bloqueia, seja qual for o IP.
+    /// </summary>
+    public const int AuthPermitsPerMinute = 30;
 
     /// <summary>Pedir email de recuperação: 3 a cada 15 minutos por IP (cada um gasta cota de email).</summary>
     public const string PasswordReset = "password-reset";
@@ -25,7 +32,7 @@ public static class RateLimitingSetup
     /// <summary>
     /// Reenviar a confirmação de cadastro: 3 a cada 15 minutos por IP. Mesma razão e mesmo valor
     /// do <see cref="PasswordReset"/> — cada chamada gasta cota de email. Com a política
-    /// <see cref="Auth"/> (10/min) seriam 150 em 15 minutos: daria para encher a caixa de uma
+    /// <see cref="Auth"/> (30/min) seriam 450 em 15 minutos: daria para encher a caixa de uma
     /// vítima e, pior, esgotar a cota de envio do projeto, derrubando cadastro E recuperação.
     /// </summary>
     public const string SignUpResend = "signup-resend";
@@ -36,7 +43,7 @@ public static class RateLimitingSetup
     public static IServiceCollection AddVelosRateLimiting(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
-            options.AddPolicy(Auth, context => PerIp(context, permits: 10, TimeSpan.FromMinutes(1)));
+            options.AddPolicy(Auth, context => PerIp(context, permits: AuthPermitsPerMinute, TimeSpan.FromMinutes(1)));
             options.AddPolicy(PasswordReset, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
             options.AddPolicy(SignUpResend, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
 

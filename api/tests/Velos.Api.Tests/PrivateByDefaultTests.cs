@@ -17,6 +17,8 @@ public sealed class PrivateByDefaultTests(ApiFactory factory) : IClassFixture<Ap
     private static readonly string[] ExpectedPublicRoutes =
     [
         "GET api/health",
+        // Monitor externo (workflow monitor.yml): só faz SELECT 1 e responde ok/unavailable.
+        "GET api/health/ready",
         "POST api/auth/sign-up",
         "POST api/auth/sign-up/resend",
         "POST api/auth/sign-in",

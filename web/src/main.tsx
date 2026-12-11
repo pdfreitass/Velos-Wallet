@@ -8,6 +8,15 @@ import "@/styles/globals.css";
 
 import { queryClient } from "@/lib/api/query-client";
 import { router } from "@/router";
+import { installStaleBuildRecovery } from "@/lib/stale-build";
+
+// Antes de montar: uma aba com o build anterior recarrega sozinha em vez de mostrar erro.
+installStaleBuildRecovery({
+  target: window,
+  storage: window.sessionStorage,
+  reload: () => window.location.reload(),
+  now: Date.now,
+});
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Elemento #root não encontrado no index.html");
