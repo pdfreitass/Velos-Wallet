@@ -8,13 +8,22 @@ import { ApiError } from "@/lib/api/client";
 import { REMINDER_TIMES, reminderSettingsSchema } from "@/lib/validations/reminders";
 
 import { useSaveReminderSettings, type ReminderSettings } from "./api";
+import { NoticeSwitch } from "./NoticeSwitch";
+
+function devicesText(devices: number): string {
+  if (devices === 0) return "Nenhum aparelho recebe as notificações ainda.";
+  if (devices === 1) return "1 aparelho recebe as notificações.";
+  return `${devices} aparelhos recebem as notificações.`;
+}
 
 /**
- * Lembrete diário ligado e a hora (RN3). Vale para todos os aparelhos da pessoa. O estado local nasce
- * da primeira leitura e não é recriado quando a lista é recarregada depois de salvar (senão a
- * confirmação "Preferências salvas" sumiria na hora).
+ * Os três avisos do dia (spec 020), cada um com o seu interruptor, e a hora do "lançar o dia" (spec 018,
+ * RN3). Vale para todos os aparelhos da pessoa. O estado local nasce da primeira leitura e não é recriado
+ * quando a lista é recarregada depois de salvar (senão a confirmação "Preferências salvas" sumiria).
  */
 export function ReminderPreferencesForm({ settings }: { settings: ReminderSettings }) {
+  const [marketEnabled, setMarketEnabled] = useState(settings.marketEnabled);
+  const [monthEnabled, setMonthEnabled] = useState(settings.monthEnabled);
   const [enabled, setEnabled] = useState(settings.enabled);
   const [time, setTime] = useState(settings.time);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -22,7 +31,7 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = reminderSettingsSchema.safeParse({ enabled, time });
+    const parsed = reminderSettingsSchema.safeParse({ enabled, time, monthEnabled, marketEnabled });
     if (!parsed.success) {
       setFieldError(parsed.error.issues[0]?.message ?? null);
       return;
@@ -32,50 +41,48 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
   }
 
   const saveError =
-    save.error instanceof ApiError ? (save.error.fieldErrors.time?.[0] ?? save.error.message) : save.error ? "Não foi possível salvar. Tente de novo." : null;
+    save.error instanceof ApiError
+      ? (save.error.fieldErrors.time?.[0] ?? save.error.message)
+      : save.error
+        ? "Não foi possível salvar. Tente de novo."
+        : null;
 
   return (
-    <form onSubmit={submit} aria-labelledby="preferencias" className="space-y-5 rounded-xl border border-border bg-card p-5" noValidate>
+    <form onSubmit={submit} aria-labelledby="avisos" className="space-y-5 rounded-xl border border-border bg-card p-5" noValidate>
       <div className="space-y-1">
-        <h2 id="preferencias" className="text-lg font-semibold">Lembrete diário</h2>
+        <h2 id="avisos" className="text-lg font-semibold">
+          Avisos
+        </h2>
         <p className="text-sm text-muted-foreground">
-          Todos os dias, na hora escolhida (horário de Brasília). Nunca mostra valores, e nada é enviado depois das 22:00.
+          Horário de Brasília. Nada é enviado depois das 22:00, e seus valores nunca aparecem na tela de bloqueio.
         </p>
-        <p className="text-sm text-muted-foreground">
-          {settings.devices === 0
-            ? "Nenhum aparelho recebe os lembretes ainda."
-            : settings.devices === 1
-              ? "1 aparelho recebe os lembretes."
-              : `${settings.devices} aparelhos recebem os lembretes.`}
-        </p>
+        <p className="text-sm text-muted-foreground">{devicesText(settings.devices)}</p>
       </div>
 
-      <div className="flex items-center justify-between gap-4">
-        <span id="lembrete-ligado" className="font-medium">
-          Lembrar todos os dias
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-labelledby="lembrete-ligado"
-          onClick={() => setEnabled((value) => !value)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <span
-            aria-hidden="true"
-            className={`relative h-7 w-12 rounded-full transition-colors ${enabled ? "bg-primary" : "bg-muted-foreground/30"}`}
-          >
-            <span
-              className={`absolute top-0.5 size-6 rounded-full bg-background shadow transition-transform motion-reduce:transition-none ${enabled ? "translate-x-5.5" : "translate-x-0.5"}`}
-            />
-          </span>
-          <span className="w-16 text-left text-sm text-muted-foreground">{enabled ? "Ligado" : "Desligado"}</span>
-        </button>
-      </div>
+      <NoticeSwitch
+        id="aviso-mercado"
+        label="Mercado"
+        description="Às 10:00, em dias úteis: dólar, Selic e inflação."
+        checked={marketEnabled}
+        onChange={setMarketEnabled}
+      />
+      <NoticeSwitch
+        id="aviso-mes"
+        label="Gastos do mês"
+        description="Às 15:00: um convite para ver como está o mês."
+        checked={monthEnabled}
+        onChange={setMonthEnabled}
+      />
+      <NoticeSwitch
+        id="aviso-dia"
+        label="Anotar os gastos do dia"
+        description="Na hora escolhida: já anotou os gastos de hoje?"
+        checked={enabled}
+        onChange={setEnabled}
+      />
 
       <div className="space-y-2">
-        <Label htmlFor="lembrete-hora">Horário</Label>
+        <Label htmlFor="lembrete-hora">Hora do aviso para anotar os gastos</Label>
         <Select value={time} onValueChange={(next) => typeof next === "string" && setTime(next)} disabled={!enabled}>
           <SelectTrigger id="lembrete-hora" aria-invalid={fieldError ? true : undefined} className="h-11 w-full sm:w-48">
             <SelectValue>{(selected: string | null) => selected ?? time}</SelectValue>

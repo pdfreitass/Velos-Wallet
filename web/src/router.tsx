@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 
 import { FullPageLoader } from "@/components/shared/FullPageState";
 import { GuestOnly, RequireAuth } from "@/features/auth/guards";
@@ -98,9 +98,11 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/pages/GoalFormPage").then((m) => ({ Component: m.EditGoalPage })),
               },
               {
-                path: "/lembretes",
+                path: "/notificacoes",
                 lazy: () => import("@/pages/RemindersPage").then((m) => ({ Component: m.RemindersPage })),
               },
+              // Endereço da spec 018 (antes da spec 020): favoritos antigos continuam a funcionar.
+              { path: "/lembretes", element: <Navigate to="/notificacoes" replace /> },
               {
                 path: "/simular",
                 lazy: () => import("@/pages/SimulationPage").then((m) => ({ Component: m.SimulationPage })),

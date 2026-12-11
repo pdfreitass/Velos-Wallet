@@ -4,20 +4,26 @@ import { api } from "@/lib/api/client";
 
 import { currentSubscription, type DeviceKeys } from "./push";
 
-/** GET /api/reminders. `publicKey` nulo = servidor sem chave VAPID (lembretes indisponíveis). */
+/** GET /api/reminders. `publicKey` nulo = servidor sem chave VAPID (notificações indisponíveis). */
 export type ReminderSettings = {
+  /** "Anotar os gastos do dia" (spec 018). */
   enabled: boolean;
   time: string;
+  /** Spec 020: 15h e 10h. */
+  monthEnabled: boolean;
+  marketEnabled: boolean;
   devices: number;
   publicKey: string | null;
 };
 
 const remindersKey = ["reminders"] as const;
 
-export function useReminderSettings() {
+/** `enabled: false` não pede nada (o cartão de ativação só pergunta quando pode aparecer). */
+export function useReminderSettings({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: remindersKey,
     queryFn: ({ signal }) => api<ReminderSettings>("/api/reminders", { signal }),
+    enabled,
   });
 }
 
@@ -30,7 +36,7 @@ function useRemindersMutation<T>(request: (body: T) => Promise<unknown>) {
 }
 
 export function useSaveReminderSettings() {
-  return useRemindersMutation((body: { enabled: boolean; time: string }) =>
+  return useRemindersMutation((body: { enabled: boolean; time: string; monthEnabled: boolean; marketEnabled: boolean }) =>
     api("/api/reminders", { method: "PUT", body }),
   );
 }

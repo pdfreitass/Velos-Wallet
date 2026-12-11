@@ -10,7 +10,11 @@ export const DEFAULT_REMINDER_TIME = "21:00";
 
 /** As MESMAS mensagens da API (ReminderSettingsInputValidator). */
 export const reminderSettingsSchema = z.object({
+  /** "Anotar os gastos do dia" (spec 018) e a hora dele. */
   enabled: z.boolean(),
+  /** Spec 020: os avisos das 15h e das 10h. */
+  monthEnabled: z.boolean(),
+  marketEnabled: z.boolean(),
   time: z.string().refine((value) => REMINDER_TIMES.includes(value), "Escolha um horário entre 08:00 e 21:30"),
 });
 

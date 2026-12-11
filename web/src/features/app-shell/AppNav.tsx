@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Bell, House, Plus, Tags, Target, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, House, Plus, Tags, Target, Wallet, type LucideIcon } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { cn } from "cn";
 
@@ -9,9 +9,9 @@ type NavItem = { to: string; label: string; Icon: LucideIcon; end?: boolean };
 
 /**
  * Menu do desktop, na ordem em que aparece. No celular a barra tem 5 espaços (quatro itens e o
- * "+"), então **Categorias e Lembretes ficam só aqui** (P1 da spec 006): no celular, chega-se a
- * Lembretes pelo sino do cabeçalho (spec 018) e a Categorias pelo link
- * "Gerenciar categorias" na tela de Contas.
+ * "+"), então **Categorias fica só aqui** (P1 da spec 006): no celular, chega-se a ela pelo link
+ * "Gerenciar categorias" na tela de Contas. Notificações (spec 020) não tem item: só o link na tela
+ * de Contas e o cartão de ativação.
  */
 const NAV_ITEMS = {
   home: { to: ROUTES.home, label: "Início", Icon: House, end: true },
@@ -19,7 +19,6 @@ const NAV_ITEMS = {
   accounts: { to: ROUTES.accounts, label: "Contas", Icon: Wallet },
   goals: { to: ROUTES.goals, label: "Metas", Icon: Target },
   categories: { to: ROUTES.categories, label: "Categorias", Icon: Tags },
-  reminders: { to: ROUTES.reminders, label: "Lembretes", Icon: Bell },
 } satisfies Record<string, NavItem>;
 
 const SIDE_NAV_ITEMS: readonly NavItem[] = Object.values(NAV_ITEMS);

@@ -13,13 +13,13 @@ describe("horários do lembrete (RN3)", () => {
 
   it("recusa horários fora da lista com a mesma mensagem da API", () => {
     for (const time of ["22:00", "07:30", "21:15", "9:00", ""]) {
-      const result = reminderSettingsSchema.safeParse({ enabled: true, time });
+      const result = reminderSettingsSchema.safeParse({ enabled: true, time, monthEnabled: true, marketEnabled: true });
       expect(result.success).toBe(false);
       expect(result.error?.issues[0]?.message).toBe("Escolha um horário entre 08:00 e 21:30");
     }
   });
 
   it("aceita um horário válido", () => {
-    expect(reminderSettingsSchema.safeParse({ enabled: false, time: "19:30" }).success).toBe(true);
+    expect(reminderSettingsSchema.safeParse({ enabled: false, time: "19:30", monthEnabled: false, marketEnabled: true }).success).toBe(true);
   });
 });

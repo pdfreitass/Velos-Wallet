@@ -86,7 +86,7 @@ export function ReminderDeviceCard({ publicKey }: { publicKey: string }) {
       <section aria-labelledby="aparelho" className={card}>
         <h2 id="aparelho" className="text-lg font-semibold">Este aparelho</h2>
         <p className="text-muted-foreground">
-          No iPhone, os lembretes só funcionam com o Velos instalado. Toque em{" "}
+          No iPhone, as notificações só funcionam com o Velos instalado. Toque em{" "}
           <Share className="inline size-4 align-text-bottom" aria-label="Compartilhar" /> e depois em{" "}
           <strong className="font-medium text-foreground">Adicionar à Tela de Início</strong>. Depois abra o Velos
           pelo ícone e volte aqui.
@@ -118,8 +118,8 @@ export function ReminderDeviceCard({ publicKey }: { publicKey: string }) {
           <h2 id="aparelho" className="text-lg font-semibold">Este aparelho</h2>
           <p className="text-muted-foreground" aria-live="polite">
             {state === "checking" && "Verificando…"}
-            {state === "on" && "Este aparelho recebe os lembretes."}
-            {state === "off" && "Este aparelho ainda não recebe os lembretes."}
+            {state === "on" && "Este aparelho recebe as notificações."}
+            {state === "off" && "Este aparelho ainda não recebe as notificações."}
             {state === "denied" &&
               "As notificações estão bloqueadas para o Velos. Libere nos ajustes do aparelho (Notificações › Velos Wallet) e volte aqui."}
           </p>
