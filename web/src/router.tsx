@@ -40,6 +40,14 @@ export const router = createBrowserRouter([
         ],
       },
       {
+        // Spec 014 (RN10): as páginas legais abrem com OU sem sessão, sem guarda nenhuma. Só elas
+        // aqui: o "*" (não encontrado) continua dentro do RequireAuth.
+        children: [
+          { path: "/privacidade", lazy: () => import("@/pages/PrivacyPage").then((m) => ({ Component: m.PrivacyPage })) },
+          { path: "/termos", lazy: () => import("@/pages/TermsPage").then((m) => ({ Component: m.TermsPage })) },
+        ],
+      },
+      {
         element: <RequireAuth />,
         children: [
           {
@@ -123,6 +131,7 @@ export const router = createBrowserRouter([
                 path: "/transacoes/:id",
                 lazy: () => import("@/pages/TransactionFormPage").then((m) => ({ Component: m.EditTransactionPage })),
               },
+              { path: "/perfil", lazy: () => import("@/pages/ProfilePage").then((m) => ({ Component: m.ProfilePage })) },
               { path: "*", lazy: () => import("@/pages/NotFoundPage").then((m) => ({ Component: m.NotFoundPage })) },
             ],
           },

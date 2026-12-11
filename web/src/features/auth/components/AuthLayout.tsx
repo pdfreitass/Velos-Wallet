@@ -3,6 +3,7 @@ import { Link, Outlet } from "react-router";
 import { VelosMark } from "@/components/brand/VelosMark";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { BrandPanel } from "@/features/auth/components/BrandPanel";
+import { ROUTES } from "@/lib/auth/routes";
 
 /**
  * Layout de /entrar e /cadastro. Desktop: painel da marca + formulário (5/6).
@@ -27,6 +28,15 @@ export function AuthLayout() {
         <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-start pt-12 lg:justify-center lg:pt-0">
           <Outlet />
         </main>
+
+        <footer className="mx-auto mt-8 flex w-full max-w-sm justify-center gap-6 text-sm text-muted-foreground">
+          <Link to={ROUTES.privacy} className="inline-flex min-h-11 items-center hover:text-foreground hover:underline">
+            Privacidade
+          </Link>
+          <Link to={ROUTES.terms} className="inline-flex min-h-11 items-center hover:text-foreground hover:underline">
+            Termos de uso
+          </Link>
+        </footer>
       </div>
     </div>
   );

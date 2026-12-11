@@ -57,6 +57,18 @@ export function useSendTestPush() {
   });
 }
 
+/**
+ * Ao encerrar a conta (spec 014): o servidor já apagou as inscrições, e a sessão já não existe.
+ * Só o navegador deixa de esperar notificações; não há chamada à API (daria 401).
+ */
+export async function forgetThisDevice(): Promise<void> {
+  try {
+    await (await currentSubscription())?.unsubscribe();
+  } catch {
+    // De propósito: a conta já foi encerrada no servidor.
+  }
+}
+
 /** Tempo máximo que o "Sair" espera pelo servidor antes de sair mesmo assim. */
 const RELEASE_TIMEOUT_MS = 3000;
 

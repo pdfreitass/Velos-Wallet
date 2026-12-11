@@ -156,7 +156,18 @@ export function TransactionForm({ accounts, categories, transaction, preset, foo
         />
       ) : null}
 
-      <FormField id="description" label="Descrição (opcional)" error={errors.description?.message}>
+      <FormField
+        id="description"
+        label="Descrição (opcional)"
+        error={errors.description?.message}
+        describedBy="description-hint"
+        footer={
+          // Spec 014: a descrição é texto livre; dado sensível (saúde, por exemplo) não precisa estar aqui.
+          <p id="description-hint" className="text-sm text-muted-foreground">
+            Evite anotar dados sensíveis, como de saúde.
+          </p>
+        }
+      >
         {(field) => (
           <Input
             {...field}

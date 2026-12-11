@@ -36,6 +36,12 @@ const OWN_MESSAGES = new Set([
   "conflict",
   // Spec 021: a mesma chave de idempotência com outro conteúdo (a API explica o que fazer).
   "idempotency_mismatch",
+  // Spec 014 (LGPD): perfil, exportação e encerramento da conta.
+  "wrong_password",
+  "no_email",
+  "invalid_format",
+  "export_too_large",
+  "profile_not_found",
   // Importação de extrato (spec 015): a mensagem diz o que fazer com o arquivo.
   "import_too_large",
   "import_unrecognized_format",

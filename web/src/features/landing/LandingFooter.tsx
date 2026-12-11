@@ -1,5 +1,11 @@
+import { Link } from "react-router";
+
 import { InstagramIcon } from "@/components/brand/InstagramIcon";
 import { VelosMark } from "@/components/brand/VelosMark";
+import { ROUTES } from "@/lib/auth/routes";
+
+const docLink =
+  "inline-flex min-h-11 items-center rounded-md text-muted-foreground hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none";
 
 export function LandingFooter() {
   return (
@@ -24,6 +30,14 @@ export function LandingFooter() {
             @veloswallet
             <span className="sr-only">no Instagram (abre em outra aba)</span>
           </a>
+          <nav aria-label="Documentos" className="flex gap-4">
+            <Link to={ROUTES.privacy} className={docLink}>
+              Privacidade
+            </Link>
+            <Link to={ROUTES.terms} className={docLink}>
+              Termos de uso
+            </Link>
+          </nav>
           <p className="text-muted-foreground">© {new Date().getFullYear()} Velos Wallet</p>
         </div>
       </div>

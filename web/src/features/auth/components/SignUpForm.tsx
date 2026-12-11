@@ -212,6 +212,20 @@ export function SignUpForm({ next }: { next: string }) {
 
       <GoogleSignIn next={next} />
 
+      {/* Spec 014 (CDC, art. 46): o contrato fica à vista antes de criar a conta. Em outra aba, para
+          quem lê antes de criar não perder o que já digitou. */}
+      <p className="text-center text-sm text-muted-foreground">
+        Ao criar a conta, você concorda com os{" "}
+        <Link to={ROUTES.terms} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          termos de uso<span className="sr-only"> (abre em outra aba)</span>
+        </Link>{" "}
+        e com a{" "}
+        <Link to={ROUTES.privacy} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          política de privacidade<span className="sr-only"> (abre em outra aba)</span>
+        </Link>
+        .
+      </p>
+
       <p className="text-center text-sm text-muted-foreground">
         Já tem conta?{" "}
         <Link to={withNext(ROUTES.signIn, next)} className={linkClass}>

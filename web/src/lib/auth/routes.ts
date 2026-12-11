@@ -26,6 +26,11 @@ export const ROUTES = {
   simulation: "/simular",
   /** Specs 018 e 020: a página Notificações, sem item no menu (link na tela de Contas). */
   reminders: "/notificacoes",
+  /** Spec 014 (LGPD): nome, exportar os dados e encerrar a conta. */
+  profile: "/perfil",
+  /** Spec 014: páginas públicas, abertas com ou sem sessão. */
+  privacy: "/privacidade",
+  terms: "/termos",
 } as const;
 
 export const accountPath = (id: string) => `${ROUTES.accounts}/${id}`;
