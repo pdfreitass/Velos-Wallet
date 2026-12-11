@@ -1,0 +1,107 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Velos.Application.Abstractions;
+using Velos.Application.Common;
+using Velos.Application.Reminders;
+
+namespace Velos.Infrastructure.Persistence;
+
+/// <summary>
+/// Preferências e aparelhos pela sessão do usuário (RLS). Toda query filtra <c>user_id = {userId}</c>
+/// além da RLS. Gravar aparelho passa pela função <c>save_push_subscription</c> (RN7, 0017).
+/// </summary>
+internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore> logger) : IReminderStore
+{
+    /// <summary>Teto defensivo: ninguém tem mais aparelhos do que isto.</summary>
+    private const int MaxDevices = 20;
+
+    public Task<Result<ReminderState>> GetAsync(Guid userId, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync(logger, "ler lembretes", () =>
+            session.AsUserAsync(async (db, ct) =>
+            {
+                var settings = await db.Database.SqlQuery<SettingsRow>($"""
+                    select enabled as "Enabled", remind_at as "RemindAt"
+                    from public.reminder_settings where user_id = {userId}
+                    """).SingleOrDefaultAsync(ct);
+                var devices = await db.Database.SqlQuery<int>($"""
+                    select count(*)::int as "Value" from public.push_subscriptions where user_id = {userId}
+                    """).SingleAsync(ct);
+                return new ReminderState(settings is null ? null : new ReminderSettings(settings.Enabled, settings.RemindAt), devices);
+            }, cancellationToken));
+
+    public Task<Result<Unit>> SaveSettingsAsync(Guid userId, ReminderSettings settings, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync(logger, "salvar lembretes", async () =>
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            await session.AsUserAsync(
+                (db, ct) => db.Database.ExecuteSqlAsync($"""
+                    insert into public.reminder_settings (user_id, enabled, remind_at)
+                    values ({userId}, {settings.Enabled}, {settings.Time})
+                    on conflict (user_id) do update set enabled = excluded.enabled, remind_at = excluded.remind_at
+                    """, ct),
+                cancellationToken);
+            return Unit.Value;
+        });
+
+    public Task<Result<Unit>> SaveDeviceAsync(Guid userId, PushDevice device, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync(logger, "salvar aparelho", async () =>
+        {
+            ArgumentNullException.ThrowIfNull(device);
+            await session.AsUserAsync(async (db, ct) =>
+            {
+                await db.Database.ExecuteSqlAsync(
+                    $"select public.save_push_subscription({device.Endpoint}, {device.P256dh}, {device.Auth})", ct);
+                // Primeiro aparelho: as preferências padrão (ligado, 21:00). Se já existiam, ficam como estão.
+                return await db.Database.ExecuteSqlAsync($"""
+                    insert into public.reminder_settings (user_id) values ({userId}) on conflict (user_id) do nothing
+                    """, ct);
+            }, cancellationToken);
+            return Unit.Value;
+        });
+
+    public Task<Result<bool>> RemoveDeviceAsync(Guid userId, string endpoint, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync(logger, "remover aparelho", async () =>
+        {
+            var deleted = await session.AsUserAsync(
+                (db, ct) => db.Database.ExecuteSqlAsync($"""
+                    delete from public.push_subscriptions where user_id = {userId} and endpoint = {endpoint}
+                    """, ct),
+                cancellationToken);
+            return deleted > 0;
+        });
+
+    public Task<Result<IReadOnlyList<PushTarget>>> ListDevicesAsync(Guid userId, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync<IReadOnlyList<PushTarget>>(logger, "listar aparelhos", async () =>
+        {
+            var rows = await session.AsUserAsync(
+                (db, ct) => db.Database.SqlQuery<TargetRow>($"""
+                    select user_id as "UserId", endpoint as "Endpoint", p256dh as "P256dh", auth as "Auth"
+                    from public.push_subscriptions where user_id = {userId}
+                    order by created_at
+                    limit {MaxDevices}
+                    """).ToListAsync(ct),
+                cancellationToken);
+            return rows.Select(row => row.ToTarget()).ToList();
+        });
+
+    private sealed class SettingsRow
+    {
+        public bool Enabled { get; init; }
+
+        public TimeOnly RemindAt { get; init; }
+    }
+}
+
+/// <summary>Linha de <c>push_subscriptions</c>, também usada pelo agendador.</summary>
+internal sealed class TargetRow
+{
+    public Guid UserId { get; init; }
+
+    public required string Endpoint { get; init; }
+
+    public required string P256dh { get; init; }
+
+    public required string Auth { get; init; }
+
+    public PushTarget ToTarget() => new(UserId, Endpoint, P256dh, Auth);
+}

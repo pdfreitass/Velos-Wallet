@@ -1,0 +1,102 @@
+using Velos.Application.Abstractions;
+using Velos.Application.Common;
+using Velos.Application.Reminders;
+using Velos.Domain.Reminders;
+
+namespace Velos.Application.Tests.Reminders;
+
+internal sealed class FakeReminderStore : IReminderStore
+{
+    public ReminderSettings? Settings { get; set; }
+
+    public List<PushTarget> Devices { get; } = [];
+
+    public List<string> Removed { get; } = [];
+
+    public Task<Result<ReminderState>> GetAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success(new ReminderState(Settings, Devices.Count(device => device.UserId == userId))));
+
+    public Task<Result<Unit>> SaveSettingsAsync(Guid userId, ReminderSettings settings, CancellationToken cancellationToken)
+    {
+        Settings = settings;
+        return Task.FromResult(Result.Ok());
+    }
+
+    public Task<Result<Unit>> SaveDeviceAsync(Guid userId, PushDevice device, CancellationToken cancellationToken)
+    {
+        Devices.RemoveAll(existing => existing.Endpoint == device.Endpoint);
+        Devices.Add(new PushTarget(userId, device.Endpoint, device.P256dh, device.Auth));
+        Settings ??= new ReminderSettings(true, ReminderRules.DefaultTime);
+        return Task.FromResult(Result.Ok());
+    }
+
+    public Task<Result<bool>> RemoveDeviceAsync(Guid userId, string endpoint, CancellationToken cancellationToken)
+    {
+        Removed.Add(endpoint);
+        var removed = Devices.RemoveAll(device => device.UserId == userId && device.Endpoint == endpoint) > 0;
+        return Task.FromResult(Result.Success(removed));
+    }
+
+    public Task<Result<IReadOnlyList<PushTarget>>> ListDevicesAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success<IReadOnlyList<PushTarget>>(Devices.Where(device => device.UserId == userId).ToList()));
+}
+
+internal sealed class FakeReminderJobStore : IReminderJobStore
+{
+    public List<DueReminder> Due { get; } = [];
+
+    public List<PushTarget> Targets { get; } = [];
+
+    public List<string> Forgotten { get; } = [];
+
+    public DateTimeOffset? ClaimedAt { get; private set; }
+
+    public Task<IReadOnlyList<DueReminder>> ClaimDueAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ClaimedAt = now;
+        return Task.FromResult<IReadOnlyList<DueReminder>>(Due);
+    }
+
+    public Task<IReadOnlyList<PushTarget>> TargetsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PushTarget>>(Targets.Where(target => userIds.Contains(target.UserId)).ToList());
+
+    public Task ForgetAsync(string endpoint, CancellationToken cancellationToken)
+    {
+        Forgotten.Add(endpoint);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakePushSender : IPushSender
+{
+    public bool IsConfigured { get; set; } = true;
+
+    public string? PublicKey => IsConfigured ? "BPUBLICA" : null;
+
+    /// <summary>Resposta por endereço; o padrão é entregue.</summary>
+    public Dictionary<string, PushOutcome> Outcomes { get; } = [];
+
+    public List<(PushTarget Target, ReminderMessage Message)> Sent { get; } = [];
+
+    public Task<PushOutcome> SendAsync(PushTarget target, ReminderMessage message, CancellationToken cancellationToken)
+    {
+        Sent.Add((target, message));
+        return Task.FromResult(Outcomes.GetValueOrDefault(target.Endpoint, PushOutcome.Delivered));
+    }
+}
+
+internal static class PushSamples
+{
+    public const string AppleEndpoint = "https://web.push.apple.com/QGuQyavXutnMrd2yTkNoLnobO2BJ2tWlU2O7xhBcWpUj";
+
+    public const string ChromeEndpoint = "https://fcm.googleapis.com/fcm/send/dOFHnVjhxi0:APA91bH";
+
+    // As chaves do navegador do exemplo do RFC 8291.
+    public const string P256dh = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
+
+    public const string Auth = "BTBZMqHH6r4Tts7J_aSIgg";
+
+    public static PushDevice Device(string endpoint = AppleEndpoint) => new(endpoint, P256dh, Auth);
+
+    public static PushTarget Target(Guid userId, string endpoint = AppleEndpoint) => new(userId, endpoint, P256dh, Auth);
+}

@@ -12,6 +12,7 @@ using Velos.Application.Auth.SignIn;
 using Velos.Application.Auth.SignOut;
 using Velos.Application.Auth.SignUp;
 using Velos.Application.Profiles;
+using Velos.Application.Reminders;
 using Velos.Application.Simulation;
 using Velos.Application.Statements;
 using Velos.Application.Transactions;
@@ -73,6 +74,13 @@ public static class DependencyInjection
         services.AddScoped<AddContributionHandler>();
         services.AddScoped<UpdateContributionHandler>();
         services.AddScoped<DeleteContributionHandler>();
+
+        services.AddScoped<GetReminderSettingsHandler>();
+        services.AddScoped<SaveReminderSettingsHandler>();
+        services.AddScoped<SavePushDeviceHandler>();
+        services.AddScoped<RemovePushDeviceHandler>();
+        services.AddScoped<SendTestPushHandler>();
+        services.AddScoped<DailyReminderJob>();
 
         return services;
     }

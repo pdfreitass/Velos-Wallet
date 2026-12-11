@@ -1,0 +1,40 @@
+namespace Velos.Domain.Reminders;
+
+/// <summary>
+/// RN2 e RN3 da spec 018. A mesma faixa está na check de <c>reminder_settings.remind_at</c> (0017) e
+/// no Zod do front (<c>web/src/lib/validations/reminders.ts</c>). Horário de Brasília em tudo.
+/// </summary>
+public static class ReminderRules
+{
+    public const int StepMinutes = 30;
+
+    /// <summary>RN3: padrão do lembrete diário.</summary>
+    public static readonly TimeOnly DefaultTime = new(21, 0);
+
+    public static readonly TimeOnly EarliestTime = new(8, 0);
+
+    public static readonly TimeOnly LatestTime = new(21, 30);
+
+    /// <summary>RN2: a partir daqui nada é enviado até as 08:00 do dia seguinte.</summary>
+    public static readonly TimeOnly QuietFrom = new(22, 0);
+
+    /// <summary>RN3: de 08:00 a 21:30, de 30 em 30 minutos, sem segundos.</summary>
+    public static bool IsValidTime(TimeOnly time) =>
+        time >= EarliestTime
+        && time <= LatestTime
+        && time.Ticks % (TimeSpan.TicksPerMinute * StepMinutes) == 0;
+
+    /// <summary>As opções da tela, na ordem.</summary>
+    public static IReadOnlyList<TimeOnly> AllowedTimes { get; } = BuildAllowedTimes();
+
+    private static TimeOnly[] BuildAllowedTimes()
+    {
+        var times = new List<TimeOnly>();
+        for (var time = EarliestTime; time <= LatestTime; time = time.AddMinutes(StepMinutes))
+        {
+            times.Add(time);
+        }
+
+        return [.. times];
+    }
+}

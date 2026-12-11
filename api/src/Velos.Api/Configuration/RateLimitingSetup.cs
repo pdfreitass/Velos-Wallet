@@ -37,6 +37,12 @@ public static class RateLimitingSetup
     /// </summary>
     public const string SignUpResend = "signup-resend";
 
+    /// <summary>
+    /// "Enviar teste" dos lembretes (spec 018, RN10): 5 a cada 15 minutos por pessoa. Cada um é um
+    /// pedido a um serviço de push de terceiros; sem limite, daria para usar a API para martelá-los.
+    /// </summary>
+    public const string PushTest = "push-test";
+
     /// <summary>Teto geral de qualquer rota /api: 300 por minuto por pessoa (ou por IP, sem sessão).</summary>
     public const int GlobalPermitsPerMinute = 300;
 
@@ -46,6 +52,9 @@ public static class RateLimitingSetup
             options.AddPolicy(Auth, context => PerIp(context, permits: AuthPermitsPerMinute, TimeSpan.FromMinutes(1)));
             options.AddPolicy(PasswordReset, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
             options.AddPolicy(SignUpResend, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
+            options.AddPolicy(PushTest, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
 
             // Teto geral de /api (achado SEC-003 da T15): por pessoa (sub do JWT já validado, pois o
             // UseRateLimiter vem depois do UseAuthentication) ou, sem sessão, por IP. Folgado para o uso

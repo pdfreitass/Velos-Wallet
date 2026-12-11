@@ -5,10 +5,12 @@ using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Velos.Api.Auth;
 using Velos.Api.Configuration;
 using Velos.Api.Http;
+using Velos.Api.Jobs;
 using Velos.Application;
 using Velos.Application.Abstractions;
 using Velos.Domain.Transactions;
 using Velos.Infrastructure;
+using Velos.Infrastructure.Push;
 using Velos.Infrastructure.Supabase;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,7 +58,11 @@ var connectionString = builder.Configuration.GetConnectionString("Velos")
 var supabase = new SupabaseSettings(
     new Uri(builder.Configuration["Supabase:Url"] ?? throw new InvalidOperationException("Configuração 'Supabase:Url' ausente.")),
     builder.Configuration["Supabase:PublishableKey"] ?? throw new InvalidOperationException("Configuração 'Supabase:PublishableKey' ausente."));
-builder.Services.AddInfrastructure(connectionString, supabase);
+// Web Push (spec 018, ADR 0025). A chave privada só existe no .env da VPS (Push__PrivateKey); sem
+// ela os lembretes ficam indisponíveis e o agendador não corre. Chave malformada derruba o arranque.
+var vapid = VapidKeys.Create(builder.Configuration["Push:PrivateKey"], builder.Configuration["App:PublicOrigin"]!);
+builder.Services.AddInfrastructure(connectionString, supabase, vapid);
+builder.Services.AddHostedService<DailyReminderWorker>();
 
 var app = builder.Build();
 
