@@ -24,6 +24,12 @@ updates:
       desenvolvimento:
         dependency-type: development
         update-types: [minor, patch]
+    ignore:
+      # Os tipos do Node acompanham o Node que roda o código: 24 no Dockerfile (node:24-alpine) e no
+      # CI. Uma major nova dos tipos deixaria usar API que o runtime não tem. Trocar o Node primeiro,
+      # depois os tipos, na mesma PR. (Triagem do Dependabot de 2026-12-11, PR #37.)
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
