@@ -81,6 +81,13 @@ public class SecurityHardeningTests
                 select string_agg(p.proname, ',' order by p.proname) from pg_proc p
                 where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'EXECUTE')
                 """));
+            // Encerrar a conta (0024): só o papel próprio, que a API assume depois de reconferir a senha.
+            // Nem authenticated (o papel do Data API), nem service_role, nem os outros velos_*.
+            Assert.Equal("velos_account_closer", await sql.ScalarAsync<string>("""
+                select string_agg(r.rolname, ',' order by r.rolname) from pg_roles r
+                where has_function_privilege(r.oid, 'public.delete_my_account()', 'EXECUTE')
+                  and not r.rolsuper and r.rolname not like 'pg\_%'
+                """));
             // Nada novo nasce aberto: os privilégios padrão do postgres no public não citam anon nem authenticated.
             Assert.Equal(0L, await sql.ScalarAsync<long>("""
                 select count(*) from pg_default_acl d, unnest(d.defaclacl) as item
@@ -236,6 +243,106 @@ public class SecurityHardeningTests
                 where t.tgname in ('transactions_quota', 'goal_contributions_quota')
                 """));
         });
+    }
+
+    [DatabaseFact(RequiresTestUser = true, RequiresFreshUser = true)]
+    public async Task Closing_the_account_erases_only_the_caller()
+    {
+        // Spec 014 (VW-40). Apaga o segundo usuário de teste, que nenhum outro teste toca, numa
+        // transação que é DESFEITA no fim: o usuário volta inteiro para o próximo teste.
+        var fresh = TestDatabase.FreshUserId!.Value;
+        var session = TestDatabase.FreshSessionId!.Value;
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            await AsAnotherUserAsync(sql, fresh);
+            var account = await sql.ScalarAsync<Guid>($"insert into public.accounts (user_id, name, type) values ('{fresh}', 'Encerrar', 'cash') returning id");
+            await sql.SucceedsAsync($"insert into public.transactions (user_id, account_id, type, amount_cents, date) values ('{fresh}', '{account}', 'expense', 100, current_date)");
+
+            // O registro de tentativas desse email (sem FK, só o hash) também tem de sair. O teste usa
+            // o caminho real do bloqueio: o velos_api não lê o schema auth nem a tabela.
+            const string Reserve = "select failed_count from public.reserve_login_attempt('nova@example.com')";
+            await sql.SucceedsAsync("select set_config('role', 'velos_lockout', true)");
+            await sql.SucceedsAsync(Reserve);
+            Assert.Equal(2, await sql.ScalarAsync<int>(Reserve));
+
+            // Como sessão de usuário (o papel do Data API) não executa, nem com a sessão certa.
+            await AsCloserAsync(sql, fresh, session, role: "authenticated");
+            Assert.Equal(Denied, await sql.FailsWithAsync("select public.delete_my_account()"));
+            // Forjar o "sub" sem uma sessão viva dele não basta: sem session_id, ou com uma sessão inventada.
+            await AsCloserAsync(sql, fresh, sessionId: null);
+            Assert.Equal(Denied, await sql.FailsWithAsync("select public.delete_my_account()"));
+            await AsCloserAsync(sql, fresh, Guid.NewGuid());
+            Assert.Equal(Denied, await sql.FailsWithAsync("select public.delete_my_account()"));
+            // A sessão do fresh não serve para apagar o usuário de teste.
+            await AsCloserAsync(sql, TestDatabase.TestUserId!.Value, session);
+            Assert.Equal(Denied, await sql.FailsWithAsync("select public.delete_my_account()"));
+
+            await AsCloserAsync(sql, fresh, session);
+            await sql.SucceedsAsync("select public.delete_my_account()");
+
+            // O flow_state do PKCE (sem FK) saiu: o velos_api não lê o auth, mas a estatística da
+            // transação conta a linha apagada (a fixture do test-db.ps1 pôs uma).
+            Assert.True(await sql.ScalarAsync<long>("""
+                select coalesce(sum(n_tup_del), 0)::bigint from pg_stat_xact_all_tables
+                where schemaname = 'auth' and relname = 'flow_state'
+                """) >= 1);
+
+            await sql.SucceedsAsync("select set_config('role', 'authenticated', true)");
+            await AsAnotherUserAsync(sql, fresh);
+            Assert.Equal(0L, await sql.ScalarAsync<long>($"""
+                select (select count(*) from public.profiles where id = '{fresh}')
+                     + (select count(*) from public.accounts where user_id = '{fresh}')
+                     + (select count(*) from public.transactions where user_id = '{fresh}')
+                     + (select count(*) from public.categories where user_id = '{fresh}')
+                     + (select count(*) from public.reminder_settings where user_id = '{fresh}')
+                """));
+
+            // Sem o registro antigo, a próxima tentativa recomeça do 1 (e não do 3).
+            await sql.SucceedsAsync("select set_config('role', 'velos_lockout', true)");
+            Assert.Equal(1, await sql.ScalarAsync<int>(Reserve));
+
+            // Quem chamou foi só o fresh: o usuário de teste continua com o perfil.
+            await sql.SucceedsAsync("select set_config('role', 'authenticated', true)");
+            await AsTestUserAsync(sql);
+            Assert.Equal(1L, await sql.ScalarAsync<long>("select count(*) from public.profiles where id = @u"));
+            Assert.False(await sql.ScalarAsync<bool>("select has_function_privilege('anon', 'public.delete_my_account()', 'EXECUTE')"));
+        });
+    }
+
+    /// <summary>
+    /// O que sai na exportação é a tabela inteira (<c>to_jsonb(linha) - 'user_id'</c>). Uma coluna
+    /// nova sairia sem ninguém decidir: este teste obriga a decidir (revisão de segurança da spec 014).
+    /// Se a coluna nova não é para o titular ver, tire-a no MyAccountStore.ExportJsonAsync.
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task The_exported_columns_are_a_decision_not_an_accident()
+    {
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            Assert.Equal(ExportedColumns, await sql.ScalarAsync<string>("""
+                select string_agg(c.relname || '.' || a.attname, ',' order by c.relname, a.attnum)
+                from pg_attribute a join pg_class c on c.oid = a.attrelid
+                where c.relnamespace = 'public'::regnamespace and a.attnum > 0 and not a.attisdropped
+                  and c.relname in ('profiles', 'accounts', 'categories', 'transactions', 'goals', 'goal_contributions', 'reminder_settings')
+                """));
+        });
+    }
+
+    private const string ExportedColumns =
+        "accounts.id,accounts.user_id,accounts.name,accounts.type,accounts.initial_balance_cents,accounts.created_at,accounts.updated_at,accounts.credit_limit_cents,accounts.closing_day,accounts.due_day,"
+        + "categories.id,categories.user_id,categories.name,categories.type,categories.color,categories.icon,categories.created_at,categories.updated_at,"
+        + "goal_contributions.id,goal_contributions.user_id,goal_contributions.goal_id,goal_contributions.amount_cents,goal_contributions.date,goal_contributions.created_at,goal_contributions.updated_at,"
+        + "goals.id,goals.user_id,goals.name,goals.target_cents,goals.deadline,goals.created_at,goals.updated_at,"
+        + "profiles.id,profiles.name,profiles.currency,profiles.created_at,profiles.updated_at,"
+        + "reminder_settings.user_id,reminder_settings.enabled,reminder_settings.remind_at,reminder_settings.last_sent_on,reminder_settings.created_at,reminder_settings.updated_at,reminder_settings.market_enabled,reminder_settings.market_last_sent_on,reminder_settings.month_enabled,reminder_settings.month_last_sent_on,"
+        + "transactions.id,transactions.user_id,transactions.account_id,transactions.category_id,transactions.type,transactions.amount_cents,transactions.description,transactions.date,transactions.transfer_account_id,transactions.created_at,transactions.updated_at,transactions.import_id,transactions.installment_group_id,transactions.installment_number,transactions.installment_count";
+
+    private static Task<bool> AsCloserAsync(DbRules.Sql sql, Guid userId, Guid? sessionId, string role = "velos_account_closer")
+    {
+        var claims = sessionId is null
+            ? $$"""{"sub":"{{userId}}","role":"authenticated"}"""
+            : $$"""{"sub":"{{userId}}","role":"authenticated","session_id":"{{sessionId}}"}""";
+        return sql.SucceedsAsync($"select set_config('role', '{role}', true), set_config('request.jwt.claims', '{claims}', true)");
     }
 
     private static Task<bool> AsAnotherUserAsync(DbRules.Sql sql, Guid userId) =>

@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<UserDbSession>();
         services.AddScoped<ILoginLockout, LoginLockoutStore>();
         services.AddScoped<IProfileReader, ProfileReader>();
+        services.AddScoped<IMyAccountStore, MyAccountStore>();
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<ICategoryStore, CategoryStore>();
         services.AddScoped<ITransactionStore, TransactionStore>();

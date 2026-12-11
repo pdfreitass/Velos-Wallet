@@ -50,6 +50,12 @@ public static class RateLimitingSetup
     /// </summary>
     public const string Import = "import";
 
+    /// <summary>
+    /// Baixar os próprios dados (spec 014, revisão de segurança): uma exportação montada por vez na
+    /// API inteira, e até 3 na fila. Cada uma pode ocupar dezenas de MB de memória (o contêiner tem
+    /// 512 MB); a fila curta segura o abuso sem recusar quem baixa de verdade, que é raro.
+    /// </summary>
+    public const string Export = "export";
 
     /// <summary>Teto geral de qualquer rota /api: 300 por minuto por pessoa (ou por IP, sem sessão).</summary>
     public const int GlobalPermitsPerMinute = 300;
@@ -63,6 +69,12 @@ public static class RateLimitingSetup
             options.AddPolicy(Import, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            options.AddPolicy(Export, _ => RateLimitPartition.GetConcurrencyLimiter(
+                "export",
+                _ => new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = 1, QueueLimit = 3, QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                }));
             options.AddPolicy(PushTest, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));

@@ -16,4 +16,6 @@ internal sealed class HttpUserContext(IHttpContextAccessor accessor) : IUserCont
             : throw new InvalidOperationException("Request sem usuário autenticado (claim 'sub').");
 
     public string? Email => Principal?.FindFirstValue("email");
+
+    public string? SessionId => Principal?.FindFirstValue("session_id");
 }

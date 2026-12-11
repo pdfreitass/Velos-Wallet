@@ -31,6 +31,9 @@ public static class DependencyInjection
         services.AddScoped<SignUpHandler>();
         services.AddScoped<SignOutHandler>();
         services.AddScoped<GetCurrentProfileHandler>();
+        services.AddScoped<UpdateProfileHandler>();
+        services.AddScoped<ExportMyDataHandler>();
+        services.AddScoped<DeleteMyAccountHandler>();
         services.AddScoped<RequestPasswordResetHandler>();
         services.AddScoped<ConfirmPasswordResetHandler>();
         services.AddScoped<ChangePasswordHandler>();

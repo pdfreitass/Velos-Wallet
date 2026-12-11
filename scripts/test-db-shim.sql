@@ -17,7 +17,10 @@ create table auth.users (
 );
 create table auth.sessions (id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade);
-create table auth.refresh_tokens (id bigserial primary key, session_id uuid references auth.sessions (id) on delete cascade);
+create table auth.refresh_tokens (id bigserial primary key, user_id varchar(255),
+  session_id uuid references auth.sessions (id) on delete cascade);
+-- Como em produção: user_id sem FK (o PKCE do Google; a 0024 apaga à mão).
+create table auth.flow_state (id uuid primary key default gen_random_uuid(), user_id uuid);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$

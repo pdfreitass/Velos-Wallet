@@ -124,6 +124,8 @@ internal sealed class FakeUserContext : IUserContext
     public Guid UserId { get; init; } = DefaultUserId;
 
     public string? Email => "pedro@example.com";
+
+    public string? SessionId => "33333333-3333-3333-3333-333333333333";
 }
 
 internal static class Sessions

@@ -57,6 +57,24 @@ public sealed class UserDbSession(VelosDbContext db, IUserContext user)
         CancellationToken cancellationToken = default) =>
         RunAsync("velos_lockout", NoUserClaims, work, cancellationToken);
 
+    /// <summary>
+    /// Executa <paramref name="work"/> no papel <c>velos_account_closer</c> (migration 0024), com os
+    /// claims do usuário da request E o id da sessão dele: <c>delete_my_account</c> só roda assim, e
+    /// só depois de a senha ser reconferida (spec 014, RN4; ADR 0030).
+    /// </summary>
+    public Task<T> AsAccountCloserAsync<T>(
+        Func<VelosDbContext, CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default)
+    {
+        if (!user.IsAuthenticated)
+        {
+            throw new InvalidOperationException("Encerrar a conta pedido sem usuário autenticado.");
+        }
+
+        var claims = JsonSerializer.Serialize(new SessionClaims(user.UserId, "authenticated", user.Email, user.SessionId));
+        return RunAsync("velos_account_closer", claims, work, cancellationToken);
+    }
+
     private async Task<T> RunAsync<T>(
         string role,
         string claimsJson,
@@ -78,11 +96,14 @@ public sealed class UserDbSession(VelosDbContext db, IUserContext user)
     }
 
     /// <summary>
-    /// Só o que a RLS e as funções do banco usam: auth.uid() lê "sub" e
-    /// clear_my_login_failures() lê "email". Montado a partir do JWT validado.
+    /// Só o que a RLS e as funções do banco usam: auth.uid() lê "sub",
+    /// clear_my_login_failures() lê "email" e delete_my_account() lê "session_id". Montado a partir
+    /// do JWT validado.
     /// </summary>
     private sealed record SessionClaims(
         [property: JsonPropertyName("sub")] Guid Sub,
         [property: JsonPropertyName("role")] string Role,
-        [property: JsonPropertyName("email")] string? Email);
+        [property: JsonPropertyName("email")] string? Email,
+        [property: JsonPropertyName("session_id"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? SessionId = null);
 }

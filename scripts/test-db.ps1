@@ -48,6 +48,7 @@ $superPassword = New-RandomSecret
 $apiPassword = New-RandomSecret
 $testUser = [guid]::NewGuid().ToString()
 $freshUser = [guid]::NewGuid().ToString()
+$freshSession = [guid]::NewGuid().ToString()
 
 docker rm -f $Container 2>$null | Out-Null
 docker run -d --name $Container -e "POSTGRES_PASSWORD=$superPassword" -p "127.0.0.1:${Port}:5432" postgres:17-alpine | Out-Null
@@ -76,18 +77,22 @@ alter role velos_api password '$apiPassword';
 insert into auth.users (id, email, raw_user_meta_data)
 values ('$testUser', 'teste@example.com', '{"full_name":"Conta de teste"}'),
        ('$freshUser', 'nova@example.com', '{}');
+-- Spec 014: encerrar a conta exige uma sessão viva do usuário; o flow_state (sem FK) também sai.
+insert into auth.sessions (id, user_id) values ('$freshSession', '$freshUser');
+insert into auth.flow_state (user_id) values ('$freshUser');
 "@ 'contas de teste'
 
     $env:ConnectionStrings__Velos = "Host=127.0.0.1;Port=$Port;Database=postgres;Username=velos_api;Password=$apiPassword;SSL Mode=Disable"
     $env:Tests__UserId = $testUser
     $env:Tests__FreshUserId = $freshUser
+    $env:Tests__FreshSessionId = $freshSession
 
     $target = if ($All) { Join-Path $root 'api' } else { Join-Path $root 'api/tests/Velos.Infrastructure.IntegrationTests' }
     dotnet test $target --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Há testes falhando.' }
 }
 finally {
-    Remove-Item Env:ConnectionStrings__Velos, Env:Tests__UserId, Env:Tests__FreshUserId -ErrorAction SilentlyContinue
+    Remove-Item Env:ConnectionStrings__Velos, Env:Tests__UserId, Env:Tests__FreshUserId, Env:Tests__FreshSessionId -ErrorAction SilentlyContinue
     if ($Keep) {
         Write-Host "Banco mantido em 127.0.0.1:$Port (container $Container). Apague com: docker rm -f $Container"
     }
