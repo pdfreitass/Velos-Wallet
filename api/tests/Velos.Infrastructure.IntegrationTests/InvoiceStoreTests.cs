@@ -33,13 +33,13 @@ public class InvoiceStoreTests
             // Outra conta não entra.
             await AddAsync(me, new(TransactionType.Expense, 77_000, Closing, null, checking, null, null));
             // Parcelada: só a parcela do período.
-            await AddAsync(me, new(TransactionType.Expense, 65_000, new DateOnly(2001, 12, 10), "Cirurgia", card, null, null, 2));
+            await AddAsync(me, new(TransactionType.Expense, 65_000, new DateOnly(2001, 12, 10), "Notebook", card, null, null, 2));
 
             var period = (await me.Invoices.GetPeriodAsync(me.UserId, card, Start, Closing, default)).Value;
 
             Assert.Equal(10_000 + 20_000 - 3_000 + 32_500, period.TotalCents);
             Assert.Equal(50_000, period.PaymentsCents);
-            Assert.Equal(["Dia do fechamento", "Estorno", "Cirurgia", "Primeiro dia"], period.Items.Select(i => i.Description));
+            Assert.Equal(["Dia do fechamento", "Estorno", "Notebook", "Primeiro dia"], period.Items.Select(i => i.Description));
             Assert.Equal((1, 2), (period.Items[2].InstallmentNumber!.Value, period.Items[2].InstallmentCount!.Value));
             Assert.Equal("Pagamento", Assert.Single(period.Payments).Description);
         }

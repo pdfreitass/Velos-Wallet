@@ -10,11 +10,11 @@
 ## Problema
 
 O cartão "Saldo total" do painel soma todas as contas que não são cartão: conta corrente, dinheiro **e
-poupança**. Dinheiro guardado para um objetivo (ex.: a caixinha da viagem a Friburgo) aparece como se
+poupança**. Dinheiro guardado para um objetivo (ex.: a caixinha de uma viagem) aparece como se
 estivesse livre para gastar, e a pessoa acha que tem mais folga do que tem.
 
-Caso real (2026-12-10): o painel mostrava R$ 390,37, mas R$ 250,00 eram a caixinha da viagem. O que dava
-para gastar era R$ 140,37 (Nubank + Caju).
+Exemplo (valores fictícios): o painel mostra R$ 900,00, mas R$ 500,00 são a caixinha da viagem. O que dá
+para gastar é R$ 400,00 (conta corrente + vale-refeição).
 
 Objetivo da VISAO: **saber para onde vai o dinheiro** e **não ser surpreendido no fim do mês**.
 
@@ -36,7 +36,7 @@ Objetivo da VISAO: **saber para onde vai o dinheiro** e **não ser surpreendido 
 ### Fora (explicitamente)
 - Investimentos com rendimento, cotação ou aplicação (o Velos só tem o tipo Poupança). Por isso o nome é
   "Guardado", não "Investido".
-- Um tipo de conta "Benefício" (vale-refeição, Caju) separado do disponível: fica como ideia.
+- Um tipo de conta "Benefício" (vale-refeição) separado do disponível: fica como ideia.
 - Mudar os tipos de conta ou o cálculo de saldo de cada conta.
 
 ## Regras de negócio
@@ -58,8 +58,8 @@ Em 375 px a linha "Guardado" cabe numa linha só. Textos em português do Brasil
 
 ## Critérios de aceite
 
-- [ ] **CA1** — Com Nubank R$ 127,88, Caju R$ 12,49, Cresol R$ 0,00 e a caixinha R$ 250,00, o painel
-  mostra "Disponível R$ 140,37" e "Guardado: R$ 250,00".
+- [ ] **CA1** — Com a conta corrente R$ 350,00, o vale-refeição R$ 50,00, outra conta R$ 0,00 e a caixinha
+  R$ 500,00, o painel mostra "Disponível R$ 400,00" e "Guardado: R$ 500,00".
 - [ ] **CA2** — Tocar em "Guardado" abre a lista de contas na secção de poupanças.
 - [ ] **CA3** — Sem nenhuma poupança, a linha "Guardado" não aparece.
 - [ ] **CA4** — Disponível negativo aparece com sinal e o texto "Saldo negativo", não só em vermelho.
@@ -70,6 +70,6 @@ Em 375 px a linha "Guardado" cabe numa linha só. Textos em português do Brasil
 
 ## Perguntas em aberto
 
-- [ ] **1.** O Caju (benefício) entra no disponível? Proposta: sim, por agora; um tipo "Benefício" fica
+- [ ] **1.** O vale-refeição (benefício) entra no disponível? Proposta: sim, por agora; um tipo "Benefício" fica
   para depois.
 - [ ] **2.** O nome: "Disponível" ou manter "Saldo total"?

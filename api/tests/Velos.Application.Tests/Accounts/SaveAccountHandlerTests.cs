@@ -125,7 +125,7 @@ public class SaveAccountHandlerTests
     public async Task Card_keeps_its_limit_and_days()
     {
         var result = await Create.HandleAsync(
-            new CreateAccountCommand("Cartão Cresol", AccountType.CreditCard, -152_741, 250_000, 27, 7), default);
+            new CreateAccountCommand("Cartão", AccountType.CreditCard, -120_000, 250_000, 27, 7), default);
 
         var saved = _store.Find(result.Value)!;
         Assert.Equal((250_000L, 27, 7), (saved.CreditLimitCents!.Value, saved.ClosingDay!.Value, saved.DueDay!.Value));

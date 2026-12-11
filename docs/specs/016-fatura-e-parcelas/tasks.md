@@ -20,7 +20,7 @@
 - [x] **T3** — `Installments` (divisão com sobra na 1ª; datas a partir da compra) + testes
   - Verificação: CA1 (650 em 2x), CA2 (100 em 3x = 33,34 + 33,33 + 33,33), CA3 (31/01 → 28/02 → 31/03); soma das parcelas = total para vários valores.
 - [x] **T4** — `InvoiceCalendar` (fechamento no fim do mês, período, vencimento, fatura por mês) + regras do cartão em `AccountRules` + testes
-  - Verificação: CA4 (compra no dia do fechamento e no dia seguinte), RN2 (dia 31 em fevereiro), RN4 (vencimento antes e depois do fechamento); Cresol: fecha 27, vence 7 → compra de 10/12 cai na fatura de janeiro/2027.
+  - Verificação: CA4 (compra no dia do fechamento e no dia seguinte), RN2 (dia 31 em fevereiro), RN4 (vencimento antes e depois do fechamento); cartão que fecha 27 e vence 7 → compra de 10/12 cai na fatura de janeiro/2027.
 
 ## Contas (cartão)
 - [x] **T5** — API: limite, fechamento e vencimento em criar/editar/ler conta; a lista devolve usado e disponível
