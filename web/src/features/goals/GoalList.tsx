@@ -44,7 +44,7 @@ function GoalSection({ id, title, goals }: { id: string; title: string; goals: G
         {title}
       </h2>
       {/* No desktop os cartões se dividem em duas colunas: um só por linha deixaria metade da tela vazia. */}
-      <ul className="grid gap-3 lg:grid-cols-2 lg:items-start">
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
         {goals.map((goal) => (
           <li key={goal.id}>
             <GoalCard goal={goal} />

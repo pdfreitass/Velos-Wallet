@@ -220,6 +220,12 @@
     scrollbar-color: var(--border) transparent;
     /* O Safari no iPhone aumenta o texto sozinho ao virar o aparelho; o layout já é fluido. */
     -webkit-text-size-adjust: 100%;
+    /*
+     * Rede de segurança: a página nunca rola para os lados. Algo mais largo que a tela fica cortado
+     * em vez de a tela inteira escorregar. `clip` (e não `hidden`) não cria área de rolagem, e o
+     * `sticky` continua a funcionar. Quem acha o que passa da borda é o e2e/layout.spec.ts.
+     */
+    overflow-x: clip;
   }
   /* Partes que o navegador desenha também levam a identidade. */
   ::selection {

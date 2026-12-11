@@ -16,14 +16,15 @@ import type { TransactionMonth } from "./types";
  */
 export function MonthTotals({ data, filtered }: { data: TransactionMonth; filtered: boolean }) {
   const suffix = filtered ? " do mês" : "";
+  // Em ecrãs estreitos (iPhone com "Zoom de ecrã") os cartões empilham: valores grandes não cabem lado a lado.
   return (
-    <dl className="grid grid-cols-2 gap-3">
+    <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
       <div className="rounded-xl border border-border bg-card p-4">
         <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <ArrowDownLeft className="size-4 text-income" aria-hidden="true" />
           Receitas{suffix}
         </dt>
-        <dd className="mt-1 text-lg font-semibold tabular-nums text-income">
+        <dd className="mt-1 text-base font-semibold tabular-nums text-income min-[400px]:text-lg">
           {formatSignedCurrency(data.incomeCents, "in")}
         </dd>
       </div>
@@ -32,7 +33,7 @@ export function MonthTotals({ data, filtered }: { data: TransactionMonth; filter
           <ArrowUpRight className="size-4 text-expense" aria-hidden="true" />
           Despesas{suffix}
         </dt>
-        <dd className="mt-1 text-lg font-semibold tabular-nums text-expense">
+        <dd className="mt-1 text-base font-semibold tabular-nums text-expense min-[400px]:text-lg">
           {formatSignedCurrency(data.expenseCents, "out")}
         </dd>
       </div>

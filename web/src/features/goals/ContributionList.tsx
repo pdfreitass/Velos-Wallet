@@ -33,7 +33,8 @@ export function ContributionList({ goalId, contributions }: { goalId: string; co
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {contributions.map((contribution) => (
           <li key={contribution.id} className="flex min-h-16 items-center gap-3 px-3 py-2.5 sm:px-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+            {/* Ícone decorativo: some nos ecrãs mais estreitos para o valor caber. */}
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground max-[359px]:hidden">
               <PiggyBank className="size-5" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">

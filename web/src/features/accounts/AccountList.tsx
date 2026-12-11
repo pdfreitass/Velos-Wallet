@@ -33,7 +33,7 @@ export function AccountList() {
   const others = accounts.data.filter((a) => a.type !== "creditCard");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
       {others.length > 0 ? <AccountSection title="Contas" accounts={others} /> : null}
       {cards.length > 0 ? <AccountSection title="Cartões de crédito" accounts={cards} /> : null}
     </div>
@@ -68,12 +68,13 @@ function AccountRow({ account }: { account: Account }) {
       to={`${ROUTES.accounts}/${account.id}`}
       className="flex min-h-16 items-center gap-3 px-4 py-3 text-card-foreground outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+      {/* Ícone decorativo: some nos ecrãs mais estreitos para o nome e o saldo caberem. */}
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground max-[359px]:hidden">
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{account.name}</span>
-        <span className="block text-sm text-muted-foreground">{subtitle}</span>
+        <span className="block truncate text-sm text-muted-foreground">{subtitle}</span>
       </span>
       <span className={cn("text-right font-semibold tabular-nums", isNegative && "text-expense")}>
         {formatCurrency(account.balanceCents)}

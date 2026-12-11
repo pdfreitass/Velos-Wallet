@@ -79,7 +79,7 @@ type DashboardContentProps = {
 
 function DashboardContent({ data, month, isStale, onMonthChange }: DashboardContentProps) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
       <div className="space-y-6">
         <BalanceCards data={data} />
         {/* RN9 da spec 006: as metas ficam junto dos saldos, no que é "hoje" (o mês fica à direita). */}

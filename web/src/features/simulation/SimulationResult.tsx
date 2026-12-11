@@ -60,7 +60,7 @@ function Projection({ months, cents }: { months: number; cents: number }) {
   return (
     <div className="space-y-0.5">
       <dt className="text-sm text-muted-foreground">Em {months} meses</dt>
-      <dd className="text-xl font-semibold text-income tabular-nums">+{formatCurrency(cents)}</dd>
+      <dd className="text-lg font-semibold text-income tabular-nums min-[360px]:text-xl">+{formatCurrency(cents)}</dd>
     </div>
   );
 }

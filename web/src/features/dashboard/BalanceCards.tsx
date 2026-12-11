@@ -21,7 +21,7 @@ export function BalanceCards({ data }: { data: Dashboard }) {
   const accounts = data.accountCount === 1 ? "1 conta" : `${data.accountCount} contas`;
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <section
         aria-labelledby="total-balance"
         className={cn(
@@ -33,7 +33,7 @@ export function BalanceCards({ data }: { data: Dashboard }) {
           <Landmark className="size-4" aria-hidden="true" />
           Saldo total
         </h2>
-        <p className="mt-2 text-4xl font-semibold tracking-tight tabular-nums">
+        <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums min-[360px]:text-4xl">
           {isNegative ? <span className="sr-only">Saldo negativo de </span> : null}
           {isNegative ? formatSignedCurrency(-data.totalBalanceCents, "out") : formatCurrency(data.totalBalanceCents)}
         </p>
