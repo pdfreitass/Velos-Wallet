@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -119,6 +120,26 @@ public sealed class CsrfAndHeadersTests(ApiFactory factory) : IClassFixture<ApiF
         Assert.Equal("same-origin", Single(response, "Cross-Origin-Opener-Policy"));
         Assert.Contains("frame-ancestors 'none'", Single(response, "Content-Security-Policy"), StringComparison.Ordinal);
         Assert.DoesNotContain("explodiu", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_request_refused_by_kestrel_keeps_its_status_and_is_not_a_500()
+    {
+        // O TestServer não aplica o MaxRequestBodySize do Kestrel; a exceção é a mesma que ele lança.
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
+            services => services.AddSingleton<IDatabaseHealth, TooLargeDatabaseHealth>()));
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync("/api/health/ready");
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Equal("nosniff", Single(response, "X-Content-Type-Options"));
+    }
+
+    private sealed class TooLargeDatabaseHealth : IDatabaseHealth
+    {
+        public Task<bool> CanQueryAsync(CancellationToken cancellationToken) =>
+            throw new Microsoft.AspNetCore.Http.BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge);
     }
 
     private sealed class ExplodingDatabaseHealth : IDatabaseHealth
