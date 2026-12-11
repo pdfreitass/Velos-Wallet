@@ -6,6 +6,27 @@
 
 ## [Não lançado]
 
+### 2026-12-11 — Chave de acesso pessoal (spec 022, ADR 0031) — código pronto, sem `db push` nem deploy
+#### Adicionado
+- **Chaves de acesso** em `/perfil`: gerar (nome, validade de 30, 90 ou 365 dias e a senha atual), ver a chave uma vez com "Copiar", listar com a situação em texto e revogar com confirmação. No máximo 5 ativas.
+- A API aceita `Authorization: Bearer vw_pat_…` (esquema `VelosPat`, escolhido por um policy scheme) em 9 ações: ler contas, fatura, categorias, painel e movimentações, e lançar movimentações. Editar e apagar ficam só no app (um assistente enganado por uma mensagem apagaria sem volta). Qualquer outra ação responde 403 `pat_scope_denied`; ação nova nasce fechada (`[AllowPersonalAccessToken]`).
+- `GET/POST/DELETE /api/personal-access-tokens`, só com a sessão do navegador.
+- Migration `0025_chaves_de_acesso.sql` (**não aplicada**): a tabela, a RLS, os papéis `velos_pat_resolver` e `velos_pat_issuer` e as funções `resolve_personal_access_token` e `create_personal_access_token`.
+- A exportação leva as chaves (sem o hash); a política de privacidade passou para a versão 2.
+#### Segurança
+- O banco guarda só o SHA-256 da chave e os 4 últimos caracteres.
+- Gerar exige a senha (mesmo caminho do login, com bloqueio e CAPTCHA) e uma sessão viva em `auth.sessions`: um access token roubado não gera chave pelo Data API.
+- Pedido com o cabeçalho da chave pula o CSRF e a renovação, e por isso ou é uma chave válida no escopo, ou é recusado, inclusive nas rotas públicas.
+- Limites: 120 tentativas por minuto por IP antes do banco, 60 pedidos por minuto por chave somados aos 300 da pessoa; formato errado nem chega ao banco.
+- `last_used_at` gravado no máximo 1 vez por minuto; revogadas e vencidas somem 30 dias depois.
+- Revisões `security` e `qa`: nenhum crítico nem alto. Corrigidos:
+  - o limite da chave vem antes do teto da pessoa, e o pedido que a chave recusa não gasta o teto do navegador;
+  - IPv6 conta pelo bloco /64 em todos os limites por IP (o login também ganha);
+  - no máximo 16 consultas de chave ao banco ao mesmo tempo;
+  - o JwtBearer não lê mais um `Bearer <jwt>` do cabeçalho quando não há cookie (já existia antes);
+  - conta banida não entra pela chave; revogar não aceita data futura;
+  - o diálogo da chave só fecha em "Já guardei"; ao revogar, o foco vai para o título da seção e o resultado é anunciado.
+
 ### 2026-12-11 — LGPD: privacidade, termos e a própria conta (spec 014, achado VW-40)
 #### Adicionado
 - **`/privacidade` e `/termos`**: páginas públicas, abertas com ou sem sessão, com sumário, versão e data. Cada frase foi conferida contra o código e o banco (lista no `plan.md`).

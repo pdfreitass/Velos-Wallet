@@ -7,6 +7,46 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L64 — `OnMessageReceived` com `Token = null` faz o JwtBearer ler o cabeçalho
+*2026-12-11 · revisão `security` da [spec 022](specs/022-chave-de-acesso-pessoal/spec.md)*
+
+- **O que aconteceu:** o `OnMessageReceived` punha em `context.Token` o cookie da sessão, e o comentário dizia "nunca do header Authorization". Sem cookie, porém, o `Token` ficava `null`, e o handler voltava ao padrão: ler o `Bearer <jwt>` do cabeçalho. Um access token passava a valer fora do cookie.
+- **Por quê:** `null` em `context.Token` quer dizer "não escolhi", e não "não há token".
+- **Como evitar:** sem cookie, `context.NoResult()`. O teste `A_session_token_in_the_authorization_header_is_not_a_session` fixa isso.
+- **Regra em:** `AuthenticationSetup`, `AccessKeyApiTests`.
+
+## L63 — Em `PartitionedRateLimiter.CreateChained`, o limite mais estreito vem primeiro
+*2026-12-11 · revisão `security` da [spec 022](specs/022-chave-de-acesso-pessoal/spec.md)*
+
+- **O que aconteceu:** o encadeado pedia primeiro o teto da pessoa (300/min) e depois o da chave (60/min). Quando o da chave recusava, a permissão da pessoa já estava gasta: a janela fixa não a devolve. Um assistente em laço travaria o app da pessoa no navegador, o contrário do que o comentário prometia.
+- **Por quê:** o encadeado pede em ordem e só descarta as permissões já obtidas. Descartar uma permissão de janela fixa não a devolve.
+- **Como evitar:** o mais estreito primeiro. O teste `A_key_over_its_limit_does_not_spend_the_owner_browser_limit` falha na ordem errada (conferido).
+- **Regra em:** `RateLimitingSetup.AddVelosRateLimiting`, `AccessKeyApiTests`.
+
+## L62 — Esperar o `invalidateQueries` no hook pode matar os callbacks do `mutate`
+*2026-12-11 · revisão `qa` da [spec 022](specs/022-chave-de-acesso-pessoal/spec.md)*
+
+- **O que aconteceu:** o `onSettled` do `useRevokeAccessKey` devolvia a promise do `invalidateQueries`. O TanStack Query espera essa promise antes de chamar os callbacks do `mutate()`. A lista recarregava antes, a linha virava "Revogada" e desmontava o diálogo, e o `setOpen(false)` do `mutate` nunca rodava: o diálogo sumia de uma vez e o foco caía no `body`.
+- **Por quê:** os callbacks do hook rodam antes dos do `mutate`, e os do `mutate` são descartados quando o componente que os passou já desmontou.
+- **Como evitar:** quando a ação muda o item que contém o diálogo, o hook invalida sem esperar (`() => void queryClient.invalidateQueries(...)`), e o diálogo fecha, move o foco (`finalFocus`) e anuncia o resultado (`role="status"` na seção, que não desmonta).
+- **Regra em:** `web/src/features/access-keys/api.ts`, `RevokeAccessKeyDialog`.
+
+## L61 — Dispensar o CSRF por um cabeçalho só é seguro se o cabeçalho obriga a autenticar
+*2026-12-11 · revisão da [spec 022](specs/022-chave-de-acesso-pessoal/spec.md)*
+
+- **O que aconteceu:** o rascunho da spec isentava do CSRF todo pedido com `Authorization: Bearer`. Numa rota pública (`[AllowAnonymous]`, como o login) ou com um cookie junto, o pedido passava sem o cabeçalho anti-CSRF e sem nenhuma chave válida.
+- **Por quê:** a isenção olhava a forma do pedido, e quem decide se a chave vale roda depois, e só onde há `[Authorize]`.
+- **Como evitar:** quem pula o CSRF entra num caminho que não admite meio-termo: o `PersonalAccessTokenGate` recusa (401/403/429/503) todo pedido com o cabeçalho que não tenha uma chave válida numa ação marcada, antes da autorização. Com o cabeçalho, o cookie nem é lido.
+- **Regra em:** `PersonalAccessTokenGate`, [ADR 0031](adr/0031-chave-de-acesso-pessoal.md), `AccessKeyApiTests`.
+
+## L60 — O `UseRateLimiter` roda depois da autenticação
+*2026-12-11 · revisão da [spec 022](specs/022-chave-de-acesso-pessoal/spec.md)*
+
+- **O que aconteceu:** o esquema da chave consulta o banco para saber de quem ela é. Na ordem do pipeline, a autenticação vem antes do `UseRateLimiter`, então chaves inventadas em massa chegariam todas ao banco sem limite nenhum.
+- **Por quê:** o limite geral é por pessoa (`sub`), e por isso precisa do usuário já autenticado.
+- **Como evitar:** autenticação que gasta banco ou rede limita a si mesma antes: o handler conta 120 tentativas por minuto por IP (um limitador singleton, como o `SignOutLimiter`) e recusa o formato errado sem consultar.
+- **Regra em:** `PersonalAccessTokenHandler`, `RateLimitingSetup.CreateAccessKeyLookupLimiter`.
+
 ## L59 — Função `security definer` destrutiva: "só quem chama" vale o que vale quem escreve os claims
 *2026-12-11 · revisão de segurança da [spec 014](specs/014-lgpd-privacidade-e-termos/spec.md)*
 
