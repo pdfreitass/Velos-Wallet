@@ -1,15 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using Velos.Api.Http;
 using Velos.Application.Accounts;
+using Velos.Application.Cards;
 using Velos.Domain.Accounts;
 
 namespace Velos.Api.Controllers;
 
 /// <summary>Saldo inicial COM sinal: o front converte a dívida do cartão e o cheque especial (RN3).</summary>
-public sealed record CreateAccountRequest(string? Name, string? Type, long InitialBalanceCents);
+public sealed record CreateAccountRequest(
+    string? Name, string? Type, long InitialBalanceCents, long? CreditLimitCents = null, int? ClosingDay = null, int? DueDay = null);
 
 /// <summary>Sem o tipo: não muda depois de criada (RN1).</summary>
-public sealed record UpdateAccountRequest(string? Name, long InitialBalanceCents);
+public sealed record UpdateAccountRequest(
+    string? Name, long InitialBalanceCents, long? CreditLimitCents = null, int? ClosingDay = null, int? DueDay = null);
 
 /// <summary>
 /// Contas (spec 002). Privado pela FallbackPolicy; mutações exigem o header CSRF. O dono é sempre o
@@ -40,7 +43,9 @@ public sealed class AccountsController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(request);
         var result = await handler.HandleAsync(
-            new CreateAccountCommand(request.Name ?? "", ApiEnums.Parse<AccountType>(request.Type), request.InitialBalanceCents),
+            new CreateAccountCommand(
+                request.Name ?? "", ApiEnums.Parse<AccountType>(request.Type), request.InitialBalanceCents,
+                request.CreditLimitCents, request.ClosingDay, request.DueDay),
             cancellationToken);
 
         return result.IsSuccess
@@ -54,8 +59,19 @@ public sealed class AccountsController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(request);
         var result = await handler.HandleAsync(
-            new UpdateAccountCommand(id, request.Name ?? "", request.InitialBalanceCents), cancellationToken);
+            new UpdateAccountCommand(
+                id, request.Name ?? "", request.InitialBalanceCents, request.CreditLimitCents, request.ClosingDay, request.DueDay),
+            cancellationToken);
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+    }
+
+    /// <summary>Fatura do cartão (spec 016). <paramref name="month"/> em <c>yyyy-MM</c>; sem ele, a aberta.</summary>
+    [HttpGet("{id:guid}/invoice")]
+    public async Task<IActionResult> GetInvoice(
+        Guid id, [FromQuery] string? month, [FromServices] GetInvoiceHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(id, month, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 
     [HttpGet("{id:guid}/deletion-impact")]

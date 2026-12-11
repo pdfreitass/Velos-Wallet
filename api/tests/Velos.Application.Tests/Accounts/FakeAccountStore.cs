@@ -52,7 +52,8 @@ internal sealed class FakeAccountStore : IAccountStore
         if (Failure is not null) return Task.FromResult(Result.Failure<Guid>(Failure));
 
         var created = Add(userId, new AccountSummary(
-            Guid.NewGuid(), account.Name, account.Type, account.InitialBalanceCents, account.InitialBalanceCents));
+            Guid.NewGuid(), account.Name, account.Type, account.InitialBalanceCents, account.InitialBalanceCents,
+            account.CreditLimitCents, account.ClosingDay, account.DueDay));
         return Task.FromResult(Result.Success(created.Id));
     }
 
@@ -62,7 +63,14 @@ internal sealed class FakeAccountStore : IAccountStore
         if (Failure is not null) return Task.FromResult(Result.Failure<bool>(Failure));
         if (Owned(userId, accountId) is not { } account) return Task.FromResult(Result.Success(false));
 
-        _accounts[accountId] = (userId, account with { Name = changes.Name, InitialBalanceCents = changes.InitialBalanceCents });
+        _accounts[accountId] = (userId, account with
+        {
+            Name = changes.Name,
+            InitialBalanceCents = changes.InitialBalanceCents,
+            CreditLimitCents = changes.CreditLimitCents,
+            ClosingDay = changes.ClosingDay,
+            DueDay = changes.DueDay,
+        });
         return Task.FromResult(Result.Success(true));
     }
 

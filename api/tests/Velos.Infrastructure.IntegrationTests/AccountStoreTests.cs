@@ -35,6 +35,32 @@ public class AccountStoreTests
     }
 
     [DatabaseFact(RequiresTestUser = true)]
+    public async Task Card_keeps_limit_and_days_and_reports_used_and_available()
+    {
+        await using var me = StoreTestContext.Me();
+        var name = StoreTestContext.UniqueName("Cartão");
+        var id = (await me.Accounts.CreateAsync(
+            me.UserId, new NewAccount(name, AccountType.CreditCard, -152_741, 250_000, 27, 7), default)).Value;
+        try
+        {
+            // CA5 da spec 016: limite 2.500,00, usado 1.527,41 → disponível 972,59.
+            Assert.Equal(
+                new AccountSummary(id, name, AccountType.CreditCard, -152_741, -152_741, 250_000, 27, 7, 152_741, 97_259),
+                (await me.Accounts.GetAsync(me.UserId, id, default)).Value);
+
+            // Sem limite: disponível nulo; usado continua.
+            Assert.True((await me.Accounts.UpdateAsync(me.UserId, id, new AccountChanges(name, -152_741), default)).Value);
+            Assert.Equal(
+                new AccountSummary(id, name, AccountType.CreditCard, -152_741, -152_741, null, null, null, 152_741, null),
+                (await me.Accounts.GetAsync(me.UserId, id, default)).Value);
+        }
+        finally
+        {
+            await me.Accounts.DeleteAsync(me.UserId, id, default);
+        }
+    }
+
+    [DatabaseFact(RequiresTestUser = true)]
     public async Task Rule_broken_in_the_database_comes_back_as_validation_without_postgres_text()
     {
         await using var me = StoreTestContext.Me();

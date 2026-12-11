@@ -1,5 +1,6 @@
 using Velos.Application.Common;
 using Velos.Application.Transactions;
+using Velos.Domain.Accounts;
 using Velos.Domain.Categories;
 using Velos.Domain.Transactions;
 
@@ -19,6 +20,7 @@ public class SaveTransactionHandlerTests
     private readonly FakeTransactionStore _store = new();
     private readonly Guid _nubank;
     private readonly Guid _reserva;
+    private readonly Guid _card;
     private readonly Guid _food;
     private readonly Guid _salary;
 
@@ -26,6 +28,7 @@ public class SaveTransactionHandlerTests
     {
         _nubank = _store.AddAccount(Me);
         _reserva = _store.AddAccount(Me);
+        _card = _store.AddAccount(Me, AccountType.CreditCard);
         _food = _store.AddCategory(Me, CategoryType.Expense);
         _salary = _store.AddCategory(Me, CategoryType.Income);
     }
@@ -226,6 +229,63 @@ public class SaveTransactionHandlerTests
         var result = await Create.HandleAsync(Expense(100), default);
 
         Assert.Equal(CommonErrors.DatabaseUnavailable, result.Error);
+    }
+
+    // Spec 016, RN5 e RN7: compras parceladas.
+
+    [Fact]
+    public async Task Installment_purchase_on_a_card_keeps_the_total_the_purchase_date_and_the_count()
+    {
+        var result = await Create.HandleAsync(Expense(65_000) with { AccountId = _card, InstallmentCount = 2 }, default);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new TransactionData(TransactionType.Expense, 65_000, Today, null, _card, null, _food, 2), _store.LastSaved);
+    }
+
+    [Fact]
+    public async Task Installments_outside_a_card_are_refused()
+    {
+        var result = await Create.HandleAsync(Expense(65_000) with { InstallmentCount = 2 }, default);
+
+        Assert.Equal([TransactionErrors.InstallmentsOnlyOnCards], Errors(result)["installmentCount"]);
+        Assert.Null(_store.LastSaved);
+    }
+
+    [Theory]
+    [InlineData(1, "Escolha de 2 a 24 parcelas")]
+    [InlineData(25, "Escolha de 2 a 24 parcelas")]
+    public async Task Count_out_of_range_is_refused(int count, string message)
+    {
+        var result = await Create.HandleAsync(Expense(65_000) with { AccountId = _card, InstallmentCount = count }, default);
+
+        Assert.Equal([message], Errors(result)["installmentCount"]);
+    }
+
+    [Fact]
+    public async Task Income_cannot_be_split()
+    {
+        var command = new SaveTransactionCommand(TransactionType.Income, 65_000, Today, null, _card, null, _salary, 2);
+
+        var result = await Create.HandleAsync(command, default);
+
+        Assert.Equal([TransactionErrors.InstallmentsOnlyForExpenses], Errors(result)["installmentCount"]);
+    }
+
+    [Fact]
+    public async Task A_total_smaller_than_the_count_is_refused()
+    {
+        var result = await Create.HandleAsync(Expense(1) with { AccountId = _card, InstallmentCount = 2 }, default);
+
+        Assert.Equal(["O valor é pequeno demais para tantas parcelas"], Errors(result)["installmentCount"]);
+    }
+
+    [Fact]
+    public async Task Ca8_purchase_date_in_the_future_is_still_refused_even_with_installments()
+    {
+        var result = await Create.HandleAsync(
+            Expense(65_000) with { AccountId = _card, InstallmentCount = 2, Date = Today.AddDays(1) }, default);
+
+        Assert.Equal(["A data não pode ser no futuro"], Errors(result)["date"]);
     }
 
     private SaveTransactionCommand Expense(long cents) =>

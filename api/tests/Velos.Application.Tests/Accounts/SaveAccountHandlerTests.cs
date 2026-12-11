@@ -119,6 +119,58 @@ public class SaveAccountHandlerTests
         Assert.Equal(CommonErrors.DatabaseUnavailable, result.Error);
     }
 
+    // Spec 016, RN1: limite e dias do cartão.
+
+    [Fact]
+    public async Task Card_keeps_its_limit_and_days()
+    {
+        var result = await Create.HandleAsync(
+            new CreateAccountCommand("Cartão Cresol", AccountType.CreditCard, -152_741, 250_000, 27, 7), default);
+
+        var saved = _store.Find(result.Value)!;
+        Assert.Equal((250_000L, 27, 7), (saved.CreditLimitCents!.Value, saved.ClosingDay!.Value, saved.DueDay!.Value));
+    }
+
+    [Fact]
+    public async Task Card_fields_on_another_type_are_dropped()
+    {
+        var result = await Create.HandleAsync(new CreateAccountCommand("Corrente", AccountType.Checking, 0, 250_000, 27, 7), default);
+
+        var saved = _store.Find(result.Value)!;
+        Assert.Null(saved.CreditLimitCents);
+        Assert.Null(saved.ClosingDay);
+        Assert.Null(saved.DueDay);
+    }
+
+    [Theory]
+    [InlineData(0L, null, null, "creditLimitCents", "O limite vai de R$ 0,01 a R$ 999.999.999,99")]
+    [InlineData(100_000_000_000L, null, null, "creditLimitCents", "O limite vai de R$ 0,01 a R$ 999.999.999,99")]
+    [InlineData(null, 27, null, "dueDay", "Informe também o dia de vencimento")]
+    [InlineData(null, null, 7, "closingDay", "Informe também o dia de fechamento")]
+    [InlineData(null, 0, 7, "closingDay", "Escolha um dia de 1 a 31")]
+    [InlineData(null, 27, 32, "dueDay", "Escolha um dia de 1 a 31")]
+    public async Task Wrong_card_fields_are_refused(long? limit, int? closingDay, int? dueDay, string field, string message)
+    {
+        var result = await Create.HandleAsync(
+            new CreateAccountCommand("Cartão", AccountType.CreditCard, 0, limit, closingDay, dueDay), default);
+
+        Assert.Equal([message], Errors(result)[field]);
+        Assert.Empty(_store.Calls);
+    }
+
+    [Fact]
+    public async Task Update_changes_and_clears_the_card_fields()
+    {
+        var card = _store.Add(FakeUserContext.DefaultUserId, Account(AccountType.CreditCard, 0));
+
+        Assert.True((await Update.HandleAsync(new UpdateAccountCommand(card.Id, "Cartão", 0, 250_000, 27, 7), default)).IsSuccess);
+        Assert.Equal(27, _store.Find(card.Id)!.ClosingDay);
+
+        Assert.True((await Update.HandleAsync(new UpdateAccountCommand(card.Id, "Cartão", 0), default)).IsSuccess);
+        Assert.Null(_store.Find(card.Id)!.ClosingDay);
+        Assert.Null(_store.Find(card.Id)!.CreditLimitCents);
+    }
+
     internal static AccountSummary Account(AccountType type, long cents, string name = "Conta") =>
         new(Guid.NewGuid(), name, type, cents, cents);
 

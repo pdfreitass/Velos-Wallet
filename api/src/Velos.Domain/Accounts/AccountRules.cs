@@ -34,4 +34,25 @@ public static class AccountRules
             _ => false,
         };
     }
+
+    public const int MinCardDay = 1;
+    public const int MaxCardDay = 31;
+
+    /// <summary>Spec 016, RN1: limite opcional, de 1 centavo até o teto do saldo.</summary>
+    public static bool IsValidCreditLimit(long? cents) => cents is null or (> 0 and <= MaxBalanceCents);
+
+    /// <summary>Spec 016, RN1: os dois dias são opcionais, mas um não existe sem o outro; 1 a 31.</summary>
+    public static bool IsValidCardDays(int? closingDay, int? dueDay) =>
+        (closingDay, dueDay) switch
+        {
+            (null, null) => true,
+            ({ } closing, { } due) => IsValidCardDay(closing) && IsValidCardDay(due),
+            _ => false,
+        };
+
+    /// <summary>Spec 016, RN1: limite e dias só existem no cartão de crédito.</summary>
+    public static bool CardFieldsFitType(AccountType type, long? creditLimitCents, int? closingDay, int? dueDay) =>
+        type == AccountType.CreditCard || (creditLimitCents is null && closingDay is null && dueDay is null);
+
+    private static bool IsValidCardDay(int day) => day is >= MinCardDay and <= MaxCardDay;
 }

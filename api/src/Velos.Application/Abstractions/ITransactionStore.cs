@@ -23,11 +23,20 @@ public interface ITransactionStore
     Task<Result<TransactionReferences>> GetReferencesAsync(
         Guid userId, Guid accountId, Guid? transferAccountId, Guid? categoryId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Com <see cref="TransactionData.InstallmentCount"/>, grava as N parcelas da compra numa transação
+    /// só e devolve o id da 1ª (spec 016, RN5 e RN6).
+    /// </summary>
     Task<Result<Guid>> CreateAsync(Guid userId, TransactionData data, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Numa parcela, refaz a compra inteira (spec 016, RN8): as outras parcelas saem, esta vira a
+    /// parcela 1 (ou a compra à vista) e as novas entram, tudo numa transação. O id continua o mesmo.
+    /// </summary>
     /// <returns><c>false</c> se a transação não existe para este usuário.</returns>
     Task<Result<bool>> UpdateAsync(Guid userId, Guid transactionId, TransactionData data, CancellationToken cancellationToken);
 
+    /// <summary>Numa parcela, exclui todas as parcelas da compra (spec 016, RN8).</summary>
     /// <returns><c>false</c> se a transação não existe para este usuário.</returns>
     Task<Result<bool>> DeleteAsync(Guid userId, Guid transactionId, CancellationToken cancellationToken);
 }

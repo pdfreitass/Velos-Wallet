@@ -25,7 +25,10 @@ internal sealed class StoreTestContext : IAsyncDisposable
         Goals = new GoalStore(Session, NullLogger<GoalStore>.Instance);
         Simulation = new SimulationStore(Session, NullLogger<SimulationStore>.Instance);
         Imports = new StatementImportStore(Session, NullLogger<StatementImportStore>.Instance);
+        Invoices = new InvoiceStore(Session, NullLogger<InvoiceStore>.Instance);
     }
+
+    public IInvoiceStore Invoices { get; }
 
     public IStatementImportStore Imports { get; }
 
