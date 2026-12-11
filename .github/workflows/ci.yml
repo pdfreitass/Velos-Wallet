@@ -31,6 +31,12 @@ jobs:
         run: dotnet build api --configuration Release
       - name: Testar
         run: dotnet test api --configuration Release --no-build
+      # Spec 021 (VW-29): pacote com vulnerabilidade conhecida, direto ou transitivo, derruba o CI.
+      - name: Pacotes NuGet sem vulnerabilidade conhecida
+        run: |
+          dotnet list api/Velos.slnx package --vulnerable --include-transitive --format json > vulneraveis.json
+          jq -e '[.projects[].frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[]] | length == 0' vulneraveis.json > /dev/null \
+            || { jq '.projects[] | select(.frameworks)' vulneraveis.json; echo "::error::Pacote NuGet com vulnerabilidade conhecida"; exit 1; }
 
   db:
     name: Banco (migrations + integração, Postgres local)
@@ -58,6 +64,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # Spec 021 (VW-29): o que vai para o navegador sem vulnerabilidade alta ou crítica conhecida.
+      - name: Dependências de produção sem vulnerabilidade alta
+        run: npm audit --omit=dev --audit-level=high
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
