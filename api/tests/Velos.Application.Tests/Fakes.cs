@@ -15,42 +15,53 @@ internal sealed class FakeIdentityProvider : IIdentityProvider
 
     public List<string> Calls { get; } = [];
 
-    public Task<Result<AuthSession>> SignInWithPasswordAsync(string email, string password, CancellationToken cancellationToken)
+    public Task<Result<AuthSession>> SignInWithPasswordAsync(
+        string email, string password, string? captchaToken, CancellationToken cancellationToken)
     {
-        Calls.Add($"sign-in:{email}");
+        Calls.Add($"sign-in:{email}{Captcha(captchaToken)}");
         return Task.FromResult(NextResult);
     }
 
     public Task<Result<AuthSession>> SignUpAsync(
-        string name, string email, string password, string? codeChallenge, string? redirectTo, CancellationToken cancellationToken)
+        string name, string email, string password, string? codeChallenge, string? redirectTo, string? captchaToken,
+        CancellationToken cancellationToken)
     {
-        Calls.Add($"sign-up:{name}|{email}|{codeChallenge ?? "sem-challenge"}|{redirectTo ?? "sem-redirect"}");
+        Calls.Add($"sign-up:{name}|{email}|{codeChallenge ?? "sem-challenge"}|{redirectTo ?? "sem-redirect"}{Captcha(captchaToken)}");
         return Task.FromResult(NextResult);
     }
 
     public Task<Result<Unit>> SendSignupConfirmationAsync(
-        string email, string codeChallenge, string redirectTo, CancellationToken cancellationToken)
+        string email, string codeChallenge, string redirectTo, string? captchaToken, CancellationToken cancellationToken)
     {
-        Calls.Add($"signup-resend:{email}|{codeChallenge}|{redirectTo}");
+        Calls.Add($"signup-resend:{email}|{codeChallenge}|{redirectTo}{Captcha(captchaToken)}");
         return Task.FromResult(NextUnitResult);
     }
 
-    public Task<Result<AuthSession>> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
-        Task.FromResult(NextResult);
-
-    public Task SignOutAsync(string accessToken, CancellationToken cancellationToken)
+    public Task<Result<AuthSession>> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
     {
-        Calls.Add("sign-out");
-        return Task.CompletedTask;
+        Calls.Add($"refresh:{refreshToken}");
+        return Task.FromResult(NextResult);
     }
+
+    /// <summary>Access tokens que o "Supabase" recusa no logout (vencidos), para testar a renovação.</summary>
+    public HashSet<string> RejectedAccessTokens { get; } = [];
+
+    public Task<bool> SignOutAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        Calls.Add($"sign-out:{accessToken}");
+        return Task.FromResult(!RejectedAccessTokens.Contains(accessToken));
+    }
+
+    /// <summary>O token do CAPTCHA entra no registro só quando veio: as asserções antigas seguem iguais.</summary>
+    private static string Captcha(string? token) => token is null ? "" : $"|captcha:{token}";
 
     /// <summary>Resultado dos métodos que só dizem sim ou não (envio do email, troca de senha).</summary>
     public Result<Unit> NextUnitResult { get; set; } = Result.Ok();
 
     public Task<Result<Unit>> SendPasswordResetAsync(
-        string email, string codeChallenge, string redirectTo, CancellationToken cancellationToken)
+        string email, string codeChallenge, string redirectTo, string? captchaToken, CancellationToken cancellationToken)
     {
-        Calls.Add($"recover:{email}|{codeChallenge}|{redirectTo}");
+        Calls.Add($"recover:{email}|{codeChallenge}|{redirectTo}{Captcha(captchaToken)}");
         return Task.FromResult(NextUnitResult);
     }
 
@@ -88,6 +99,12 @@ internal sealed class FakeLoginLockout : ILoginLockout
     {
         Calls.Add($"reserve:{email}");
         return Task.FromResult(Reservation);
+    }
+
+    public Task<Result<Unit>> ReleaseAttemptAsync(string email, CancellationToken cancellationToken)
+    {
+        Calls.Add($"release:{email}");
+        return Task.FromResult(Result.Ok());
     }
 
     public Task<Result<Unit>> ClearAsync(UserIdentity user, CancellationToken cancellationToken)

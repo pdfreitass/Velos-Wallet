@@ -5,7 +5,8 @@ using Velos.Domain.Auth;
 
 namespace Velos.Application.Auth.SignIn;
 
-public sealed record SignInCommand(string Email, string Password);
+/// <param name="CaptchaToken">Token do CAPTCHA da tela, repassado ao Supabase (spec 021).</param>
+public sealed record SignInCommand(string Email, string Password, string? CaptchaToken = null);
 
 public sealed class SignInValidator : AbstractValidator<SignInCommand>
 {
@@ -57,11 +58,19 @@ public sealed class SignInHandler(
                 LockedError(state) ?? AuthErrors.Locked((int)LoginLockoutPolicy.LockDuration.TotalMinutes));
         }
 
-        var signIn = await identity.SignInWithPasswordAsync(input.Email, input.Password, cancellationToken);
+        var signIn = await identity.SignInWithPasswordAsync(input.Email, input.Password, input.CaptchaToken, cancellationToken);
         if (signIn.IsSuccess)
         {
             // Login certo zera a contagem. Se zerar falhar, a sessão continua válida (só a contagem fica).
             await lockout.ClearAsync(signIn.Value.User, cancellationToken);
+            return signIn;
+        }
+
+        // CAPTCHA recusado (spec 021): o GoTrue o confere antes da senha, então nada foi testado e a
+        // tentativa volta. Se a devolução falhar, a tentativa só continua contando (lado seguro).
+        if (signIn.Error!.Code == AuthErrors.CaptchaFailed.Code)
+        {
+            await lockout.ReleaseAttemptAsync(input.Email, cancellationToken);
             return signIn;
         }
 

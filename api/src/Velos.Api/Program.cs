@@ -15,6 +15,24 @@ using Velos.Infrastructure.Supabase;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Spec 021 (achados VW-20 e VW-24): sem o banner "Server: Kestrel" e com corpo de no máximo 64 KB.
+// O padrão do Kestrel aceita ~30 MB em qualquer rota, inclusive nas anônimas de login, e 512 MB
+// de memória não aguentam muitas dessas em paralelo. A importação de extrato, a única que precisa
+// de mais, abre a própria exceção com [RequestSizeLimit].
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+    options.Limits.MaxRequestBodySize = 64 * 1024;
+});
+
+// HSTS de 1 ano para o domínio e os subdomínios (era o padrão: 30 dias, só o domínio). O preload
+// fica para depois, porque sair da lista de preload leva meses.
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+});
+
 builder.Services.AddControllers()
     // Enums como texto em camelCase ("creditCard", "expense"), nunca como número. Na entrada os
     // controllers recebem string e convertem com ApiEnums (erro de campo em português).
@@ -44,6 +62,13 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserContext, HttpUserContext>();
 // Protege os cookies da recuperação de senha (httpOnly não impede o dono do navegador de forjar).
 builder.Services.AddSingleton<AuthFlowCookies>();
+// Uma renovação só por refresh token, mesmo com várias requests paralelas (spec 021, VW-22).
+builder.Services.AddSingleton<RefreshCoalescer>();
+// O /api/health/ready consulta o banco no máximo a cada 10 s (spec 021, VW-37).
+builder.Services.AddSingleton<ReadinessCache>();
+// CAPTCHA (spec 021, VW-02): ligado só com a site key configurada.
+var captcha = CaptchaSettings.From(builder.Configuration);
+builder.Services.AddSingleton(captcha);
 // Endereço público dos links de volta (Google e email). Dev: appsettings.Development.json.
 // Produção: variável App__PublicOrigin com o domínio final.
 builder.Services.AddSingleton(new PublicOrigin(new Uri(
@@ -100,15 +125,19 @@ foreach (var (nome, verificar) in new (string, Action)[]
 // atacante não vêm da rede conhecida, então isto fica sem efeito.
 app.UseForwardedHeaders();
 
-app.UseExceptionHandler();
-app.UseStatusCodePages();
-
 // CSP montada uma vez, do index.html que será servido: o hash do script do tema sai do arquivo,
 // nunca de um valor escrito à mão (ver ContentSecurityPolicy). Em Development não há SPA em
 // wwwroot — quem serve o front é o Vite — e a política fica sem hash, o que basta para o JSON.
+//
+// Antes do tratador de exceção (spec 021, VW-37): assim as respostas 500 também levam os
+// cabeçalhos, que são gravados no instante em que a resposta sai.
 var indexHtmlPath = Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html");
 var indexHtml = File.Exists(indexHtmlPath) ? File.ReadAllText(indexHtmlPath) : null;
-app.UseSecurityHeaders(ContentSecurityPolicy.Build(indexHtml));
+app.UseSecurityHeaders(ContentSecurityPolicy.Build(indexHtml, allowTurnstile: captcha.Enabled));
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (!app.Environment.IsDevelopment())
 {
     // Só em produção: em localhost o HSTS grudaria no navegador e quebraria o http://localhost.

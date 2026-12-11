@@ -15,7 +15,7 @@ namespace Velos.Api.Tests.Auth;
 /// um dublê em memória, configurável por teste. Ambiente "Testing" (não "Development"): assim o
 /// dotnet user-secrets, com a connection string real, nunca é carregado.
 /// </summary>
-internal sealed class AuthApiFactory : WebApplicationFactory<Program>
+internal sealed class AuthApiFactory(IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     internal FakeIdentityProvider Identity { get; } = new();
 
@@ -25,6 +25,10 @@ internal sealed class AuthApiFactory : WebApplicationFactory<Program>
         // UseSetting entra na configuração do host antes de o Program.cs ler a configuração.
         builder.UseSetting("App:PublicOrigin", "http://localhost:3000");
         builder.UseSetting("ConnectionStrings:Velos", "Host=localhost;Database=teste;Username=teste;Password=teste");
+        foreach (var (key, value) in settings ?? new Dictionary<string, string>())
+        {
+            builder.UseSetting(key, value);
+        }
 
         // Depois dos registros do Program: a última implementação vence.
         builder.ConfigureTestServices(services =>
@@ -53,40 +57,51 @@ internal sealed class FakeIdentityProvider : IIdentityProvider
         "access-token-de-teste", "refresh-token-de-teste", 3600,
         new UserIdentity(Guid.Parse("11111111-1111-1111-1111-111111111111"), "pedro@example.com"));
 
-    public Task<Result<AuthSession>> SignInWithPasswordAsync(string email, string password, CancellationToken cancellationToken)
+    public Task<Result<AuthSession>> SignInWithPasswordAsync(
+        string email, string password, string? captchaToken, CancellationToken cancellationToken)
     {
-        Calls.Add($"sign-in:{email}");
+        Calls.Add($"sign-in:{email}{Captcha(captchaToken)}");
         return Task.FromResult(NextResult);
     }
 
     public Task<Result<AuthSession>> SignUpAsync(
-        string name, string email, string password, string? codeChallenge, string? redirectTo, CancellationToken cancellationToken)
+        string name, string email, string password, string? codeChallenge, string? redirectTo, string? captchaToken,
+        CancellationToken cancellationToken)
     {
         // A senha NÃO entra no registro: nem num dublê de teste ela deve ficar guardada.
-        Calls.Add($"sign-up:{name}|{email}|{codeChallenge ?? "sem-challenge"}|{redirectTo ?? "sem-redirect"}");
+        Calls.Add($"sign-up:{name}|{email}|{codeChallenge ?? "sem-challenge"}|{redirectTo ?? "sem-redirect"}{Captcha(captchaToken)}");
         return Task.FromResult(NextResult);
     }
 
     public Task<Result<Unit>> SendSignupConfirmationAsync(
-        string email, string codeChallenge, string redirectTo, CancellationToken cancellationToken)
+        string email, string codeChallenge, string redirectTo, string? captchaToken, CancellationToken cancellationToken)
     {
-        Calls.Add($"signup-resend:{email}|{codeChallenge}|{redirectTo}");
+        Calls.Add($"signup-resend:{email}|{codeChallenge}|{redirectTo}{Captcha(captchaToken)}");
         return Task.FromResult(NextUnitResult);
     }
 
-    public Task<Result<AuthSession>> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
-        Task.FromResult(NextResult);
-
-    public Task SignOutAsync(string accessToken, CancellationToken cancellationToken)
+    public Task<Result<AuthSession>> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
     {
-        Calls.Add("sign-out");
-        return Task.CompletedTask;
+        Calls.Add($"refresh:{refreshToken}");
+        return Task.FromResult(NextResult);
     }
 
-    public Task<Result<Unit>> SendPasswordResetAsync(
-        string email, string codeChallenge, string redirectTo, CancellationToken cancellationToken)
+    /// <summary>Access tokens que o "Supabase" recusa no logout (vencidos), para testar a renovação.</summary>
+    public HashSet<string> RejectedAccessTokens { get; } = [];
+
+    public Task<bool> SignOutAsync(string accessToken, CancellationToken cancellationToken)
     {
-        Calls.Add($"recover:{email}|{codeChallenge}|{redirectTo}");
+        Calls.Add($"sign-out:{accessToken}");
+        return Task.FromResult(!RejectedAccessTokens.Contains(accessToken));
+    }
+
+    /// <summary>O token do CAPTCHA entra no registro só quando veio: as asserções antigas seguem iguais.</summary>
+    private static string Captcha(string? token) => token is null ? "" : $"|captcha:{token}";
+
+    public Task<Result<Unit>> SendPasswordResetAsync(
+        string email, string codeChallenge, string redirectTo, string? captchaToken, CancellationToken cancellationToken)
+    {
+        Calls.Add($"recover:{email}|{codeChallenge}|{redirectTo}{Captcha(captchaToken)}");
         return Task.FromResult(NextUnitResult);
     }
 

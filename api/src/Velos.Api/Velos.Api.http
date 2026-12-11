@@ -19,7 +19,7 @@ Content-Type: application/json
 
 { "email": "{{email}}", "password": "{{password}}" }
 
-### Cadastro (UMA vez) → 201 + cookies velos_at / velos_rt
+### Cadastro (UMA vez) → 201 + cookies __Host-velos_at / __Secure-velos_rt
 POST {{api}}/api/auth/sign-up
 Content-Type: application/json
 X-Velos-Csrf: 1

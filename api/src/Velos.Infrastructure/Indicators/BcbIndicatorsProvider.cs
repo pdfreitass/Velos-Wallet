@@ -33,6 +33,10 @@ internal sealed class BcbIndicatorsProvider(BcbSgsClient client, IndicatorsCache
     {
         if (cache.TryGetCurrent(spec.Kind, out var current)) return current;
 
+        using var turn = await cache.LockAsync(spec.Kind, cancellationToken);
+        // Quem esperou na fila lê o que a request da frente acabou de buscar.
+        if (cache.TryGetCurrent(spec.Kind, out current)) return current;
+
         var point = await client.LatestAsync(spec.Code, today.AddDays(-spec.LookbackDays), today, cancellationToken);
         return point is { } found
             ? cache.Succeeded(new Indicator(spec.Kind, found.Value, found.Date))

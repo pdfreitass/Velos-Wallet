@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Velos.Application.Abstractions;
 using Velos.Application.Auth;
@@ -16,11 +17,14 @@ namespace Velos.Infrastructure.Supabase;
 /// </summary>
 internal sealed partial class SupabaseAuthClient(HttpClient http, ILogger<SupabaseAuthClient> logger) : IIdentityProvider
 {
-    public Task<Result<AuthSession>> SignInWithPasswordAsync(string email, string password, CancellationToken cancellationToken) =>
-        RequestSessionAsync("token?grant_type=password", new { email, password }, isSignUp: false, cancellationToken);
+    public Task<Result<AuthSession>> SignInWithPasswordAsync(
+        string email, string password, string? captchaToken, CancellationToken cancellationToken) =>
+        RequestSessionAsync(
+            "token?grant_type=password", WithCaptcha(new { email, password }, captchaToken), isSignUp: false, cancellationToken);
 
     public Task<Result<AuthSession>> SignUpAsync(
-        string name, string email, string password, string? codeChallenge, string? redirectTo, CancellationToken cancellationToken)
+        string name, string email, string password, string? codeChallenge, string? redirectTo, string? captchaToken,
+        CancellationToken cancellationToken)
     {
         // full_name vira o nome do perfil pelo trigger handle_new_user (RN9).
         // redirect_to vai na QUERY (é assim que o GoTrue lê), como no recover.
@@ -41,21 +45,28 @@ internal sealed partial class SupabaseAuthClient(HttpClient http, ILogger<Supaba
                 code_challenge_method = PkcePair.Method,
             };
 
-        return RequestSessionAsync(path, body, isSignUp: true, cancellationToken);
+        return RequestSessionAsync(path, WithCaptcha(body, captchaToken), isSignUp: true, cancellationToken);
     }
 
     public Task<Result<AuthSession>> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
         RequestSessionAsync(
             "token?grant_type=refresh_token", new { refresh_token = refreshToken }, isSignUp: false, cancellationToken, isRefresh: true);
 
-    public async Task SignOutAsync(string accessToken, CancellationToken cancellationToken)
+    public async Task<bool> SignOutAsync(string accessToken, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "logout?scope=local");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         try
         {
             using var response = await http.SendAsync(request, cancellationToken);
-            if (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.Unauthorized)
+            // Token recusado: o GoTrue responde 401 sem token e 403 (bad_jwt) com um JWT vencido ou
+            // inválido. Nos dois casos quem chama tenta de novo com o refresh token (spec 021).
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                return false;
+            }
+
+            if (!response.IsSuccessStatusCode)
             {
                 LogSignOutRejected(logger, (int)response.StatusCode);
             }
@@ -64,6 +75,8 @@ internal sealed partial class SupabaseAuthClient(HttpClient http, ILogger<Supaba
         {
             LogUnavailable(logger, "logout", exception);
         }
+
+        return true;
     }
 
     public Uri BuildGoogleAuthorizeUrl(string codeChallenge, string redirectTo)
@@ -76,16 +89,16 @@ internal sealed partial class SupabaseAuthClient(HttpClient http, ILogger<Supaba
     }
 
     public async Task<Result<Unit>> SendPasswordResetAsync(
-        string email, string codeChallenge, string redirectTo, CancellationToken cancellationToken)
+        string email, string codeChallenge, string redirectTo, string? captchaToken, CancellationToken cancellationToken)
     {
         // redirect_to vai na QUERY (é assim que o GoTrue lê) e precisa estar nas Redirect URLs (C2).
         var path = $"recover?redirect_to={Uri.EscapeDataString(redirectTo)}";
         var body = new { email, code_challenge = codeChallenge, code_challenge_method = PkcePair.Method };
-        return await PostAsync("recover", path, body, cancellationToken);
+        return await PostAsync("recover", path, WithCaptcha(body, captchaToken), cancellationToken);
     }
 
     public async Task<Result<Unit>> SendSignupConfirmationAsync(
-        string email, string codeChallenge, string redirectTo, CancellationToken cancellationToken)
+        string email, string codeChallenge, string redirectTo, string? captchaToken, CancellationToken cancellationToken)
     {
         // O resend do GoTrue leva o redirect no corpo (email_redirect_to) e aceita o challenge no
         // mesmo formato do signup: o link volta igual ao do cadastro (spec 013, RN4).
@@ -97,7 +110,25 @@ internal sealed partial class SupabaseAuthClient(HttpClient http, ILogger<Supaba
             code_challenge_method = PkcePair.Method,
             email_redirect_to = redirectTo,
         };
-        return await PostAsync("resend", "resend", body, cancellationToken);
+        return await PostAsync("resend", "resend", WithCaptcha(body, captchaToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Acrescenta o token do CAPTCHA no formato que o GoTrue lê:
+    /// <c>{"gotrue_meta_security": {"captcha_token": "..."}}</c> no corpo (struct
+    /// <c>captchaRequest</c> em <c>internal/api/middleware.go</c> do supabase/auth, o mesmo que o
+    /// supabase-js envia). Sem token, o corpo fica como sempre foi.
+    /// </summary>
+    private static object WithCaptcha(object body, string? captchaToken)
+    {
+        if (string.IsNullOrEmpty(captchaToken))
+        {
+            return body;
+        }
+
+        var json = JsonSerializer.SerializeToNode(body)!.AsObject();
+        json["gotrue_meta_security"] = new JsonObject { ["captcha_token"] = captchaToken };
+        return json;
     }
 
     public Task<Result<AuthSession>> ExchangeCodeAsync(string code, string codeVerifier, CancellationToken cancellationToken) =>
@@ -199,6 +230,7 @@ internal sealed partial class SupabaseAuthClient(HttpClient http, ILogger<Supaba
         "weak_password" => AuthErrors.WeakPassword,
         "email_not_confirmed" => AuthErrors.EmailNotConfirmed,
         "email_address_invalid" => AuthErrors.EmailNotAccepted,
+        "captcha_failed" => AuthErrors.CaptchaFailed,
         "over_request_rate_limit" or "over_email_send_rate_limit" => AuthErrors.RateLimited,
         "refresh_token_not_found" or "refresh_token_already_used" or "session_expired"
             or "session_not_found" or "user_not_found" or "bad_jwt" => AuthErrors.SessionExpired,

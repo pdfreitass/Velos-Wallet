@@ -19,6 +19,8 @@ public sealed class PrivateByDefaultTests(ApiFactory factory) : IClassFixture<Ap
         "GET api/health",
         // Monitor externo (workflow monitor.yml): só faz SELECT 1 e responde ok/unavailable.
         "GET api/health/ready",
+        // Spec 021: só a chave PÚBLICA do CAPTCHA (site key), a mesma que o widget mostra na página.
+        "GET api/auth/captcha",
         "POST api/auth/sign-up",
         "POST api/auth/sign-up/resend",
         "POST api/auth/sign-in",

@@ -30,6 +30,14 @@ public interface ITransactionStore
     Task<Result<Guid>> CreateAsync(Guid userId, TransactionData data, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Igual ao <see cref="CreateAsync"/>, mas idempotente (spec 021, achado VW-19): o id é o
+    /// <paramref name="requestId"/> que o front gerou para o formulário. Se a mesma pessoa já criou
+    /// esse id — a resposta se perdeu no 4G e ela tocou em "Salvar" de novo —, nada é gravado e o
+    /// mesmo id volta.
+    /// </summary>
+    Task<Result<Guid>> CreateOnceAsync(Guid userId, Guid requestId, TransactionData data, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Numa parcela, refaz a compra inteira (spec 016, RN8): as outras parcelas saem, esta vira a
     /// parcela 1 (ou a compra à vista) e as novas entram, tudo numa transação. O id continua o mesmo.
     /// </summary>

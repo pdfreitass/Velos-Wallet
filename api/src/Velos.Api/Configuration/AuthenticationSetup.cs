@@ -27,6 +27,9 @@ public static class AuthenticationSetup
                 options.Audience = "authenticated";
                 // Mantém os nomes do JWT ("sub", "email"); sem isso o .NET os renomeia.
                 options.MapInboundClaims = false;
+                // Tolerância de relógio de 30 s (spec 021, VW-37). O padrão de 5 minutos deixava
+                // um token vencido valer ainda 5 minutos depois do exp.
+                options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
                 // O token vem SÓ do cookie httpOnly (ou do token renovado nesta request), nunca do
                 // header Authorization: o navegador não tem acesso a ele.
                 options.Events = new JwtBearerEvents

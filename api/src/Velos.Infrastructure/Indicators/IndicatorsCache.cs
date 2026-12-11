@@ -20,6 +20,19 @@ internal sealed class IndicatorsCache(TimeProvider time)
 
     private readonly ConcurrentDictionary<IndicatorKind, Entry> _entries = new();
 
+    private readonly ConcurrentDictionary<IndicatorKind, SemaphoreSlim> _gates = new();
+
+    /// <summary>
+    /// Uma ida ao BCB por indicador de cada vez (spec 021, achado VW-43): quando o valor vence com
+    /// várias telas abertas, só a primeira request consulta; as outras esperam e leem o resultado.
+    /// </summary>
+    public async Task<IDisposable> LockAsync(IndicatorKind kind, CancellationToken cancellationToken)
+    {
+        var gate = _gates.GetOrAdd(kind, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        return new Release(gate);
+    }
+
     /// <summary>Verdadeiro se ainda não é hora de ir ao BCB; <paramref name="last"/> é o último valor bom (ou nada).</summary>
     public bool TryGetCurrent(IndicatorKind kind, out Indicator? last)
     {
@@ -50,6 +63,19 @@ internal sealed class IndicatorsCache(TimeProvider time)
         var last = previous?.LastIfFresh(now);
         _entries[kind] = new Entry(last, previous?.FetchedAt ?? now, NextCheck: now + RetryAfterFailure);
         return last;
+    }
+
+    private sealed class Release(SemaphoreSlim gate) : IDisposable
+    {
+        private int _released;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 0)
+            {
+                gate.Release();
+            }
+        }
     }
 
     private sealed record Entry(Indicator? Last, DateTimeOffset FetchedAt, DateTimeOffset NextCheck)

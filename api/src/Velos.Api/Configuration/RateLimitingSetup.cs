@@ -43,15 +43,26 @@ public static class RateLimitingSetup
     /// </summary>
     public const string PushTest = "push-test";
 
+    /// <summary>
+    /// Importação de extrato (spec 021, achado VW-16): 10 por minuto por pessoa, somando a
+    /// pré-visualização e a confirmação. Cada uma lê até 1 MB e até 500 linhas; quem importa de
+    /// verdade faz uma ou duas por vez.
+    /// </summary>
+    public const string Import = "import";
+
+
     /// <summary>Teto geral de qualquer rota /api: 300 por minuto por pessoa (ou por IP, sem sessão).</summary>
     public const int GlobalPermitsPerMinute = 300;
 
     public static IServiceCollection AddVelosRateLimiting(this IServiceCollection services) =>
-        services.AddRateLimiter(options =>
+        services.AddSingleton<SignOutLimiter>().AddRateLimiter(options =>
         {
             options.AddPolicy(Auth, context => PerIp(context, permits: AuthPermitsPerMinute, TimeSpan.FromMinutes(1)));
             options.AddPolicy(PasswordReset, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
             options.AddPolicy(SignUpResend, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
+            options.AddPolicy(Import, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.AddPolicy(PushTest, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
@@ -103,6 +114,15 @@ public static class RateLimitingSetup
     /// </summary>
     public static PartitionedRateLimiter<HttpContext> CreateRefreshLimiter() =>
         PartitionedRateLimiter.Create<HttpContext, string>(context => PerIp(context, permits: 30, TimeSpan.FromMinutes(1)));
+
+    /// <summary>
+    /// Sair (spec 021): 20 chamadas ao Supabase por minuto por IP. Sair pode renovar e revogar com um
+    /// token vindo do cliente, por isso tem limite; mas o limite vale só para essas chamadas, nunca
+    /// para apagar os cookies: "Sair" recusado deixaria a sessão viva num computador compartilhado.
+    /// Usado pelo <see cref="SignOutLimiter"/>.
+    /// </summary>
+    internal static PartitionedRateLimiter<HttpContext> CreateSignOutLimiter() =>
+        PartitionedRateLimiter.Create<HttpContext, string>(context => PerIp(context, permits: 20, TimeSpan.FromMinutes(1)));
 
     private static RateLimitPartition<string> PerIp(HttpContext context, int permits, TimeSpan window) =>
         RateLimitPartition.GetFixedWindowLimiter(

@@ -6,7 +6,9 @@ using Velos.Domain.Auth;
 
 namespace Velos.Application.Auth.SignUp;
 
-public sealed record SignUpCommand(string Name, string Email, string Password, string ConfirmPassword);
+/// <param name="CaptchaToken">Token do CAPTCHA da tela, repassado ao Supabase (spec 021).</param>
+public sealed record SignUpCommand(
+    string Name, string Email, string Password, string ConfirmPassword, string? CaptchaToken = null);
 
 /// <summary>
 /// Cadastro aceito de duas formas (spec 013): sessão direta (confirmação desligada, ex.: dev) ou
@@ -57,7 +59,7 @@ public sealed class SignUpHandler(IValidator<SignUpCommand> validator, IIdentity
 
         var pkce = PkcePair.Create();
         var result = await identity.SignUpAsync(
-            input.Name, input.Email, input.Password, pkce.Challenge, redirectTo, cancellationToken);
+            input.Name, input.Email, input.Password, pkce.Challenge, redirectTo, input.CaptchaToken, cancellationToken);
 
         if (result.IsSuccess)
         {

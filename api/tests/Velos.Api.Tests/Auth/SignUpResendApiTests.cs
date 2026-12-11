@@ -14,9 +14,9 @@ namespace Velos.Api.Tests.Auth;
 /// </summary>
 public class SignUpResendApiTests
 {
-    private const string SignUpVerifier = "velos_signup";
-    private const string AccessToken = "velos_at";
-    private const string RefreshToken = "velos_rt";
+    private const string SignUpVerifier = "__Host-velos_signup";
+    private const string AccessToken = "__Host-velos_at";
+    private const string RefreshToken = "__Secure-velos_rt";
 
     private const string SignUpPath = "/api/auth/sign-up";
     private const string ResendPath = "/api/auth/sign-up/resend";
@@ -178,7 +178,7 @@ public class SignUpResendApiTests
 
         Assert.Equal(HttpStatusCode.NoContent, signOut.StatusCode);
         AuthTestApp.AssertExpired(AuthTestApp.Cookie(signOut, SignUpVerifier));
-        Assert.Contains(app.Factory.Identity.Calls, call => call == "sign-out");
+        Assert.Contains(app.Factory.Identity.Calls, call => call.StartsWith("sign-out:", StringComparison.Ordinal));
     }
 
     private static async Task<string?> Code(HttpResponseMessage response) =>

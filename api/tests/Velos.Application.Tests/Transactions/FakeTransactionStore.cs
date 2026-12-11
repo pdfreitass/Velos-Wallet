@@ -99,6 +99,16 @@ internal sealed class FakeTransactionStore : ITransactionStore
         return Task.FromResult(Result.Success(created.Id));
     }
 
+    public Task<Result<Guid>> CreateOnceAsync(Guid userId, Guid requestId, TransactionData data, CancellationToken cancellationToken)
+    {
+        Track(userId, $"create-once:{requestId}|{data.Type}|{data.AmountCents}");
+        if (Failure is not null) return Task.FromResult(Result.Failure<Guid>(Failure));
+
+        LastSaved = data;
+        var created = Add(userId, ToDetail(requestId, data));
+        return Task.FromResult(Result.Success(created.Id));
+    }
+
     public Task<Result<bool>> UpdateAsync(Guid userId, Guid transactionId, TransactionData data, CancellationToken cancellationToken)
     {
         Track(userId, $"update:{transactionId}|{data.Type}|{data.AmountCents}");

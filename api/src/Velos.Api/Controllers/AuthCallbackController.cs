@@ -50,15 +50,17 @@ public sealed partial class AuthCallbackController : ControllerBase
     {
         var verifier = cookies.ReadResetVerifier(HttpContext);
 
-        // Uso único: o verifier cai aqui, dê certo ou não. Um link reaberto não tenta de novo.
-        cookies.ClearResetVerifier(HttpContext);
-
+        // O verifier só cai depois de uma troca CERTA (spec 021, achado VW-21). Apagar antes deixava
+        // qualquer site que levasse o navegador a /auth/confirm?code=x matar a recuperação em
+        // andamento. Mantê-lo depois de uma falha não abre nada: sem o código certo ele não serve,
+        // e o cookie vence sozinho.
         var result = await handler.HandleAsync(code, verifier, cancellationToken);
         if (!result.IsSuccess)
         {
             return Redirect(RetryPage);
         }
 
+        cookies.ClearResetVerifier(HttpContext);
         SessionCookies.Write(HttpContext, result.Value);
         cookies.WriteTicket(HttpContext, result.Value.User.Id);
         return Redirect(ResetPage);
@@ -66,8 +68,8 @@ public sealed partial class AuthCallbackController : ControllerBase
 
     /// <summary>
     /// Volta do link do email de confirmação de cadastro (spec 013). Mesmo molde do reset: lê o
-    /// <c>code</c> da query e o verifier do cookie PRÓPRIO do cadastro, consome o verifier sempre
-    /// (link de uso único, dê certo ou não) e troca pela sessão. Sucesso: já logado em /painel.
+    /// <c>code</c> da query e o verifier do cookie PRÓPRIO do cadastro, consome o verifier só depois de uma troca certa (spec 021)
+    /// e troca pela sessão. Sucesso: já logado em /painel.
     /// <para>
     /// Três desfechos, e não dois (RN9): com <c>code</c> e sem verifier, o GoTrue JÁ confirmou o
     /// email (ele valida o token antes de redirecionar) e só a troca PKCE é impossível, porque o
@@ -102,19 +104,12 @@ public sealed partial class AuthCallbackController : ControllerBase
         // "foi confirmado" sem base. Ele recusa o token do email ANTES de redirecionar e volta com
         // ?error= / &error_code= (ex.: otp_expired). É o que transforma a premissa da RN9 num
         // contrato declarado, em vez de uma inferência pela ausência de `code`.
+        //
+        // O verifier fica: só uma troca certa o consome (spec 021, achado VW-21). Senão qualquer
+        // página de terceiros mataria um cadastro em andamento com um link para cá com ?error=x.
         if (!string.IsNullOrWhiteSpace(error) || !string.IsNullOrWhiteSpace(errorCode))
         {
-            cookies.ClearSignupVerifier(HttpContext);
             return Redirect(SignUpRetryPage);
-        }
-
-        // Uso único, mas só quando há código para trocar. Apagar sempre deixava qualquer página de
-        // terceiros matar um cadastro em andamento com um <img src=".../auth/confirmar-cadastro">:
-        // o cookie é SameSite=Lax, então a navegação de imagem o levaria junto. Sem `code` nada foi
-        // gasto do lado do GoTrue, então não há o que consumir aqui.
-        if (!string.IsNullOrWhiteSpace(code))
-        {
-            cookies.ClearSignupVerifier(HttpContext);
         }
 
         // Outro navegador (ou o mesmo link reaberto depois do sucesso): o email está confirmado,
@@ -137,6 +132,7 @@ public sealed partial class AuthCallbackController : ControllerBase
             return Redirect(SignUpRetryPage);
         }
 
+        cookies.ClearSignupVerifier(HttpContext);
         SessionCookies.Write(HttpContext, result.Value);
         return Redirect(SignUpConfirmedPage);
     }
@@ -157,9 +153,10 @@ public sealed partial class AuthCallbackController : ControllerBase
         CancellationToken cancellationToken)
     {
         var verifier = cookies.ReadOAuthVerifier(HttpContext);
-        cookies.ClearOAuthVerifier(HttpContext);
 
-        // Cancelou na tela do Google: o Supabase devolve ?error=... e nenhum código.
+        // Cancelou na tela do Google: o Supabase devolve ?error=... e nenhum código. O verifier só
+        // cai depois de uma troca certa (spec 021, achado VW-21): um link de outro site, com erro ou
+        // com código falso, não interrompe o login em andamento. Uma nova tentativa grava outro.
         if (!string.IsNullOrEmpty(error))
         {
             return Redirect(GoogleErrorPage);
@@ -171,6 +168,7 @@ public sealed partial class AuthCallbackController : ControllerBase
             return Redirect(GoogleErrorPage);
         }
 
+        cookies.ClearOAuthVerifier(HttpContext);
         SessionCookies.Write(HttpContext, result.Value);
         return Redirect(SafeRedirect.Resolve(next));
     }

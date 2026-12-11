@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Velos.Api.Http;
 using Velos.Application.Abstractions;
 
 namespace Velos.Api.Controllers;
@@ -18,8 +19,9 @@ public sealed class HealthController : ControllerBase
     /// banco inacessível. Sem detalhes na resposta: o motivo vai para o log.
     /// </summary>
     [HttpGet("ready")]
-    public async Task<IActionResult> Ready([FromServices] IDatabaseHealth database, CancellationToken cancellationToken) =>
-        await database.CanQueryAsync(cancellationToken)
+    public async Task<IActionResult> Ready(
+        [FromServices] IDatabaseHealth database, [FromServices] ReadinessCache cache, CancellationToken cancellationToken) =>
+        await cache.IsReadyAsync(database.CanQueryAsync, cancellationToken)
             ? Ok(new { status = "ok" })
             : StatusCode(StatusCodes.Status503ServiceUnavailable, new { status = "unavailable" });
 }

@@ -15,13 +15,19 @@ using Velos.Application.Common;
 
 namespace Velos.Api.Controllers;
 
-public sealed record SignUpRequest(string? Name, string? Email, string? Password, string? ConfirmPassword);
+// CaptchaToken (spec 021): o token do Turnstile resolvido na tela, repassado ao Supabase. Nulo
+// enquanto o CAPTCHA não estiver ligado.
+public sealed record SignUpRequest(
+    string? Name, string? Email, string? Password, string? ConfirmPassword, string? CaptchaToken = null);
 
-public sealed record ResendSignUpConfirmationRequest(string? Email);
+public sealed record ResendSignUpConfirmationRequest(string? Email, string? CaptchaToken = null);
 
-public sealed record SignInRequest(string? Email, string? Password);
+public sealed record SignInRequest(string? Email, string? Password, string? CaptchaToken = null);
 
-public sealed record PasswordResetRequest(string? Email);
+public sealed record PasswordResetRequest(string? Email, string? CaptchaToken = null);
+
+/// <summary>Chave PÚBLICA do widget (site key). O segredo do Turnstile fica só no painel do Supabase.</summary>
+public sealed record CaptchaConfigResponse(string? SiteKey);
 
 public sealed record ChangePasswordRequest(string? Password, string? ConfirmPassword);
 
@@ -33,6 +39,16 @@ public sealed record ChangePasswordRequest(string? Password, string? ConfirmPass
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
+    /// <summary>
+    /// Se o CAPTCHA está ligado e com qual chave pública (spec 021). Vem da configuração da API
+    /// (<c>Captcha__TurnstileSiteKey</c>), e não do build do front, para que ligar ou desligar seja
+    /// só trocar uma variável e reiniciar — a mesma que abre a CSP para o Turnstile.
+    /// </summary>
+    [HttpGet("captcha")]
+    [AllowAnonymous]
+    public IActionResult Captcha([FromServices] CaptchaSettings captcha) =>
+        Ok(new CaptchaConfigResponse(captcha.TurnstileSiteKey));
+
     [HttpPost("sign-up")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitingSetup.Auth)]
@@ -45,7 +61,9 @@ public sealed class AuthController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(request);
         var result = await handler.HandleAsync(
-            new SignUpCommand(request.Name ?? "", request.Email ?? "", request.Password ?? "", request.ConfirmPassword ?? ""),
+            new SignUpCommand(
+                request.Name ?? "", request.Email ?? "", request.Password ?? "", request.ConfirmPassword ?? "",
+                CaptchaSettings.Clean(request.CaptchaToken)),
             origin.Url("/auth/confirmar-cadastro"),
             cancellationToken);
 
@@ -88,7 +106,9 @@ public sealed class AuthController : ControllerBase
         var redirectTo = origin.Url("/auth/confirmar-cadastro");
 
         var result = await handler.HandleAsync(
-            new RequestSignUpConfirmationCommand(request.Email ?? ""), redirectTo, cancellationToken);
+            new RequestSignUpConfirmationCommand(request.Email ?? "", CaptchaSettings.Clean(request.CaptchaToken)),
+            redirectTo,
+            cancellationToken);
 
         if (!result.IsSuccess)
         {
@@ -107,7 +127,8 @@ public sealed class AuthController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(request);
         var result = await handler.HandleAsync(
-            new SignInCommand(request.Email ?? "", request.Password ?? ""), cancellationToken);
+            new SignInCommand(request.Email ?? "", request.Password ?? "", CaptchaSettings.Clean(request.CaptchaToken)),
+            cancellationToken);
 
         if (!result.IsSuccess)
         {
@@ -127,9 +148,21 @@ public sealed class AuthController : ControllerBase
     public async Task<IActionResult> SignOut(
         [FromServices] SignOutHandler handler,
         [FromServices] AuthFlowCookies cookies,
+        [FromServices] SignOutLimiter limiter,
         CancellationToken cancellationToken)
     {
-        await handler.HandleAsync(SessionCookies.ReadAccessToken(HttpContext), cancellationToken);
+        // Revogar chama o Supabase (que limita por IP — o da API, igual para todos) com um token vindo
+        // do cliente: sem limite, um cookie inventado repetido em massa esgotaria a cota de todos.
+        // Acima do limite, só não revoga; os cookies saem SEMPRE (spec 021).
+        using (var lease = limiter.Acquire(HttpContext))
+        {
+            if (lease.IsAcquired)
+            {
+                await handler.HandleAsync(
+                    SessionCookies.ReadAccessToken(HttpContext), SessionCookies.ReadRefreshToken(HttpContext), cancellationToken);
+            }
+        }
+
         SessionCookies.Clear(HttpContext);
         // Sair zera TUDO: também o ticket de troca de senha e os verifiers dos fluxos em andamento.
         cookies.ClearTicket(HttpContext);
@@ -182,7 +215,9 @@ public sealed class AuthController : ControllerBase
         var redirectTo = origin.Url("/auth/confirm");
 
         var result = await handler.HandleAsync(
-            new RequestPasswordResetCommand(request.Email ?? ""), redirectTo, cancellationToken);
+            new RequestPasswordResetCommand(request.Email ?? "", CaptchaSettings.Clean(request.CaptchaToken)),
+            redirectTo,
+            cancellationToken);
 
         if (!result.IsSuccess)
         {

@@ -50,6 +50,13 @@ public static class AuthErrors
     public static readonly AppError ConfirmationRequired = new(
         "confirmation_required", ErrorKind.Forbidden, "Enviamos um link de confirmação para o seu email.");
 
+    /// <summary>
+    /// O Supabase recusou o CAPTCHA (spec 021, achado VW-02): token ausente, vencido ou já usado.
+    /// Não depende de o email ter conta, então pode subir mesmo nos fluxos de resposta neutra.
+    /// </summary>
+    public static readonly AppError CaptchaFailed = new(
+        "captcha_failed", ErrorKind.Validation, "Confirme que você não é um robô e tente de novo.");
+
     public static readonly AppError RateLimited = new(
         "rate_limited", ErrorKind.TooManyRequests, "Muitas solicitações em pouco tempo. Aguarde e tente de novo.");
 
