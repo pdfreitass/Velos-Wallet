@@ -112,7 +112,7 @@ Legenda:
 | VW-40 LGPD | 🟡 | [Spec 014](../014-lgpd-privacidade-e-termos/spec.md) no código: `/privacidade`, `/termos` e `/perfil` (corrigir, baixar, encerrar a conta). Falta o Pedro: a caixa `privacidade@` (o domínio não tem MX) e o *Branding* do Google |
 | VW-41 Testes escrevem em produção | ✅ | `DatabaseFact` só roda contra `localhost`; banco local em `scripts/test-db.ps1` (RN7) |
 | VW-42 `pg_stat_statements` | 👤 | O Pedro roda `pg_stat_statements_reset()` depois de trocar a senha do postgres |
-| VW-43 Diversos | 🟡 | `security.txt`, `robots.txt`, índices de FK, *single-flight* nos indicadores e os alertas do Remotion corrigidos. Falta a triagem dos PRs do Dependabot (manutenção, como a auditoria recomenda) |
+| VW-43 Diversos | ✅ | `security.txt`, `robots.txt`, índices de FK, *single-flight* nos indicadores e os alertas do Remotion corrigidos. Triagem dos 20 PRs do Dependabot em 2026-12-11, numa PR só (ver o [CHANGELOG](../../CHANGELOG.md)): entram os patches e minors do front e do .NET (10.0.16), o coverlet 10, o `@hookform/resolvers` 7, as três actions novas (ainda por SHA) e dois patches do vídeo. Ficam de fora o TypeScript 7 (o typescript-eslint ainda não o aceita e o lint para) e o `@types/node` 26 (o runtime é Node 24; o `dependabot.yml` passou a ignorar essa major). Outros 5 do Remotion já estavam cobertos pelo `a381165` |
 
 ## Critérios de aceite
 

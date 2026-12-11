@@ -11,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <!-- Transitiva do JwtBearer (via IdentityModel); fixada acima de 10.0.15 por CVE-2026-128145
          (GHSA-jhxf-6qff-p2jg). Tirar quando o JwtBearer já trouxer a versão corrigida. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
