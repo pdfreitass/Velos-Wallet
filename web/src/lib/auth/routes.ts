@@ -18,6 +18,8 @@ export const ROUTES = {
   newCategory: "/categorias/nova",
   transactions: "/transacoes",
   newTransaction: "/transacoes/nova",
+  /** Spec 015. */
+  importStatement: "/transacoes/importar",
   goals: "/metas",
   newGoal: "/metas/nova",
   /** Spec 012. Aceita `?categoria=<id>` para abrir já numa categoria. */

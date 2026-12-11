@@ -12,6 +12,7 @@ using Velos.Application.Auth.SignOut;
 using Velos.Application.Auth.SignUp;
 using Velos.Application.Profiles;
 using Velos.Application.Simulation;
+using Velos.Application.Statements;
 using Velos.Application.Transactions;
 
 namespace Velos.Application;
@@ -54,6 +55,9 @@ public static class DependencyInjection
         services.AddScoped<CreateTransactionHandler>();
         services.AddScoped<UpdateTransactionHandler>();
         services.AddScoped<DeleteTransactionHandler>();
+
+        services.AddScoped<PreviewImportHandler>();
+        services.AddScoped<ConfirmImportHandler>();
 
         services.AddScoped<GetDashboardHandler>();
 

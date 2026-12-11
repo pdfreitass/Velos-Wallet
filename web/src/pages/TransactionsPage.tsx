@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { FileUp, Plus } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { cn } from "cn";
 
@@ -40,11 +40,18 @@ export function TransactionsPage() {
       <title>Transações · Velos Wallet</title>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">Transações</h1>
-        <Link to={ROUTES.newTransaction} className={cn(buttonVariants(), "h-11 px-4 text-base lg:hidden")}>
-          <Plus aria-hidden="true" />
-          Nova
-          <span className="sr-only"> transação</span>
-        </Link>
+        <div className="flex gap-2">
+          <Link to={ROUTES.importStatement} className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4 text-base")}>
+            <FileUp aria-hidden="true" />
+            Importar
+            <span className="sr-only"> extrato</span>
+          </Link>
+          <Link to={ROUTES.newTransaction} className={cn(buttonVariants(), "h-11 px-4 text-base lg:hidden")}>
+            <Plus aria-hidden="true" />
+            Nova
+            <span className="sr-only"> transação</span>
+          </Link>
+        </div>
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-[1fr_16rem]">

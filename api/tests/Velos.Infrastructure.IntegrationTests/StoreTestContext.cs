@@ -24,7 +24,10 @@ internal sealed class StoreTestContext : IAsyncDisposable
         Dashboard = new DashboardStore(Session, NullLogger<DashboardStore>.Instance);
         Goals = new GoalStore(Session, NullLogger<GoalStore>.Instance);
         Simulation = new SimulationStore(Session, NullLogger<SimulationStore>.Instance);
+        Imports = new StatementImportStore(Session, NullLogger<StatementImportStore>.Instance);
     }
+
+    public IStatementImportStore Imports { get; }
 
     public IDashboardStore Dashboard { get; }
 
