@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Velos.Api.Auth.AccessKeys;
 using Velos.Api.Http;
 using Velos.Application.Accounts;
 using Velos.Application.Cards;
@@ -23,6 +24,7 @@ public sealed record UpdateAccountRequest(
 [Route("api/accounts")]
 public sealed class AccountsController : ControllerBase
 {
+    [AllowPersonalAccessToken]
     [HttpGet]
     public async Task<IActionResult> List([FromServices] ListAccountsHandler handler, CancellationToken cancellationToken)
     {
@@ -30,6 +32,7 @@ public sealed class AccountsController : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 
+    [AllowPersonalAccessToken]
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, [FromServices] GetAccountHandler handler, CancellationToken cancellationToken)
     {
@@ -66,6 +69,7 @@ public sealed class AccountsController : ControllerBase
     }
 
     /// <summary>Fatura do cartão (spec 016). <paramref name="month"/> em <c>yyyy-MM</c>; sem ele, a aberta.</summary>
+    [AllowPersonalAccessToken]
     [HttpGet("{id:guid}/invoice")]
     public async Task<IActionResult> GetInvoice(
         Guid id, [FromQuery] string? month, [FromServices] GetInvoiceHandler handler, CancellationToken cancellationToken)

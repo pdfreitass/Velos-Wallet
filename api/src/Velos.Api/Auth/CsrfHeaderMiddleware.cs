@@ -1,3 +1,5 @@
+using Velos.Api.Auth.AccessKeys;
+
 namespace Velos.Api.Auth;
 
 /// <summary>
@@ -17,6 +19,16 @@ internal sealed class CsrfHeaderMiddleware(RequestDelegate next)
     public async Task InvokeAsync(HttpContext context, IProblemDetailsService problems)
     {
         var request = context.Request;
+
+        // Chave de acesso (spec 022, RN6): o navegador nunca manda o cabeçalho Authorization sozinho,
+        // e um fetch de outra origem com ele é barrado (sem CORS). O pedido com chave também não usa
+        // cookie. O portão recusa depois a chave que não vale, em qualquer rota.
+        if (PersonalAccessTokenRequest.IsPresent(request))
+        {
+            await next(context);
+            return;
+        }
+
         var isMutation = !(HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method)
             || HttpMethods.IsOptions(request.Method));
         var needsIt = isMutation

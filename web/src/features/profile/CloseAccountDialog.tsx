@@ -89,7 +89,7 @@ export function CloseAccountDialog() {
             <AlertDialogDescription render={<div />} className="space-y-3 text-sm">
               <p>
                 <strong className="text-foreground">Sai na hora:</strong> seu perfil, contas, categorias, movimentações,
-                metas, aportes, notificações, o registro de tentativas de senha e o seu login (inclusive o vínculo com o
+                metas, aportes, notificações, chaves de acesso, o registro de tentativas de senha e o seu login (inclusive o vínculo com o
                 Google).
               </p>
               <p>

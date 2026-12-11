@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Velos.Api.Auth.AccessKeys;
 using Velos.Api.Http;
 using Velos.Application.Common;
 using Velos.Application.Transactions;
@@ -36,6 +37,7 @@ public sealed class TransactionsController : ControllerBase
 
     /// <param name="month">Mês em <c>yyyy-MM</c>; sem ele, o mês atual de São Paulo.</param>
     /// <param name="categoryId">Filtro por categoria (CA8). Os totais continuam do mês inteiro.</param>
+    [AllowPersonalAccessToken]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] string? month,
@@ -47,6 +49,7 @@ public sealed class TransactionsController : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 
+    [AllowPersonalAccessToken]
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, [FromServices] GetTransactionHandler handler, CancellationToken cancellationToken)
     {
@@ -58,6 +61,7 @@ public sealed class TransactionsController : ControllerBase
     /// Opcional (spec 021, achado VW-19): um UUID gerado pelo front para o formulário. Repetir o
     /// envio com a mesma chave devolve o mesmo lançamento em vez de criar outro.
     /// </param>
+    [AllowPersonalAccessToken]
     [HttpPost]
     public async Task<IActionResult> Create(
         SaveTransactionRequest request,
@@ -84,6 +88,8 @@ public sealed class TransactionsController : ControllerBase
             : this.ToProblem(result.Error!);
     }
 
+    // Editar e excluir NÃO abrem para a chave de acesso (spec 022, RN4): um assistente enganado por
+    // uma mensagem apagaria o histórico sem volta. Lançar continua aberto (o erro se desfaz no app).
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(
         Guid id, SaveTransactionRequest request, [FromServices] UpdateTransactionHandler handler, CancellationToken cancellationToken)

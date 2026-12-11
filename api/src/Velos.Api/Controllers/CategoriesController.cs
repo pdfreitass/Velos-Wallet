@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Velos.Api.Auth.AccessKeys;
 using Velos.Api.Http;
 using Velos.Application.Categories;
 using Velos.Domain.Categories;
@@ -15,6 +16,7 @@ public sealed record UpdateCategoryRequest(string? Name, string? Color, string? 
 [Route("api/categories")]
 public sealed class CategoriesController : ControllerBase
 {
+    [AllowPersonalAccessToken]
     [HttpGet]
     public async Task<IActionResult> List([FromServices] ListCategoriesHandler handler, CancellationToken cancellationToken)
     {
@@ -22,6 +24,7 @@ public sealed class CategoriesController : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 
+    [AllowPersonalAccessToken]
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, [FromServices] GetCategoryHandler handler, CancellationToken cancellationToken)
     {

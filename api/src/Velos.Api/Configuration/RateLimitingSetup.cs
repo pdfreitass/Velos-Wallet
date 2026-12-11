@@ -1,5 +1,8 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Velos.Api.Auth.AccessKeys;
 using Velos.Application.Auth;
 
 namespace Velos.Api.Configuration;
@@ -60,6 +63,23 @@ public static class RateLimitingSetup
     /// <summary>Teto geral de qualquer rota /api: 300 por minuto por pessoa (ou por IP, sem sessão).</summary>
     public const int GlobalPermitsPerMinute = 300;
 
+    /// <summary>Chave de acesso (spec 022, RN7): 60 por minuto por chave, somados ao teto da pessoa.</summary>
+    public const int AccessKeyPermitsPerMinute = 60;
+
+    /// <summary>
+    /// Chave de acesso (spec 022, RN7): 120 tentativas por minuto por IP, contadas ANTES de o
+    /// handler consultar o banco. O dobro do limite de uma chave: folga para duas chaves no mesmo IP.
+    /// </summary>
+    public const int AccessKeyLookupsPerMinute = 120;
+
+    /// <summary>
+    /// Consultas de chave ao banco ao mesmo tempo, somando todos os IPs (revisão de segurança da spec
+    /// 022): mesmo com muitos endereços, as chaves inventadas não tomam o pool de conexões.
+    /// </summary>
+    public const int AccessKeyConcurrentLookups = 16;
+
+    public const int AccessKeyLookupQueue = 64;
+
     public static IServiceCollection AddVelosRateLimiting(this IServiceCollection services) =>
         services.AddSingleton<SignOutLimiter>().AddRateLimiter(options =>
         {
@@ -67,7 +87,7 @@ public static class RateLimitingSetup
             options.AddPolicy(PasswordReset, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
             options.AddPolicy(SignUpResend, context => PerIp(context, permits: 3, TimeSpan.FromMinutes(15)));
             options.AddPolicy(Import, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                context.User.FindFirst("sub")?.Value ?? ClientPartitionKey(context.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.AddPolicy(Export, _ => RateLimitPartition.GetConcurrencyLimiter(
                 "export",
@@ -76,23 +96,38 @@ public static class RateLimitingSetup
                     PermitLimit = 1, QueueLimit = 3, QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 }));
             options.AddPolicy(PushTest, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                context.User.FindFirst("sub")?.Value ?? ClientPartitionKey(context.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
 
             // Teto geral de /api (achado SEC-003 da T15): por pessoa (sub do JWT já validado, pois o
             // UseRateLimiter vem depois do UseAuthentication) ou, sem sessão, por IP. Folgado para o uso
             // normal; só segura abuso. As políticas acima continuam valendo por cima deste teto.
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                context.Request.Path.StartsWithSegments("/api")
-                    ? RateLimitPartition.GetFixedWindowLimiter(
-                        context.User.FindFirst("sub")?.Value is { } sub
-                            ? $"user:{sub}"
-                            : $"ip:{context.Connection.RemoteIpAddress}",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = GlobalPermitsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0,
-                        })
-                    : RateLimitPartition.GetNoLimiter("spa"));
+            //
+            // A chave de acesso (spec 022) conta nos dois: no seu próprio teto, de 60 por minuto, e no da
+            // pessoa, como o navegador. O da chave vem PRIMEIRO: o encadeado pede na ordem, e a janela
+            // fixa não devolve a permissão quando o seguinte recusa. Na ordem inversa, cada pedido
+            // recusado da chave gastaria o teto da pessoa, e um assistente em laço travaria o app dela.
+            options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    context.User.FindFirst(PersonalAccessTokenRequest.TokenIdClaim)?.Value is { } keyId
+                        ? RateLimitPartition.GetFixedWindowLimiter(
+                            $"pat:{keyId}",
+                            _ => new FixedWindowRateLimiterOptions
+                            {
+                                PermitLimit = AccessKeyPermitsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0,
+                            })
+                        : RateLimitPartition.GetNoLimiter("sem-chave")),
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    context.Request.Path.StartsWithSegments("/api")
+                        ? RateLimitPartition.GetFixedWindowLimiter(
+                            context.User.FindFirst("sub")?.Value is { } sub
+                                ? $"user:{sub}"
+                                : $"ip:{ClientPartitionKey(context.Connection.RemoteIpAddress)}",
+                            _ => new FixedWindowRateLimiterOptions
+                            {
+                                PermitLimit = GlobalPermitsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0,
+                            })
+                        : RateLimitPartition.GetNoLimiter("spa")));
 
             // Mesmo code e mensagem do limite do Supabase: a tela já sabe mostrar.
             options.OnRejected = async (rejected, cancellationToken) =>
@@ -136,8 +171,44 @@ public static class RateLimitingSetup
     internal static PartitionedRateLimiter<HttpContext> CreateSignOutLimiter() =>
         PartitionedRateLimiter.Create<HttpContext, string>(context => PerIp(context, permits: 20, TimeSpan.FromMinutes(1)));
 
+    /// <summary>Tentativas de chave de acesso por IP, antes do banco. Usado pelo <see cref="AccessKeyLookupLimiter"/>.</summary>
+    internal static PartitionedRateLimiter<HttpContext> CreateAccessKeyLookupLimiter() =>
+        PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            PerIp(context, permits: AccessKeyLookupsPerMinute, TimeSpan.FromMinutes(1)));
+
+    /// <summary>Consultas de chave ao banco ao mesmo tempo (todas as origens). Usado pelo <see cref="AccessKeyLookupLimiter"/>.</summary>
+    internal static ConcurrencyLimiter CreateAccessKeyConcurrencyLimiter() =>
+        new(new ConcurrencyLimiterOptions
+        {
+            PermitLimit = AccessKeyConcurrentLookups,
+            QueueLimit = AccessKeyLookupQueue,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+        });
+
+    /// <summary>
+    /// A partição "por IP". Em IPv6 conta o /64 inteiro: quem tem um tem 2^64 endereços, e trocar
+    /// de endereço não pode zerar o limite (revisão de segurança da spec 022). IPv4 dentro de IPv6
+    /// vira o IPv4 de sempre.
+    /// </summary>
+    public static string ClientPartitionKey(IPAddress? address)
+    {
+        if (address is null)
+        {
+            return "desconhecido";
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        return address.AddressFamily == AddressFamily.InterNetworkV6
+            ? $"{Convert.ToHexString(address.GetAddressBytes().AsSpan(0, 8))}/64"
+            : address.ToString();
+    }
+
     private static RateLimitPartition<string> PerIp(HttpContext context, int permits, TimeSpan window) =>
         RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+            ClientPartitionKey(context.Connection.RemoteIpAddress),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = window, QueueLimit = 0 });
 }

@@ -52,7 +52,13 @@ internal sealed class MyAccountStore(UserDbSession session, ILogger<MyAccountSto
                       'aparelhos_com_notificacao', (select coalesce(jsonb_agg(
                                                       jsonb_build_object('endereco', s.endpoint, 'criado_em', s.created_at)
                                                       order by s.created_at), '[]')
-                                                    from public.push_subscriptions s where s.user_id = (select auth.uid()))
+                                                    from public.push_subscriptions s where s.user_id = (select auth.uid())),
+                      -- Spec 022 (RN13): as chaves de acesso, sem o hash (authenticated nem o enxerga).
+                      'chaves_de_acesso', (select coalesce(jsonb_agg(jsonb_build_object(
+                                             'nome', k.name, 'final', k.last_four, 'criada_em', k.created_at,
+                                             'ultimo_uso', k.last_used_at, 'vence_em', k.expires_at,
+                                             'revogada_em', k.revoked_at) order by k.created_at), '[]')
+                                           from public.personal_access_tokens k where k.user_id = (select auth.uid()))
                     )) end as "Value"
                     """).SingleAsync(ct),
                 cancellationToken));

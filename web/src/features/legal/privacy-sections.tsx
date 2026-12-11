@@ -51,6 +51,12 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
             de entrega e as chaves de cifra que o navegador cria.
           </li>
           <li>
+            <strong>Chaves de acesso, se você gerar:</strong> o nome que você deu, os 4 últimos caracteres, a validade e
+            as datas de criação, de revogação e do último uso. Da chave em si guardamos só um resumo criptográfico
+            (hash), que não serve para entrar. Quem tiver a chave lê suas contas, categorias e movimentações e lança
+            movimentações novas em seu nome; o assistente que você ligar a ela é escolha sua e segue as próprias regras.
+          </li>
+          <li>
             <strong>Segurança:</strong> um resumo criptográfico (hash) do email, com a contagem de senhas erradas, para
             bloquear quem tenta adivinhar senhas.
           </li>

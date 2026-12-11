@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Velos.Api.Auth.AccessKeys;
 using Velos.Api.Configuration;
 using Velos.Application.Abstractions;
 using Velos.Application.Auth;
@@ -66,6 +67,12 @@ internal sealed class TokenRefreshMiddleware(RequestDelegate next)
     private static bool ShouldTryRefresh(HttpContext context, DateTimeOffset now)
     {
         var path = context.Request.Path;
+        // Pedido com chave de acesso (spec 022, RN6) não usa a sessão do cookie: nada a renovar.
+        if (PersonalAccessTokenRequest.IsPresent(context.Request))
+        {
+            return false;
+        }
+
         if (!path.StartsWithSegments("/api") || path.StartsWithSegments("/api/auth") || path.StartsWithSegments("/api/health"))
         {
             return false;
