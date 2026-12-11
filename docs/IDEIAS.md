@@ -21,6 +21,8 @@
 | [I5](#i5--e-se-você-não-tivesse-gastado) | "E se você não tivesse gastado?" | M | nada novo — ✅ **virou a [spec 012](specs/012-simulacao-de-corte/spec.md)** |
 | [I6](#i6--radar-de-assinaturas-do-usuário) | Radar de assinaturas do usuário | M | recorrência (fora do escopo) |
 | [I7](#i7--velos-ai-atendimento) | Velos AI (atendimento) | G | painel admin, IA, base de conhecimento |
+| [I8](#i8--próxima-fatura-no-início) | Próxima fatura no Início | P | spec 016 (feita); cabe na spec 017 |
+| [I9](#i9--marcar-a-fatura-como-paga) | Marcar a fatura como paga | M | spec 016 (feita) |
 
 **Leia antes a seção [Dependências em comum](#dependências-em-comum)**: quatro peças que não existem
 no projeto sustentam quase tudo aqui, e cada uma é trabalho próprio.
@@ -426,3 +428,53 @@ não como pergunta estranha.
 
 **6. Não guardar o que não precisa.** Conversa de suporte com app financeiro recolhe dado sensível
 sem querer. O prompt já manda proteger; some com [D-D](#d-d--lgpd-item-l1-da-auditoria-ainda-não-feito).
+
+---
+
+## I8 — Próxima fatura no Início
+
+*2026-12-11*
+
+### O que é
+
+Um bloco no Início com a fatura que vem a seguir: "Próxima fatura: R$ X · vence em 07/01", com
+link para a tela da fatura. Com vários cartões, um bloco por cartão, ou a soma com o detalhe.
+
+### Por que
+
+O Início mostra o mês pela data da compra (competência): a fatura de janeiro **não** aparece como
+despesa de janeiro, porque essas compras já contam em dezembro (contar de novo duplicaria). Mas a
+pergunta "quanto vou pagar no dia 7?" é real, e hoje só se responde abrindo Contas → Ver fatura.
+
+### O que falta decidir
+
+**1. Entra na [spec 017](specs/017-disponivel-e-guardado/spec.md)?** A 017 trata de quanto dinheiro
+está livre de verdade. Uma fatura a vencer reduz esse valor: "Disponível" pode descontar a fatura
+fechada que ainda não foi paga.
+
+**2. Qual fatura mostrar** entre o fechamento e o vencimento (a fechada, a pagar) e depois do
+vencimento (a aberta).
+
+---
+
+## I9 — Marcar a fatura como paga
+
+*2026-12-11*
+
+### O que é
+
+Ligar um pagamento (transferência para o cartão) à fatura que ele quitou, e mostrar "Paga" na tela
+da fatura.
+
+### Por que
+
+Hoje (spec 016, RN10) um pagamento entra na fatura pelo **período** da data dele. Um pagamento feito
+depois do fechamento de janeiro aparece na fatura de fevereiro, e o botão "Pagar fatura" de janeiro
+continua a sugerir o valor cheio depois de pago.
+
+### O que falta decidir
+
+**1. Como ligar:** guardar a fatura (mês) na transferência, ou deduzir (o primeiro pagamento depois
+do fechamento quita a fatura fechada).
+
+**2. Pagamento parcial** e o que sobra (o banco cobra juros do resto, o Velos só mostra).
