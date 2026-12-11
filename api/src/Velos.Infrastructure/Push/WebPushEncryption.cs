@@ -21,6 +21,13 @@ internal static class WebPushEncryption
     /// <summary>Cabeçalho (86) + delimitador (1) + tag (16): o texto tem de caber no que sobra de 4096.</summary>
     public const int MaxPlaintextLength = RecordSize - 86 - 1 - TagLength;
 
+    /// <summary>
+    /// Tamanho a que o texto em claro é preenchido (com o delimitador) antes de cifrar. O serviço de push
+    /// (Apple, Google, Mozilla, Microsoft) não decifra, mas vê o tamanho: sem isto, cada tipo de aviso
+    /// teria o seu e daria para saber qual saiu. Todo aviso de até 511 octetos sai do mesmo tamanho.
+    /// </summary>
+    public const int PaddedLength = 512;
+
     private const byte PaddingDelimiter = 0x02;
 
     private static readonly byte[] KeyInfoPrefix = Encoding.ASCII.GetBytes("WebPush: info\0");
@@ -33,17 +40,22 @@ internal static class WebPushEncryption
     public static byte[] Encrypt(byte[] plaintext, byte[] uaPublic, byte[] authSecret)
     {
         using var asKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        return Encrypt(plaintext, uaPublic, authSecret, asKey, RandomNumberGenerator.GetBytes(SaltLength));
+        return Encrypt(plaintext, uaPublic, authSecret, asKey, RandomNumberGenerator.GetBytes(SaltLength), PaddedLength);
     }
 
-    /// <summary>Versão determinística (chave e sal dados): só para o teste contra o RFC.</summary>
-    internal static byte[] Encrypt(byte[] plaintext, byte[] uaPublic, byte[] authSecret, ECDiffieHellman asKey, byte[] salt)
+    /// <summary>
+    /// Versão determinística (chave e sal dados): só para os testes. <paramref name="padTo"/> é o tamanho
+    /// mínimo do registo antes de cifrar; o teste contra o Apêndice A do RFC passa 0 (sem preenchimento).
+    /// </summary>
+    internal static byte[] Encrypt(byte[] plaintext, byte[] uaPublic, byte[] authSecret, ECDiffieHellman asKey, byte[] salt, int padTo)
     {
         ArgumentNullException.ThrowIfNull(plaintext);
         ArgumentNullException.ThrowIfNull(uaPublic);
         ArgumentNullException.ThrowIfNull(authSecret);
         ArgumentNullException.ThrowIfNull(asKey);
         ArgumentNullException.ThrowIfNull(salt);
+        ArgumentOutOfRangeException.ThrowIfNegative(padTo);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(padTo, MaxPlaintextLength + 1);
         if (plaintext.Length > MaxPlaintextLength) throw new ArgumentException("Mensagem grande demais para o Web Push.", nameof(plaintext));
         if (uaPublic.Length != PushEndpoints.PublicKeyLength || uaPublic[0] != 0x04) throw new ArgumentException("Chave do navegador inválida.", nameof(uaPublic));
         if (authSecret.Length != PushEndpoints.AuthSecretLength) throw new ArgumentException("Segredo do navegador inválido.", nameof(authSecret));
@@ -59,9 +71,11 @@ internal static class WebPushEncryption
         var cek = HKDF.DeriveKey(HashAlgorithmName.SHA256, ikm, 16, salt, CekInfo);
         var nonce = HKDF.DeriveKey(HashAlgorithmName.SHA256, ikm, 12, salt, NonceInfo);
 
-        var padded = new byte[plaintext.Length + 1];
+        // RFC 8188, secção 2: texto || 0x02 (delimitador do último registo) || zeros até padTo.
+        // O navegador tira os zeros do fim e depois o delimitador; um texto maior que padTo não é cortado.
+        var padded = new byte[Math.Max(plaintext.Length + 1, padTo)];
         plaintext.CopyTo(padded, 0);
-        padded[^1] = PaddingDelimiter;
+        padded[plaintext.Length] = PaddingDelimiter;
 
         var ciphertext = new byte[padded.Length];
         var tag = new byte[TagLength];

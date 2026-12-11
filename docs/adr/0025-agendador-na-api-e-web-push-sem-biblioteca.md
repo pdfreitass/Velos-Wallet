@@ -59,6 +59,8 @@ Três perguntas: **onde corre o agendador**, **como não enviar duas vezes**, **
 - A chave privada VAPID vive só no `.env` da VPS (`Push__PrivateKey`). Trocá-la obriga cada aparelho a
   ativar de novo.
 - Novos tipos de aviso (meta, fatura, resumo) reaproveitam o envio e o padrão "marcar e devolver" no banco.
+- Todo push sai com o mesmo tamanho (`WebPushEncryption.PaddedLength = 512`, RFC 8188 §2): o serviço de
+  push não distingue um aviso do outro pelo tamanho. Isso não esconde o horário (abaixo).
 - **Risco aceito (Pedro, 2026-12-11, spec 024): o horário revela o alerta de gasto a quem desligou o aviso
   das 15h.** O serviço de push (Apple, Google, Mozilla, Microsoft) não lê o texto, mas vê quando cada push
   chega. Com o aviso das 15h ligado (o padrão), o alerta sai no lugar dele, no mesmo horário: não dá para
