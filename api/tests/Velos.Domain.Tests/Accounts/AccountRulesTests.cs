@@ -71,4 +71,37 @@ public class AccountRulesTests
     [Fact]
     public void Unknown_type_is_refused() =>
         Assert.False(AccountRules.IsValidInitialBalance((AccountType)99, 0));
+
+    // Spec 016, RN1: dados do cartão. Os mesmos limites das checks da 0015.
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(1L, true)]
+    [InlineData(250_000L, true)]
+    [InlineData(99_999_999_999L, true)]
+    [InlineData(0L, false)]
+    [InlineData(-1L, false)]
+    [InlineData(100_000_000_000L, false)]
+    public void Credit_limit_is_optional_and_positive(long? cents, bool valid) =>
+        Assert.Equal(valid, AccountRules.IsValidCreditLimit(cents));
+
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData(27, 7, true)]
+    [InlineData(31, 31, true)]
+    [InlineData(1, 1, true)]
+    [InlineData(27, null, false)]
+    [InlineData(null, 7, false)]
+    [InlineData(0, 7, false)]
+    [InlineData(27, 32, false)]
+    public void Closing_and_due_days_go_together_from_1_to_31(int? closingDay, int? dueDay, bool valid) =>
+        Assert.Equal(valid, AccountRules.IsValidCardDays(closingDay, dueDay));
+
+    [Theory]
+    [InlineData(AccountType.CreditCard, 250_000L, 27, 7, true)]
+    [InlineData(AccountType.Checking, null, null, null, true)]
+    [InlineData(AccountType.Checking, 250_000L, null, null, false)]
+    [InlineData(AccountType.Savings, null, 27, 7, false)]
+    public void Card_fields_only_exist_on_credit_cards(AccountType type, long? limit, int? closingDay, int? dueDay, bool valid) =>
+        Assert.Equal(valid, AccountRules.CardFieldsFitType(type, limit, closingDay, dueDay));
 }

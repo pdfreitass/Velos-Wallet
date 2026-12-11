@@ -29,6 +29,13 @@ const OWN_MESSAGES = new Set([
   "validation_failed",
   "not_found",
   "category_name_taken",
+  // Importação de extrato (spec 015): a mensagem diz o que fazer com o arquivo.
+  "import_too_large",
+  "import_unrecognized_format",
+  "import_empty",
+  "import_too_many_lines",
+  "import_invalid_line",
+  "import_nothing_selected",
 ]);
 
 export type ErrorAlert = {

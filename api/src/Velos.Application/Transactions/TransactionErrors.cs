@@ -10,4 +10,10 @@ public static class TransactionErrors
     public const string AccountNotFound = "Conta não encontrada";
 
     public const string TypeChangeNotAllowed = "O tipo só pode trocar entre despesa e receita";
+
+    /// <summary>Spec 016, RN5.</summary>
+    public const string InstallmentsOnlyForExpenses = "Só despesa pode ser parcelada";
+
+    /// <summary>Spec 016, RN5.</summary>
+    public const string InstallmentsOnlyOnCards = "Parcelar só no cartão de crédito";
 }

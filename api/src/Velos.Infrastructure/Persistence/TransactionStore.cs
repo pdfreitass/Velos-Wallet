@@ -23,12 +23,13 @@ internal sealed class TransactionStore(UserDbSession session, ILogger<Transactio
             var monthEnd = monthStart.AddMonths(1);
             // O "::uuid" dá tipo ao parâmetro quando o filtro vem nulo. Os joins também filtram pelo usuário.
             var rows = await session.AsUserAsync(
-                (db, ct) => db.Database.SqlQuery<ListRow>($"""
+                (db, ct) => db.Database.SqlQuery<TransactionListRow>($"""
                     select t.id as "Id", t.type::text as "Type", t.amount_cents as "AmountCents", t.date as "Date",
                            t.description as "Description",
                            a.id as "AccountId", a.name as "AccountName",
                            ta.id as "TransferAccountId", ta.name as "TransferAccountName",
-                           c.id as "CategoryId", c.name as "CategoryName", c.color as "CategoryColor", c.icon as "CategoryIcon"
+                           c.id as "CategoryId", c.name as "CategoryName", c.color as "CategoryColor", c.icon as "CategoryIcon",
+                           t.installment_number::int as "InstallmentNumber", t.installment_count::int as "InstallmentCount"
                     from public.transactions t
                     join public.accounts a on a.id = t.account_id and a.user_id = {userId}
                     left join public.accounts ta on ta.id = t.transfer_account_id and ta.user_id = {userId}
@@ -59,10 +60,19 @@ internal sealed class TransactionStore(UserDbSession session, ILogger<Transactio
         {
             var row = await session.AsUserAsync(
                 (db, ct) => db.Database.SqlQuery<DetailRow>($"""
-                    select id as "Id", type::text as "Type", amount_cents as "AmountCents", date as "Date",
-                           description as "Description", account_id as "AccountId",
-                           transfer_account_id as "TransferAccountId", category_id as "CategoryId"
-                    from public.transactions where id = {transactionId} and user_id = {userId}
+                    select t.id as "Id", t.type::text as "Type",
+                           coalesce(g.total_cents, t.amount_cents) as "AmountCents", coalesce(g.purchase_date, t.date) as "Date",
+                           t.description as "Description", t.account_id as "AccountId",
+                           t.transfer_account_id as "TransferAccountId", t.category_id as "CategoryId",
+                           t.installment_count::int as "InstallmentCount"
+                    from public.transactions t
+                    -- Spec 016, RN8: numa parcela, o formulário abre a compra inteira (total e data da 1ª).
+                    left join lateral (
+                      select sum(p.amount_cents)::bigint as total_cents, min(p.date) as purchase_date
+                      from public.transactions p
+                      where p.user_id = {userId} and p.installment_group_id = t.installment_group_id
+                    ) g on t.installment_group_id is not null
+                    where t.id = {transactionId} and t.user_id = {userId}
                     """).SingleOrDefaultAsync(ct),
                 cancellationToken);
             return row?.ToDetail();
@@ -73,7 +83,10 @@ internal sealed class TransactionStore(UserDbSession session, ILogger<Transactio
         StoreGuard.RunAsync(logger, "conferir referências da transação", () =>
             session.AsUserAsync(async (db, ct) =>
             {
-                var accountFound = await AccountExistsAsync(db, userId, accountId, ct);
+                var accountType = await db.Database.SqlQuery<string>($"""
+                    select type::text as "Value" from public.accounts where id = {accountId} and user_id = {userId}
+                    """).SingleOrDefaultAsync(ct);
+                var accountFound = accountType is not null;
                 var transferFound = transferAccountId is { } target && await AccountExistsAsync(db, userId, target, ct);
 
                 string? categoryType = null;
@@ -85,7 +98,10 @@ internal sealed class TransactionStore(UserDbSession session, ILogger<Transactio
                 }
 
                 return new TransactionReferences(
-                    accountFound, transferFound, categoryType is null ? null : PgEnums.ToCategoryType(categoryType));
+                    accountFound,
+                    transferFound,
+                    categoryType is null ? null : PgEnums.ToCategoryType(categoryType),
+                    accountType is null ? null : PgEnums.ToAccountType(accountType));
             }, cancellationToken));
 
     public Task<Result<Guid>> CreateAsync(Guid userId, TransactionData data, CancellationToken cancellationToken) =>
@@ -93,89 +109,122 @@ internal sealed class TransactionStore(UserDbSession session, ILogger<Transactio
         {
             // Id gerado aqui: "insert ... returning" não pode ser composto pelo SqlQuery do EF.
             var id = Guid.NewGuid();
-            var type = PgEnums.ToDb(data.Type);
             await session.AsUserAsync(
-                (db, ct) => db.Database.ExecuteSqlAsync($"""
-                    insert into public.transactions
-                      (id, user_id, account_id, category_id, type, amount_cents, description, date, transfer_account_id)
-                    values ({id}, {userId}, {data.AccountId}, {data.CategoryId}, {type}::public.transaction_type,
-                            {data.AmountCents}, {data.Description}, {data.Date}, {data.TransferAccountId})
-                    """, ct),
+                async (db, ct) =>
+                {
+                    await InsertAsync(db, userId, id, data, ct);
+                    return 0;
+                },
                 cancellationToken);
             return id;
         });
 
     public Task<Result<bool>> UpdateAsync(Guid userId, Guid transactionId, TransactionData data, CancellationToken cancellationToken) =>
-        StoreGuard.RunAsync(logger, "editar transação", async () =>
-        {
-            var type = PgEnums.ToDb(data.Type);
-            var rows = await session.AsUserAsync(
-                (db, ct) => db.Database.ExecuteSqlAsync($"""
+        StoreGuard.RunAsync(logger, "editar transação", () =>
+            session.AsUserAsync(async (db, ct) =>
+            {
+                // Spec 016, RN8: as outras parcelas da compra saem; esta linha vira a parcela 1 (ou a
+                // compra à vista) e as seguintes entram de novo. Tudo na transação do AsUserAsync.
+                await db.Database.ExecuteSqlAsync($"""
+                    delete from public.transactions
+                    where user_id = {userId} and id <> {transactionId}
+                      and installment_group_id = (
+                        select installment_group_id from public.transactions where id = {transactionId} and user_id = {userId})
+                    """, ct);
+
+                var plan = InstallmentPlan.For(data);
+                var type = PgEnums.ToDb(data.Type);
+                var rows = await db.Database.ExecuteSqlAsync($"""
                     update public.transactions
-                    set type = {type}::public.transaction_type, amount_cents = {data.AmountCents},
-                        date = {data.Date}, description = {data.Description}, account_id = {data.AccountId},
-                        transfer_account_id = {data.TransferAccountId}, category_id = {data.CategoryId}
+                    set type = {type}::public.transaction_type, amount_cents = {plan.Amounts[0]},
+                        date = {plan.Dates[0]}, description = {data.Description}, account_id = {data.AccountId},
+                        transfer_account_id = {data.TransferAccountId}, category_id = {data.CategoryId},
+                        installment_group_id = {plan.GroupId}, installment_number = {plan.Numbers[0]},
+                        installment_count = {plan.Count}
                     where id = {transactionId} and user_id = {userId}
-                    """, ct),
-                cancellationToken);
-            return rows == 1;
-        });
+                    """, ct);
+                if (rows != 1) return false;
+
+                await InsertParcelsAsync(db, userId, data, plan, from: 1, ct);
+                return true;
+            }, cancellationToken));
 
     public Task<Result<bool>> DeleteAsync(Guid userId, Guid transactionId, CancellationToken cancellationToken) =>
         StoreGuard.RunAsync(logger, "excluir transação", async () =>
         {
+            // Spec 016, RN8: numa parcela, a compra inteira. Sem grupo, a subquery dá null e só a linha sai.
             var rows = await session.AsUserAsync(
-                (db, ct) => db.Database.ExecuteSqlAsync(
-                    $"delete from public.transactions where id = {transactionId} and user_id = {userId}", ct),
+                (db, ct) => db.Database.ExecuteSqlAsync($"""
+                    delete from public.transactions
+                    where user_id = {userId}
+                      and (id = {transactionId}
+                           or installment_group_id = (
+                             select installment_group_id from public.transactions where id = {transactionId} and user_id = {userId}))
+                    """, ct),
                 cancellationToken);
-            return rows == 1;
+            return rows >= 1;
         });
+
+    /// <summary>A linha <paramref name="id"/> e, numa compra parcelada, as parcelas seguintes.</summary>
+    private static async Task InsertAsync(VelosDbContext db, Guid userId, Guid id, TransactionData data, CancellationToken ct)
+    {
+        var plan = InstallmentPlan.For(data);
+        var type = PgEnums.ToDb(data.Type);
+        await db.Database.ExecuteSqlAsync($"""
+            insert into public.transactions
+              (id, user_id, account_id, category_id, type, amount_cents, description, date, transfer_account_id,
+               installment_group_id, installment_number, installment_count)
+            values ({id}, {userId}, {data.AccountId}, {data.CategoryId}, {type}::public.transaction_type,
+                    {plan.Amounts[0]}, {data.Description}, {plan.Dates[0]}, {data.TransferAccountId},
+                    {plan.GroupId}, {plan.Numbers[0]}, {plan.Count})
+            """, ct);
+        await InsertParcelsAsync(db, userId, data, plan, from: 1, ct);
+    }
+
+    /// <summary>As parcelas de índice <paramref name="from"/> em diante, num insert só (unnest).</summary>
+    private static Task InsertParcelsAsync(
+        VelosDbContext db, Guid userId, TransactionData data, InstallmentPlan plan, int from, CancellationToken ct)
+    {
+        if (plan.Amounts.Count <= from) return Task.CompletedTask;
+
+        var ids = plan.Amounts.Skip(from).Select(_ => Guid.NewGuid()).ToArray();
+        var amounts = plan.Amounts.Skip(from).ToArray();
+        var dates = plan.Dates.Skip(from).ToArray();
+        var numbers = plan.Numbers.Skip(from).Select(n => n!.Value).ToArray();
+        return db.Database.ExecuteSqlAsync($"""
+            insert into public.transactions
+              (id, user_id, account_id, category_id, type, amount_cents, description, date,
+               installment_group_id, installment_number, installment_count)
+            select p.id, {userId}, {data.AccountId}, {data.CategoryId}, 'expense'::public.transaction_type,
+                   p.amount_cents, {data.Description}, p.date, {plan.GroupId}, p.number, {plan.Count}
+            from unnest({ids}::uuid[], {amounts}::bigint[], {dates}::date[], {numbers}::smallint[])
+                 as p(id, amount_cents, date, number)
+            """, ct);
+    }
+
+    /// <summary>
+    /// Os valores, datas e números de cada linha (spec 016, RN5 e RN6). À vista: uma linha só, sem grupo.
+    /// </summary>
+    private sealed record InstallmentPlan(
+        Guid? GroupId, int? Count, IReadOnlyList<long> Amounts, IReadOnlyList<DateOnly> Dates, IReadOnlyList<int?> Numbers)
+    {
+        public static InstallmentPlan For(TransactionData data)
+        {
+            if (data.InstallmentCount is not { } count) return new(null, null, [data.AmountCents], [data.Date], [null]);
+
+            return new(
+                Guid.NewGuid(),
+                count,
+                Installments.Split(data.AmountCents, count),
+                Installments.Dates(data.Date, count),
+                Enumerable.Range(1, count).Select(n => (int?)n).ToList());
+        }
+    }
 
     private static Task<bool> AccountExistsAsync(VelosDbContext db, Guid userId, Guid accountId, CancellationToken ct) =>
         db.Database.SqlQuery<int>($"""
             select 1 as "Value" from public.accounts where id = {accountId} and user_id = {userId}
             """).AnyAsync(ct);
-
-    private sealed class ListRow
-    {
-        public Guid Id { get; set; }
-
-        public string Type { get; set; } = string.Empty;
-
-        public long AmountCents { get; set; }
-
-        public DateOnly Date { get; set; }
-
-        public string? Description { get; set; }
-
-        public Guid AccountId { get; set; }
-
-        public string AccountName { get; set; } = string.Empty;
-
-        public Guid? TransferAccountId { get; set; }
-
-        public string? TransferAccountName { get; set; }
-
-        public Guid? CategoryId { get; set; }
-
-        public string? CategoryName { get; set; }
-
-        public string? CategoryColor { get; set; }
-
-        public string? CategoryIcon { get; set; }
-
-        public TransactionListItem ToItem() => new(
-            Id,
-            PgEnums.ToTransactionType(Type),
-            AmountCents,
-            Date,
-            Description,
-            new AccountRef(AccountId, AccountName),
-            TransferAccountId is { } target ? new AccountRef(target, TransferAccountName ?? string.Empty) : null,
-            CategoryId is { } category
-                ? new CategoryRef(category, CategoryName ?? string.Empty, CategoryColor ?? string.Empty, CategoryIcon ?? string.Empty)
-                : null);
-    }
 
     private sealed class TotalsRow
     {
@@ -202,7 +251,10 @@ internal sealed class TransactionStore(UserDbSession session, ILogger<Transactio
 
         public Guid? CategoryId { get; set; }
 
+        public int? InstallmentCount { get; set; }
+
         public TransactionDetail ToDetail() => new(
-            Id, PgEnums.ToTransactionType(Type), AmountCents, Date, Description, AccountId, TransferAccountId, CategoryId);
+            Id, PgEnums.ToTransactionType(Type), AmountCents, Date, Description, AccountId, TransferAccountId, CategoryId,
+            InstallmentCount);
     }
 }

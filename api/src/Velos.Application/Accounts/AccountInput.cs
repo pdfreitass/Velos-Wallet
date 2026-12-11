@@ -7,7 +7,21 @@ namespace Velos.Application.Accounts;
 /// O que criar e editar validam em comum. Na criação o tipo é o escolhido; na edição, o da conta
 /// salva (o saldo é validado contra ele, RN3). O nome chega já sem os espaços das pontas.
 /// </summary>
-public sealed record AccountInput(string Name, AccountType? Type, long InitialBalanceCents);
+public sealed record AccountInput(
+    string Name,
+    AccountType? Type,
+    long InitialBalanceCents,
+    long? CreditLimitCents = null,
+    int? ClosingDay = null,
+    int? DueDay = null)
+{
+    /// <summary>
+    /// Limite e dias só existem no cartão (spec 016, RN1): em outro tipo, o que vier é descartado em
+    /// vez de recusado (o formulário esconde os campos).
+    /// </summary>
+    public AccountInput WithoutCardFieldsUnlessCard() =>
+        Type == AccountType.CreditCard ? this : this with { CreditLimitCents = null, ClosingDay = null, DueDay = null };
+}
 
 /// <summary>
 /// RN1–RN3 com as MESMAS mensagens do Zod do front (<c>web/src/lib/validations/accounts.ts</c>).
@@ -35,5 +49,18 @@ public sealed class AccountInputValidator : AbstractValidator<AccountInput>
                 .WithMessage(input => input.Type == AccountType.CreditCard
                     ? "No cartão, informe quanto você deve (o valor vira dívida)"
                     : "O saldo inicial não pode ser negativo");
+
+        // Spec 016, RN1.
+        RuleFor(input => input.CreditLimitCents)
+            .Must(AccountRules.IsValidCreditLimit)
+            .WithMessage("O limite vai de R$ 0,01 a R$ 999.999.999,99");
+
+        RuleFor(input => input.ClosingDay).Cascade(CascadeMode.Stop)
+            .NotNull().When(input => input.DueDay is not null).WithMessage("Informe também o dia de fechamento")
+            .InclusiveBetween(AccountRules.MinCardDay, AccountRules.MaxCardDay).WithMessage("Escolha um dia de 1 a 31");
+
+        RuleFor(input => input.DueDay).Cascade(CascadeMode.Stop)
+            .NotNull().When(input => input.ClosingDay is not null).WithMessage("Informe também o dia de vencimento")
+            .InclusiveBetween(AccountRules.MinCardDay, AccountRules.MaxCardDay).WithMessage("Escolha um dia de 1 a 31");
     }
 }

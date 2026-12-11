@@ -13,10 +13,12 @@ public sealed record SaveTransactionRequest(
     string? Description,
     Guid? AccountId,
     Guid? TransferAccountId,
-    Guid? CategoryId)
+    Guid? CategoryId,
+    int? InstallmentCount = null)
 {
     internal SaveTransactionCommand ToCommand() => new(
-        ApiEnums.Parse<TransactionType>(Type), AmountCents, Date, Description, AccountId, TransferAccountId, CategoryId);
+        ApiEnums.Parse<TransactionType>(Type), AmountCents, Date, Description, AccountId, TransferAccountId, CategoryId,
+        InstallmentCount);
 }
 
 /// <summary>
@@ -69,6 +71,7 @@ public sealed class TransactionsController : ControllerBase
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
     }
 
+    /// <summary>Numa parcela, exclui a compra inteira (spec 016, RN8).</summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, [FromServices] DeleteTransactionHandler handler, CancellationToken cancellationToken)
     {

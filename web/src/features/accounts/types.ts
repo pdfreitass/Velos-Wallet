@@ -12,7 +12,20 @@ export type Account = {
   initialBalanceCents: number;
   /** Saldo atual, somado no SQL (view account_balances). */
   balanceCents: number;
+  /** Só no cartão (spec 016, RN1): limite e os dias da fatura. Nulos quando não informados. */
+  creditLimitCents?: number | null;
+  closingDay?: number | null;
+  dueDay?: number | null;
+  /** Só no cartão (RN9): a dívida, com as parcelas futuras. */
+  usedCents?: number | null;
+  /** Limite − usado; nulo sem limite; negativo quando passou do limite. */
+  availableCents?: number | null;
 };
+
+/** Os dias da fatura: só com os dois a tela da fatura funciona (spec 016, RN13). */
+export function hasInvoiceDays(account: Account): boolean {
+  return account.closingDay != null && account.dueDay != null;
+}
 
 export type AccountDeletionImpact = {
   incomeCount: number;

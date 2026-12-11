@@ -1,6 +1,7 @@
 using Velos.Application.Abstractions;
 using Velos.Application.Common;
 using Velos.Application.Transactions;
+using Velos.Domain.Accounts;
 using Velos.Domain.Categories;
 
 namespace Velos.Application.Tests.Transactions;
@@ -12,7 +13,7 @@ namespace Velos.Application.Tests.Transactions;
 internal sealed class FakeTransactionStore : ITransactionStore
 {
     private readonly Dictionary<Guid, (Guid Owner, TransactionDetail Transaction)> _transactions = [];
-    private readonly Dictionary<Guid, Guid> _accounts = [];
+    private readonly Dictionary<Guid, (Guid Owner, AccountType Type)> _accounts = [];
     private readonly Dictionary<Guid, (Guid Owner, CategoryType Type)> _categories = [];
 
     public List<Guid> UserIds { get; } = [];
@@ -26,10 +27,10 @@ internal sealed class FakeTransactionStore : ITransactionStore
 
     public TransactionData? LastSaved { get; private set; }
 
-    public Guid AddAccount(Guid owner)
+    public Guid AddAccount(Guid owner, AccountType type = AccountType.Checking)
     {
         var id = Guid.NewGuid();
-        _accounts[id] = owner;
+        _accounts[id] = (owner, type);
         return id;
     }
 
@@ -78,13 +79,14 @@ internal sealed class FakeTransactionStore : ITransactionStore
         Track(userId, "references");
         if (Failure is not null) return Task.FromResult(Result.Failure<TransactionReferences>(Failure));
 
-        var accountFound = _accounts.TryGetValue(accountId, out var owner) && owner == userId;
-        var transferFound = transferAccountId is { } target && _accounts.TryGetValue(target, out var targetOwner) && targetOwner == userId;
+        var accountFound = _accounts.TryGetValue(accountId, out var account) && account.Owner == userId;
+        var transferFound = transferAccountId is { } target && _accounts.TryGetValue(target, out var targetAccount) && targetAccount.Owner == userId;
         CategoryType? categoryType = categoryId is { } category && _categories.TryGetValue(category, out var entry) && entry.Owner == userId
             ? entry.Type
             : null;
 
-        return Task.FromResult(Result.Success(new TransactionReferences(accountFound, transferFound, categoryType)));
+        return Task.FromResult(Result.Success(
+            new TransactionReferences(accountFound, transferFound, categoryType, accountFound ? account.Type : null)));
     }
 
     public Task<Result<Guid>> CreateAsync(Guid userId, TransactionData data, CancellationToken cancellationToken)

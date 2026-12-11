@@ -1,3 +1,4 @@
+using Velos.Domain.Accounts;
 using FluentValidation;
 using Velos.Application.Abstractions;
 using Velos.Application.Common;
@@ -32,9 +33,16 @@ internal static class TransactionPreparation
 
         if (ReferenceError(type, refs.Value) is { } error) return Result.Failure<TransactionData>(error);
 
+        // Spec 016, RN5: parcelar só no cartão (uma check do banco não consegue olhar a conta).
+        if (input.InstallmentCount is not null && refs.Value.AccountType != AccountType.CreditCard)
+        {
+            return Result.Failure<TransactionData>(
+                ValidationErrors.Field("installmentCount", TransactionErrors.InstallmentsOnlyOnCards));
+        }
+
         return Result.Success(new TransactionData(
             type, input.AmountCents, input.Date!.Value, input.Description,
-            input.AccountId.Value, input.TransferAccountId, input.CategoryId));
+            input.AccountId.Value, input.TransferAccountId, input.CategoryId, input.InstallmentCount));
     }
 
     /// <summary>

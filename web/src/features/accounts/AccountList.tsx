@@ -9,6 +9,7 @@ import { ROUTES } from "@/lib/auth/routes";
 import { formatCurrency } from "@/lib/utils/currency";
 
 import { useAccounts } from "./api";
+import { CardAccountRow } from "./CardAccountRow";
 import { ACCOUNT_TYPE_INFO, type Account } from "./types";
 
 /** Lista de /contas (spec 002): contas e cartões em seções separadas (RN5), com os 4 estados. */
@@ -49,7 +50,7 @@ function AccountSection({ title, accounts }: { title: string; accounts: Account[
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {accounts.map((account) => (
           <li key={account.id}>
-            <AccountRow account={account} />
+            {account.type === "creditCard" ? <CardAccountRow account={account} /> : <AccountRow account={account} />}
           </li>
         ))}
       </ul>
@@ -74,11 +75,8 @@ function AccountRow({ account }: { account: Account }) {
         <span className="block truncate font-medium">{account.name}</span>
         <span className="block text-sm text-muted-foreground">{subtitle}</span>
       </span>
-      <span className="text-right">
-        <span className={cn("block font-semibold tabular-nums", isNegative && "text-expense")}>
-          {formatCurrency(account.balanceCents)}
-        </span>
-        {account.type === "creditCard" ? <span className="block text-xs text-muted-foreground">Fatura atual</span> : null}
+      <span className={cn("text-right font-semibold tabular-nums", isNegative && "text-expense")}>
+        {formatCurrency(account.balanceCents)}
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Link>

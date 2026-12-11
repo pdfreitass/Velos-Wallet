@@ -71,6 +71,12 @@
 - Revisão `security` aprovou o **CA-seg** e rendeu quatro correções: política de limite própria para o reenvio (3/15 min, como a do reset), o 429 do Supabase deixando de subir (é **por usuário**, então revelava cadastro), a leitura do `error` do GoTrue no lugar de uma inferência, e o verificador só sendo consumido quando há código.
 - **Falta:** rodar o `probe` com `E2E_EMAIL`/`E2E_PASSWORD` configurados, e **apagar as 7 contas `e2e-probe-*` da produção** — a senha delas está no histórico de um repositório público ([L49](LICOES.md)).
 
+### Fatura do cartão e compras parceladas ([spec 016](specs/016-fatura-e-parcelas/spec.md), [ADR 0024](adr/0024-parcelas-agrupadas-e-fatura-calculada.md)) — 2026-12-11
+- Cartão com limite, dia de fechamento e dia de vencimento; a lista de contas mostra **Usado**, **Disponível** (ou "Passou do limite") e o link **Ver fatura**
+- Despesa no cartão em **2x a 24x**: cada parcela é uma transação no seu mês; editar ou excluir age na compra inteira
+- Tela **/contas/:id/fatura** com seletor de mês, total, "Fecha em", "Vence em", compras, pagamentos e **Pagar fatura** (transferência já preenchida)
+- Migrations `0015` e `0016` aplicadas; fatura calculada pelas datas, somada no SQL
+
 ### Backup do banco ([ADR 0021](adr/0021-backup-pg-dump-github-actions.md))
 *2026-11-03 — fechando o único risco sem volta*
 

@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Velos.Application.Accounts;
+using Velos.Application.Cards;
 using Velos.Application.Categories;
 using Velos.Application.Dashboard;
 using Velos.Application.Goals;
@@ -12,6 +13,7 @@ using Velos.Application.Auth.SignOut;
 using Velos.Application.Auth.SignUp;
 using Velos.Application.Profiles;
 using Velos.Application.Simulation;
+using Velos.Application.Statements;
 using Velos.Application.Transactions;
 
 namespace Velos.Application;
@@ -41,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateAccountHandler>();
         services.AddScoped<GetAccountDeletionImpactHandler>();
         services.AddScoped<DeleteAccountHandler>();
+        services.AddScoped<GetInvoiceHandler>();
 
         services.AddScoped<ListCategoriesHandler>();
         services.AddScoped<GetCategoryHandler>();
@@ -54,6 +57,9 @@ public static class DependencyInjection
         services.AddScoped<CreateTransactionHandler>();
         services.AddScoped<UpdateTransactionHandler>();
         services.AddScoped<DeleteTransactionHandler>();
+
+        services.AddScoped<PreviewImportHandler>();
+        services.AddScoped<ConfirmImportHandler>();
 
         services.AddScoped<GetDashboardHandler>();
 

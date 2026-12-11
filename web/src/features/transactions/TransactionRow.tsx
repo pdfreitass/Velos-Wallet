@@ -40,9 +40,12 @@ function describe(item: TransactionListItem): { title: string; subtitle: string 
   }
 
   const categoryName = item.category?.name ?? "Sem categoria";
+  const parcel = item.installmentNumber && item.installmentCount
+    ? ` · Parcela ${item.installmentNumber}/${item.installmentCount}`
+    : "";
   return {
     title: item.description ?? categoryName,
-    subtitle: item.description ? `${categoryName} · ${item.account.name}` : item.account.name,
+    subtitle: (item.description ? `${categoryName} · ${item.account.name}` : item.account.name) + parcel,
   };
 }
 

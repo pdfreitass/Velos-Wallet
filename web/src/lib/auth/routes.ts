@@ -18,6 +18,8 @@ export const ROUTES = {
   newCategory: "/categorias/nova",
   transactions: "/transacoes",
   newTransaction: "/transacoes/nova",
+  /** Spec 015. */
+  importStatement: "/transacoes/importar",
   goals: "/metas",
   newGoal: "/metas/nova",
   /** Spec 012. Aceita `?categoria=<id>` para abrir já numa categoria. */
@@ -25,6 +27,9 @@ export const ROUTES = {
 } as const;
 
 export const accountPath = (id: string) => `${ROUTES.accounts}/${id}`;
+/** Spec 016. Aceita `?mes=yyyy-MM`; sem ele, a fatura aberta. */
+export const invoicePath = (id: string, month?: string) =>
+  `${ROUTES.accounts}/${id}/fatura${month ? `?mes=${month}` : ""}`;
 export const categoryPath = (id: string) => `${ROUTES.categories}/${id}`;
 export const transactionPath = (id: string) => `${ROUTES.transactions}/${id}`;
 export const goalPath = (id: string) => `${ROUTES.goals}/${id}`;

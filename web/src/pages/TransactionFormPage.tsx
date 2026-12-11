@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Plus, Wallet } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { cn } from "cn";
 
 import { FormPageShell, FormSkeleton } from "@/components/shared/FormPageShell";
@@ -12,6 +12,7 @@ import { useCategories } from "@/features/categories/api";
 import type { Category } from "@/features/categories/types";
 import { useTransaction } from "@/features/transactions/api";
 import { DeleteTransactionDialog } from "@/features/transactions/DeleteTransactionDialog";
+import type { TransferPreset } from "@/features/transactions/form-values";
 import { TransactionForm } from "@/features/transactions/TransactionForm";
 import { ApiError } from "@/lib/api/client";
 import { ROUTES } from "@/lib/auth/routes";
@@ -21,11 +22,17 @@ const back = { backTo: ROUTES.transactions, backLabel: "Transações" };
 
 /** /transacoes/nova. Sem nenhuma conta, pede para cadastrar uma antes. */
 export function NewTransactionPage() {
+  const [params] = useSearchParams();
+  const preset = readPreset(params);
   return (
     <FormPageShell title="Nova transação" {...back}>
       <WithAccountsAndCategories>
         {(accounts, categories) =>
-          accounts.length === 0 ? <NoAccounts /> : <TransactionForm accounts={accounts} categories={categories} />
+          accounts.length === 0 ? (
+            <NoAccounts />
+          ) : (
+            <TransactionForm accounts={accounts} categories={categories} preset={preset} />
+          )
         }
       </WithAccountsAndCategories>
     </FormPageShell>
@@ -69,6 +76,18 @@ export function EditTransactionPage() {
       )}
     </FormPageShell>
   );
+}
+
+/**
+ * "?tipo=transferencia&para=<id>&valor=<centavos>": o botão "Pagar fatura" (spec 016, CA8) abre o
+ * formulário já como transferência para o cartão. Só preenche; o usuário confere e salva.
+ */
+function readPreset(params: URLSearchParams): TransferPreset | undefined {
+  if (params.get("tipo") !== "transferencia") return undefined;
+  const to = params.get("para");
+  if (!to) return undefined;
+  const amount = Number(params.get("valor"));
+  return { transferAccountId: to, amountCents: Number.isSafeInteger(amount) && amount > 0 ? amount : 0 };
 }
 
 /** O formulário precisa das contas e das categorias para montar os campos e as sugestões. */

@@ -27,7 +27,8 @@ import {
 
 import { useCreateTransaction, useUpdateTransaction } from "./api";
 import { focusFirstError, TRANSACTION_FIELDS } from "./form-focus";
-import { initialValues, suggestedCategory, toRequest } from "./form-values";
+import { initialValues, suggestedCategory, toRequest, type TransferPreset } from "./form-values";
+import { InstallmentsField } from "./InstallmentsField";
 import { TransactionPlaceFields } from "./TransactionPlaceFields";
 import { TransactionTypeTabs } from "./TransactionTypeTabs";
 import { MONTH_PARAM, type TransactionDetail, type TransactionType } from "./types";
@@ -36,6 +37,8 @@ type TransactionFormProps = {
   accounts: Account[];
   categories: Category[];
   transaction?: TransactionDetail;
+  /** Spec 016: valores vindos do "Pagar fatura". */
+  preset?: TransferPreset;
   footer?: ReactNode;
 };
 
@@ -44,7 +47,7 @@ type TransactionFormProps = {
  * foco, a conta e a última categoria já vêm escolhidas, e um toque na grade escolhe a categoria.
  * Na edição o tipo só troca entre despesa e receita (RN8), e a categoria é escolhida de novo.
  */
-export function TransactionForm({ accounts, categories, transaction, footer }: TransactionFormProps) {
+export function TransactionForm({ accounts, categories, transaction, preset, footer }: TransactionFormProps) {
   const navigate = useNavigate();
   const create = useCreateTransaction();
   const update = useUpdateTransaction(transaction?.id ?? "");
@@ -58,7 +61,7 @@ export function TransactionForm({ accounts, categories, transaction, footer }: T
     TransactionFormValues
   >({
     resolver: zodResolver(transactionFormSchema),
-    defaultValues: initialValues(accounts, categories, transaction),
+    defaultValues: initialValues(accounts, categories, transaction, preset),
     // Valida ao enviar e revalida ao digitar. Com "onTouched", sair do valor vazio mostrava o erro,
     // o layout descia e o toque em "Salvar" caía fora do botão (o envio se perdia).
     mode: "onSubmit",
@@ -68,16 +71,21 @@ export function TransactionForm({ accounts, categories, transaction, footer }: T
   const type = useWatch({ control, name: "type" });
   const amount = useController({ control, name: "amountCents" });
   const date = useController({ control, name: "date" });
+  const installments = useController({ control, name: "installmentCount" });
+  const accountId = useWatch({ control, name: "accountId" });
+  const canSplit = type === "expense" && accounts.find((a) => a.id === accountId)?.type === "creditCard";
 
   function changeType(next: TransactionType) {
     if (next === type) return;
     setValue("type", next);
+    // Parcelas só em despesa: trocar de tipo volta para à vista (não deixa erro num campo oculto).
+    setValue("installmentCount", 1);
     setValue("categoryId", isEdit ? "" : suggestedCategory(next, categories));
   }
 
   const onSubmit = handleSubmit(async (values) => {
     setAlert(null);
-    const body = toRequest(values);
+    const body = toRequest(values, accounts);
     try {
       if (isEdit) await update.mutateAsync(body);
       else await create.mutateAsync(body);
@@ -100,7 +108,7 @@ export function TransactionForm({ accounts, categories, transaction, footer }: T
       />
       {errors.type ? <p role="alert" className="-mt-4 text-sm text-destructive">{errors.type.message}</p> : null}
 
-      <FormField id="amountCents" label="Valor" error={errors.amountCents?.message}>
+      <FormField id="amountCents" label={canSplit ? "Valor total da compra" : "Valor"} error={errors.amountCents?.message}>
         {(field) => (
           <MoneyInput
             {...field}
@@ -133,6 +141,17 @@ export function TransactionForm({ accounts, categories, transaction, footer }: T
           />
         )}
       </FormField>
+
+      {canSplit ? (
+        <InstallmentsField
+          value={installments.field.value}
+          onChange={installments.field.onChange}
+          selectRef={installments.field.ref}
+          totalCents={amount.field.value}
+          date={date.field.value}
+          error={errors.installmentCount?.message}
+        />
+      ) : null}
 
       <FormField id="description" label="Descrição (opcional)" error={errors.description?.message}>
         {(field) => (

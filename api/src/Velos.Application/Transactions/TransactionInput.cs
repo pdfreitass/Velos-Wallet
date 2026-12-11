@@ -11,7 +11,8 @@ public sealed record TransactionInput(
     string? Description,
     Guid? AccountId,
     Guid? TransferAccountId,
-    Guid? CategoryId);
+    Guid? CategoryId,
+    int? InstallmentCount = null);
 
 /// <summary>
 /// RN1, RN2, RN4 e RN5 com as MESMAS mensagens do Zod do front (<c>web/src/lib/validations/transactions.ts</c>).
@@ -51,6 +52,19 @@ public sealed class TransactionInputValidator : AbstractValidator<TransactionInp
                 .NotNull().WithMessage("Escolha a conta de destino")
                 .Must((input, target) => target != input.AccountId)
                     .WithMessage("Escolha uma conta diferente da de origem");
+        });
+
+        // Spec 016, RN5. A data continua a ser a da COMPRA (≤ hoje); só as parcelas seguintes caem
+        // no futuro, e quem as cria é o servidor.
+        When(input => input.InstallmentCount is not null, () =>
+        {
+            RuleFor(input => input.InstallmentCount).Cascade(CascadeMode.Stop)
+                .Must(count => Installments.IsValidCount(count!.Value))
+                    .WithMessage($"Escolha de {Installments.MinCount} a {Installments.MaxCount} parcelas")
+                .Must((input, _) => input.Type == TransactionType.Expense)
+                    .WithMessage(TransactionErrors.InstallmentsOnlyForExpenses)
+                .Must((input, count) => Installments.CanSplit(input.AmountCents, count!.Value))
+                    .WithMessage("O valor é pequeno demais para tantas parcelas");
         });
 
         When(input => input.Type is TransactionType.Expense or TransactionType.Income, () =>

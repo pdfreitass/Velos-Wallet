@@ -10,6 +10,9 @@ export const DESCRIPTION_MAX_LENGTH = 100;
 /** O mesmo TransactionRules.MinDate da API: a lista do mês só lê de 2000 em diante. */
 export const MIN_TRANSACTION_DATE = "2000-01-01";
 
+/** O mesmo Installments.MaxCount da API (spec 016, RN5). */
+export const MAX_INSTALLMENTS = 24;
+
 /**
  * Formulário de transação (spec 004, RN1–RN6). Só experiência do usuário: quem decide é a API,
  * com as MESMAS mensagens (api/src/Velos.Application/Transactions/TransactionInput.cs).
@@ -36,6 +39,8 @@ export const transactionFormSchema = z
     accountId: z.string().min(1, "Escolha a conta"),
     transferAccountId: z.string(),
     categoryId: z.string(),
+    /** Spec 016: 1 = à vista; 2 a 24 parcelas só em despesa no cartão (a tela só oferece aí). */
+    installmentCount: z.number().int().min(1).max(MAX_INSTALLMENTS, "Escolha de 2 a 24 parcelas"),
   })
   .superRefine((value, ctx) => {
     if (value.type === "transfer") {
@@ -45,6 +50,10 @@ export const transactionFormSchema = z
         ctx.addIssue({ code: "custom", path: ["transferAccountId"], message: "Escolha uma conta diferente da de origem" });
       }
       return;
+    }
+
+    if (value.type === "expense" && value.installmentCount > 1 && value.amountCents < value.installmentCount) {
+      ctx.addIssue({ code: "custom", path: ["installmentCount"], message: "O valor é pequeno demais para tantas parcelas" });
     }
 
     if (!value.categoryId) {

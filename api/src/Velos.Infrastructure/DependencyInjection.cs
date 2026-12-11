@@ -25,9 +25,11 @@ public static class DependencyInjection
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<ICategoryStore, CategoryStore>();
         services.AddScoped<ITransactionStore, TransactionStore>();
+        services.AddScoped<IInvoiceStore, InvoiceStore>();
         services.AddScoped<IDashboardStore, DashboardStore>();
         services.AddScoped<IGoalStore, GoalStore>();
         services.AddScoped<ISimulationStore, SimulationStore>();
+        services.AddScoped<IStatementImportStore, StatementImportStore>();
         services.AddScoped<IDatabaseHealth, DatabaseHealth>();
 
         services.AddHttpClient<IIdentityProvider, SupabaseAuthClient>(client =>

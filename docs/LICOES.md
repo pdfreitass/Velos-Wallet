@@ -7,6 +7,16 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L50 — Check com `between` deixa passar NULL
+*2026-12-10 · migration `0015_fatura_e_parcelas.sql`, corrigida pela `0016`*
+
+- **O que aconteceu:** a check das parcelas dizia "ou as três colunas são nulas, ou `installment_number between 1 and installment_count`". Uma linha com grupo e sem número passou: `NULL between ...` dá NULL, e uma check só recusa **false**.
+- **Por que:** em SQL, check com NULL é aprovada. O teste de integração que tentava gravar a linha torta foi quem achou.
+- **Como evitar:** em check de "tudo ou nada", escrever `is not null` explícito em cada coluna do ramo preenchido, e ter um teste de integração que tenta gravar cada combinação com NULL.
+- **Onde a regra mora agora:** `0016_parcelas_sem_nulos.sql` e `CardInstallmentRulesTests.cs`.
+
+---
+
 ## L49 — Senha de teste fixa no código, em repositório público
 *2026-11-07 · commit `08c1ec3`, encontrada pela revisão `security` da spec 013*
 

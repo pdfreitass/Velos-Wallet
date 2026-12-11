@@ -8,6 +8,7 @@ export const TRANSACTION_FIELDS = [
   "accountId",
   "transferAccountId",
   "date",
+  "installmentCount",
   "description",
 ] as const;
 

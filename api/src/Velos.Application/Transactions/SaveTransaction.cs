@@ -13,10 +13,11 @@ public sealed record SaveTransactionCommand(
     string? Description,
     Guid? AccountId,
     Guid? TransferAccountId,
-    Guid? CategoryId)
+    Guid? CategoryId,
+    int? InstallmentCount = null)
 {
     internal TransactionInput ToInput() =>
-        new(Type, AmountCents, Date, Description, AccountId, TransferAccountId, CategoryId);
+        new(Type, AmountCents, Date, Description, AccountId, TransferAccountId, CategoryId, InstallmentCount);
 }
 
 public sealed class CreateTransactionHandler(

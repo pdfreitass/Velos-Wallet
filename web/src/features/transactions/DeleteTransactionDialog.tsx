@@ -30,6 +30,8 @@ export function DeleteTransactionDialog({ transaction }: { transaction: Transact
   const remove = useDeleteTransaction(transaction.id);
   // "despesa", "receita" e "transferência" são femininas: "Excluir esta ...".
   const kind = TRANSACTION_TYPE_INFO[transaction.type].lower;
+  // Spec 016, RN8: excluir uma parcela exclui a compra inteira.
+  const parcels = transaction.installmentCount && transaction.installmentCount > 1 ? transaction.installmentCount : null;
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -58,9 +60,15 @@ export function DeleteTransactionDialog({ transaction }: { transaction: Transact
       <AlertDialogContent>
         <AlertDialogHeader className="text-left">
           <AlertDialogTitle>
-            Excluir esta {kind} de {formatCurrency(transaction.amountCents)}?
+            {parcels
+              ? `Excluir as ${parcels} parcelas desta compra?`
+              : `Excluir esta ${kind} de ${formatCurrency(transaction.amountCents)}?`}
           </AlertDialogTitle>
-          <AlertDialogDescription>Não dá para desfazer.</AlertDialogDescription>
+          <AlertDialogDescription>
+            {parcels
+              ? `A compra de ${formatCurrency(transaction.amountCents)} sai inteira, de todas as faturas. Não dá para desfazer.`
+              : "Não dá para desfazer."}
+          </AlertDialogDescription>
         </AlertDialogHeader>
 
         {remove.isError ? <FormAlert message={toErrorAlert(remove.error).message} /> : null}
