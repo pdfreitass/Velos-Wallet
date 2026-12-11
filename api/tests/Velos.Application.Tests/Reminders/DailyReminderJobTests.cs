@@ -97,7 +97,7 @@ public class DailyReminderJobTests
         Assert.Equal(new ReminderRunSummary(1, Delivered: 1, Gone: 0, Failed: 0), summary);
         var (_, message) = Assert.Single(_sender.Sent);
         Assert.Equal("Bom dia! Selic 13,75%.", message.Body);
-        Assert.Equal([ReminderKind.Market, ReminderKind.Month, ReminderKind.Day], _store.ClaimedKinds);
+        Assert.Equal([ReminderKind.Market, ReminderKind.Month, ReminderKind.Day], _store.ClaimedKinds);   // fora da tarde: sem alerta
     }
 
     [Fact]
@@ -118,6 +118,7 @@ public class DailyReminderJobTests
         await Job.RunOnceAsync(default);   // quinta às 21h
 
         Assert.Equal(0, _indicators.Calls);
+        // Spec 024: fora das 15h–18h o alerta de gasto nem vai ao banco (a soma é a parte cara).
         Assert.Equal([ReminderKind.Month, ReminderKind.Day], _store.ClaimedKinds);
     }
 
@@ -133,6 +134,40 @@ public class DailyReminderJobTests
 
         Assert.Single(error.InnerExceptions);
         Assert.Single(_sender.Sent);   // o "lançar o dia" saiu
+    }
+
+    /// <summary>
+    /// Spec 024, RN2: o alerta é tentado antes do aviso das 15h. Quem o recebe já sai marcado no banco
+    /// para o das 15h (0026), então o mesmo ciclo não o manda duas vezes.
+    /// </summary>
+    [Fact]
+    public async Task Spending_alert_goes_before_the_three_pm_notice_with_its_own_text()
+    {
+        var mondayAfternoon = new DateTimeOffset(2026, 12, 14, 18, 0, 0, TimeSpan.Zero);   // 15h em SP
+        _store.SpendingDue.Add(new DueReminder(Me, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        var summary = await JobAt(mondayAfternoon).RunOnceAsync(default);
+
+        Assert.Equal(new ReminderRunSummary(1, Delivered: 1, Gone: 0, Failed: 0), summary);
+        Assert.Equal([ReminderKind.Spending, ReminderKind.Month, ReminderKind.Day], _store.ClaimedKinds);
+        var (_, message) = Assert.Single(_sender.Sent);
+        Assert.Equal(ReminderMessages.Spending(Monday), message);
+    }
+
+    [Fact]
+    public async Task A_failing_spending_alert_does_not_stop_the_three_pm_notice()
+    {
+        var mondayAfternoon = new DateTimeOffset(2026, 12, 14, 18, 0, 0, TimeSpan.Zero);
+        _store.FailingClaims.Add(ReminderKind.Spending);
+        _store.MonthDue.Add(new DueReminder(Me, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        var error = await Assert.ThrowsAsync<AggregateException>(() => JobAt(mondayAfternoon).RunOnceAsync(default));
+
+        Assert.Single(error.InnerExceptions);
+        var (_, message) = Assert.Single(_sender.Sent);
+        Assert.Equal(ReminderMessages.Month(Monday), message);
     }
 
     [Fact]

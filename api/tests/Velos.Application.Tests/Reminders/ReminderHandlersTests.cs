@@ -18,7 +18,7 @@ public class ReminderHandlersTests
         var result = await new GetReminderSettingsHandler(_user, _store, _sender).HandleAsync(default);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new ReminderSettingsView(true, "21:00", MonthEnabled: true, MarketEnabled: true, 0, "BPUBLICA"), result.Value);
+        Assert.Equal(new ReminderSettingsView(true, "21:00", MonthEnabled: true, MarketEnabled: true, SpendingEnabled: true, 0, "BPUBLICA"), result.Value);
     }
 
     [Fact]
@@ -48,22 +48,34 @@ public class ReminderHandlersTests
     public async Task Each_notice_is_saved_on_its_own()
     {
         var result = await new SaveReminderSettingsHandler(new ReminderSettingsInputValidator(), _user, _store)
-            .HandleAsync(new ReminderSettingsInput(true, "21:00", MonthEnabled: false, MarketEnabled: true), default);
+            .HandleAsync(new ReminderSettingsInput(true, "21:00", MonthEnabled: false, MarketEnabled: true, SpendingEnabled: false), default);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new ReminderSettings(true, new TimeOnly(21, 0), MonthEnabled: false, MarketEnabled: true), _store.Settings);
+        Assert.Equal(new ReminderSettings(true, new TimeOnly(21, 0), MonthEnabled: false, MarketEnabled: true, SpendingEnabled: false), _store.Settings);
     }
 
     [Fact]
     public async Task A_request_without_the_new_notices_keeps_what_was_saved()
     {
-        _store.Settings = new ReminderSettings(true, new TimeOnly(21, 0), MonthEnabled: false, MarketEnabled: false);
+        _store.Settings = new ReminderSettings(true, new TimeOnly(21, 0), MonthEnabled: false, MarketEnabled: false, SpendingEnabled: false);
 
         var result = await new SaveReminderSettingsHandler(new ReminderSettingsInputValidator(), _user, _store)
             .HandleAsync(new ReminderSettingsInput(true, "20:00"), default);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new ReminderSettings(true, new TimeOnly(20, 0), MonthEnabled: false, MarketEnabled: false), _store.Settings);
+        Assert.Equal(new ReminderSettings(true, new TimeOnly(20, 0), MonthEnabled: false, MarketEnabled: false, SpendingEnabled: false), _store.Settings);
+    }
+
+    /// <summary>Spec 024: um app aberto antes do alerta de gasto manda os outros três e não o religa.</summary>
+    [Fact]
+    public async Task A_request_without_the_spending_alert_keeps_it_off()
+    {
+        _store.Settings = new ReminderSettings(true, new TimeOnly(21, 0), SpendingEnabled: false);
+
+        await new SaveReminderSettingsHandler(new ReminderSettingsInputValidator(), _user, _store)
+            .HandleAsync(new ReminderSettingsInput(true, "21:00", MonthEnabled: true, MarketEnabled: true), default);
+
+        Assert.False(_store.Settings!.SpendingEnabled);
     }
 
     [Fact]
@@ -72,7 +84,7 @@ public class ReminderHandlersTests
         await new SaveReminderSettingsHandler(new ReminderSettingsInputValidator(), _user, _store)
             .HandleAsync(new ReminderSettingsInput(false, "21:00"), default);
 
-        Assert.Equal(new ReminderSettings(false, new TimeOnly(21, 0), MonthEnabled: true, MarketEnabled: true), _store.Settings);
+        Assert.Equal(new ReminderSettings(false, new TimeOnly(21, 0), MonthEnabled: true, MarketEnabled: true, SpendingEnabled: true), _store.Settings);
     }
 
     [Theory]

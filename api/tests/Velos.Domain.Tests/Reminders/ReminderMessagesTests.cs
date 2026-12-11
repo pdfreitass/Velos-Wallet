@@ -4,7 +4,7 @@ using Velos.Domain.Reminders;
 
 namespace Velos.Domain.Tests.Reminders;
 
-/// <summary>RN4–RN6 e CA-priv da spec 018; RN3, RN4 e CA3–CA4 da spec 020.</summary>
+/// <summary>RN4–RN6 e CA-priv da spec 018; RN3, RN4 e CA3–CA4 da spec 020; RN1 e CA1 da spec 024.</summary>
 public partial class ReminderMessagesTests
 {
     private static readonly DateOnly Thursday = new(2026, 12, 10);
@@ -87,6 +87,24 @@ public partial class ReminderMessagesTests
     [Fact]
     public void Negative_count_is_a_bug() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => ReminderMessages.Daily(Thursday, -1));
+
+    [Fact]
+    public void Spending_alert_names_the_month_without_values_varies_by_day_and_opens_home()
+    {
+        var message = ReminderMessages.Spending(Thursday);
+
+        Assert.Contains("dezembro", message.Body, StringComparison.Ordinal);
+        Assert.Contains("média", message.Body, StringComparison.Ordinal);
+        Assert.DoesNotMatch(AnyDigit(), message.Body);
+        Assert.DoesNotContain("R$", message.Body, StringComparison.Ordinal);
+        Assert.Equal("/painel", message.Url);
+        Assert.Equal(message, ReminderMessages.Spending(Thursday));
+        Assert.NotEqual(message.Body, ReminderMessages.Spending(Thursday.AddDays(1)).Body);
+    }
+
+    [Fact]
+    public void Spending_alert_templates_are_checked_for_privacy_too() =>
+        Assert.Contains(ReminderMessages.AllTemplates, t => t.Contains("média mensal", StringComparison.Ordinal));
 
     [Fact]
     public void Month_notice_names_the_month_without_values_and_opens_home()

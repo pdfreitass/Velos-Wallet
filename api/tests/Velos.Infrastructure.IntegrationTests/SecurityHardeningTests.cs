@@ -334,7 +334,7 @@ public class SecurityHardeningTests
         + "goal_contributions.id,goal_contributions.user_id,goal_contributions.goal_id,goal_contributions.amount_cents,goal_contributions.date,goal_contributions.created_at,goal_contributions.updated_at,"
         + "goals.id,goals.user_id,goals.name,goals.target_cents,goals.deadline,goals.created_at,goals.updated_at,"
         + "profiles.id,profiles.name,profiles.currency,profiles.created_at,profiles.updated_at,"
-        + "reminder_settings.user_id,reminder_settings.enabled,reminder_settings.remind_at,reminder_settings.last_sent_on,reminder_settings.created_at,reminder_settings.updated_at,reminder_settings.market_enabled,reminder_settings.market_last_sent_on,reminder_settings.month_enabled,reminder_settings.month_last_sent_on,"
+        + "reminder_settings.user_id,reminder_settings.enabled,reminder_settings.remind_at,reminder_settings.last_sent_on,reminder_settings.created_at,reminder_settings.updated_at,reminder_settings.market_enabled,reminder_settings.market_last_sent_on,reminder_settings.month_enabled,reminder_settings.month_last_sent_on,reminder_settings.spending_enabled,reminder_settings.spending_last_sent_on,"
         + "transactions.id,transactions.user_id,transactions.account_id,transactions.category_id,transactions.type,transactions.amount_cents,transactions.description,transactions.date,transactions.transfer_account_id,transactions.created_at,transactions.updated_at,transactions.import_id,transactions.installment_group_id,transactions.installment_number,transactions.installment_count";
 
     private static Task<bool> AsCloserAsync(DbRules.Sql sql, Guid userId, Guid? sessionId, string role = "velos_account_closer")

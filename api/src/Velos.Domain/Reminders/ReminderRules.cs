@@ -35,6 +35,21 @@ public static class ReminderRules
             && time < MarketUntil;
     }
 
+    /// <summary>Spec 020 e spec 024: o aviso do mês e o alerta de gasto, das 15:00 às 17:59, todo dia.</summary>
+    public static readonly TimeOnly AfternoonFrom = new(15, 0);
+
+    public static readonly TimeOnly AfternoonUntil = new(18, 0);
+
+    /// <summary>
+    /// A mesma janela de <c>claim_due_spending_alerts</c> (0026). Quem decide é o banco; isto só evita a
+    /// chamada (e as somas) nas outras 21 horas do dia.
+    /// </summary>
+    public static bool IsAfternoonWindow(DateTime localNow)
+    {
+        var time = TimeOnly.FromDateTime(localNow);
+        return time >= AfternoonFrom && time < AfternoonUntil;
+    }
+
     /// <summary>RN3: de 08:00 a 21:30, de 30 em 30 minutos, sem segundos.</summary>
     public static bool IsValidTime(TimeOnly time) =>
         time >= EarliestTime

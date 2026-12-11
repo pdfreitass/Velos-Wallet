@@ -5,9 +5,9 @@ using Velos.Domain.Transactions;
 namespace Velos.Application.Reminders;
 
 /// <summary>
-/// Um ciclo do agendador (ADR 0025): para cada aviso do dia (spec 020: mercado, mês, lançar o dia), o
-/// banco marca e devolve quem deve recebê-lo agora (RN1, RN2), e cada aparelho dessas pessoas recebe o
-/// texto (RN4–RN6). Um aparelho que falha não para os outros; um que o serviço deu como expirado é
+/// Um ciclo do agendador (ADR 0025): para cada aviso (spec 020: mercado, mês, lançar o dia; spec 024: o
+/// alerta de gasto, antes do aviso do mês), o banco marca e devolve quem deve recebê-lo agora (RN1, RN2),
+/// e cada aparelho dessas pessoas recebe o texto (RN4–RN6). Um aparelho que falha não para os outros; um que o serviço deu como expirado é
 /// apagado (RN8). Se algum deu erro, o ciclo termina com todos tentados e lança um
 /// <see cref="AggregateException"/> com os erros.
 /// </summary>
@@ -23,6 +23,8 @@ public sealed class DailyReminderJob(
         // Cada aviso à parte: um erro no do mercado (Banco Central, função do banco) não pode deixar
         // ninguém sem o das 15h nem o da noite.
         await IsolatedAsync(() => RunMarketAsync(now, cycle, cancellationToken), cycle);
+        // Spec 024, RN2: antes do das 15h. Quem recebe o alerta sai marcado também para o das 15h (0026).
+        await IsolatedAsync(() => RunSpendingAsync(now, cycle, cancellationToken), cycle);
         await IsolatedAsync(() => RunAsync(
             ReminderKind.Month, now, due => ReminderMessages.Month(due.LocalDate), cycle, cancellationToken), cycle);
         await IsolatedAsync(() => RunAsync(
@@ -54,6 +56,12 @@ public sealed class DailyReminderJob(
         if (message is null) return;
         await RunAsync(ReminderKind.Market, now, _ => message, cycle, cancellationToken);
     }
+
+    /// <summary>Fora das 15h–18h nem vai ao banco: o claim soma as despesas de quem pode receber.</summary>
+    private Task RunSpendingAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken) =>
+        ReminderRules.IsAfternoonWindow(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)
+            ? RunAsync(ReminderKind.Spending, now, due => ReminderMessages.Spending(due.LocalDate), cycle, cancellationToken)
+            : Task.CompletedTask;
 
     private async Task RunAsync(
         ReminderKind kind, DateTimeOffset now, Func<DueReminder, ReminderMessage> messageFor, Cycle cycle,

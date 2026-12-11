@@ -5,10 +5,12 @@ using Velos.Domain.Reminders;
 namespace Velos.Application.Reminders;
 
 /// <summary>
-/// Hora em <c>HH:mm</c>, horário de Brasília (RN3). Os avisos das 15h e das 10h (spec 020) que não vierem
-/// (um app aberto numa versão anterior) ficam como estavam: nunca se religa o que a pessoa desligou.
+/// Hora em <c>HH:mm</c>, horário de Brasília (RN3). Os avisos das 15h e das 10h (spec 020) e o alerta de
+/// gasto (spec 024) que não vierem (um app aberto numa versão anterior) ficam como estavam: nunca se
+/// religa o que a pessoa desligou.
 /// </summary>
-public sealed record ReminderSettingsInput(bool Enabled, string? Time, bool? MonthEnabled = null, bool? MarketEnabled = null)
+public sealed record ReminderSettingsInput(
+    bool Enabled, string? Time, bool? MonthEnabled = null, bool? MarketEnabled = null, bool? SpendingEnabled = null)
 {
     internal const string TimeFormat = "HH:mm";
 
