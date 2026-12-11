@@ -1,0 +1,81 @@
+using System.Text.Json;
+using Npgsql;
+
+namespace Velos.Infrastructure.IntegrationTests;
+
+/// <summary>
+/// Para testar as regras que o BANCO garante: abre uma transação como a conta de teste (RLS
+/// valendo, papel authenticated) e a DESFAZ no fim, para nenhum teste deixar dado gravado.
+/// </summary>
+internal static class DbRules
+{
+    public static async Task InUserTransactionAsync(Func<Sql, Task> body)
+    {
+        var userId = TestDatabase.TestUserId!.Value;
+        await using var connection = new NpgsqlConnection(TestDatabase.ConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+
+        var claims = JsonSerializer.Serialize(new Dictionary<string, string> { ["sub"] = userId.ToString(), ["role"] = "authenticated" });
+        await using (var setup = new NpgsqlCommand("select set_config('role', 'authenticated', true), set_config('request.jwt.claims', @c, true)", connection, transaction))
+        {
+            setup.Parameters.AddWithValue("c", claims);
+            await setup.ExecuteNonQueryAsync();
+        }
+
+        try
+        {
+            await body(new Sql(connection, transaction, userId));
+        }
+        finally
+        {
+            await transaction.RollbackAsync();
+        }
+    }
+
+    /// <summary>Cada comando roda num savepoint: um erro esperado não aborta a transação inteira.</summary>
+    internal sealed class Sql(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId)
+    {
+        public async Task<bool> SucceedsAsync(string text)
+        {
+            await ExecuteAsync(text);
+            return true;
+        }
+
+        public async Task<string> FailsWithAsync(string text)
+        {
+            await transaction.SaveAsync("caso");
+            try
+            {
+                await ExecuteAsync(text);
+            }
+            catch (PostgresException error)
+            {
+                await transaction.RollbackAsync("caso");
+                return error.SqlState;
+            }
+
+            throw new Xunit.Sdk.XunitException($"Era para falhar, mas passou: {text}");
+        }
+
+        public async Task<T> ScalarAsync<T>(string text)
+        {
+            await using var command = Command(text);
+            var value = await command.ExecuteScalarAsync();
+            return value is null or DBNull ? default! : (T)value;
+        }
+
+        private async Task ExecuteAsync(string text)
+        {
+            await using var command = Command(text);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        private NpgsqlCommand Command(string text)
+        {
+            var command = new NpgsqlCommand(text, connection, transaction);
+            command.Parameters.AddWithValue("u", userId);
+            return command;
+        }
+    }
+}
