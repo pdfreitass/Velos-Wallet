@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Velos.Application.Abstractions;
 using Velos.Infrastructure.Persistence;
+using Velos.Infrastructure.Indicators;
 using Velos.Infrastructure.Push;
 using Velos.Infrastructure.Supabase;
 
@@ -42,6 +43,22 @@ public static class DependencyInjection
         // pedido para outro endereço (RN9). Timeout curto: um serviço lento não trava o ciclo.
         services.AddSingleton(vapid);
         services.AddHttpClient<IPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            });
+
+        // Indicadores do Banco Central (spec 019, ADR 0026): a memória vive o processo inteiro; o
+        // cliente HTTP só fala com o BCB, sem seguir redirecionamentos e com timeout curto.
+        services.AddSingleton<IndicatorsCache>();
+        services.AddScoped<IIndicatorsProvider, BcbIndicatorsProvider>();
+        services.AddHttpClient<BcbSgsClient>(client =>
+            {
+                client.BaseAddress = new Uri(BcbSgsClient.BaseAddress);
+                client.Timeout = TimeSpan.FromSeconds(5);
+                client.MaxResponseContentBufferSize = 256 * 1024;
+            })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {
                 AllowAutoRedirect = false,

@@ -12,6 +12,7 @@ using Velos.Application.Auth.SignIn;
 using Velos.Application.Auth.SignOut;
 using Velos.Application.Auth.SignUp;
 using Velos.Application.Profiles;
+using Velos.Application.Indicators;
 using Velos.Application.Reminders;
 using Velos.Application.Simulation;
 using Velos.Application.Statements;
@@ -81,6 +82,9 @@ public static class DependencyInjection
         services.AddScoped<RemovePushDeviceHandler>();
         services.AddScoped<SendTestPushHandler>();
         services.AddScoped<DailyReminderJob>();
+
+        // Spec 019.
+        services.AddScoped<GetIndicatorsHandler>();
 
         return services;
     }
