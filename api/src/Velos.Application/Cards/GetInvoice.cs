@@ -15,8 +15,9 @@ public static class InvoiceErrors
 }
 
 /// <summary>
-/// A fatura de um cartão (spec 016, RN3, RN4 e RN10). Sem <c>month</c>, a fatura aberta: a que recebe
-/// as compras de hoje (São Paulo). Conta que não é cartão responde como inexistente.
+/// A fatura de um cartão (spec 016, RN3, RN4 e RN10; spec 025). Sem <c>month</c>, a mesma fatura que o
+/// Início mostra (spec 025, RN8): a fechada enquanto falta pagar e não venceu; depois, a aberta.
+/// Conta que não é cartão responde como inexistente.
 /// </summary>
 public sealed class GetInvoiceHandler(IUserContext user, IAccountStore accounts, IInvoiceStore invoices, TimeProvider time)
 {
@@ -41,10 +42,16 @@ public sealed class GetInvoiceHandler(IUserContext user, IAccountStore accounts,
 
         var calendar = new InvoiceCalendar(closingDay, dueDay);
         var open = calendar.InvoiceFor(TransactionRules.Today(time));
-        var invoice = requested is { } wanted ? calendar.ForMonth(wanted) : open;
+        var loaded = requested is { } wanted
+            ? await LoadMonthAsync(userId, accountId, calendar, calendar.ForMonth(wanted), cancellationToken)
+            : await LoadChosenAsync(userId, accountId, calendar, open, cancellationToken);
+        if (!loaded.IsSuccess) return Result.Failure<InvoiceView>(loaded.Error!);
+        var (invoice, period) = loaded.Value;
 
-        var period = await invoices.GetPeriodAsync(userId, accountId, invoice.PeriodStart, invoice.ClosingDate, cancellationToken);
-        if (!period.IsSuccess) return Result.Failure<InvoiceView>(period.Error!);
+        // RN2 e RN3: só a fatura fechada tem situação de pagamento.
+        var payment = invoice.ClosingDate < open.PeriodStart
+            ? InvoicePaymentRules.Status(period.TotalCents, period.PaymentsCents)
+            : null;
 
         return Result.Success(new InvoiceView(
             card.Id,
@@ -54,11 +61,59 @@ public sealed class GetInvoiceHandler(IUserContext user, IAccountStore accounts,
             invoice.PeriodStart,
             invoice.ClosingDate,
             invoice.DueDate,
-            period.Value.TotalCents,
-            period.Value.PaymentsCents,
+            period.TotalCents,
+            period.PaymentsCents,
+            payment?.Status,
+            payment?.RemainingCents,
+            payment?.OverpaidCents,
             card.CreditLimitCents,
             card.AvailableCents,
-            period.Value.Items,
-            period.Value.Payments));
+            period.Items,
+            period.Payments));
     }
+
+    /// <summary>
+    /// Um mês escolhido: as linhas e as somas numa sessão. Os pagamentos vão até o fechamento da fatura
+    /// seguinte (RN1).
+    /// </summary>
+    private async Task<Result<(Invoice, InvoicePeriod)>> LoadMonthAsync(
+        Guid userId, Guid cardId, InvoiceCalendar calendar, Invoice invoice, CancellationToken cancellationToken)
+    {
+        var nextClosing = calendar.ForMonth(invoice.Month.AddMonths(1)).ClosingDate;
+        var period = await invoices.GetPeriodAsync(
+            userId, cardId, invoice.PeriodStart, invoice.ClosingDate, nextClosing, cancellationToken);
+        return period.IsSuccess
+            ? Result.Success((invoice, period.Value))
+            : Result.Failure<(Invoice, InvoicePeriod)>(period.Error!);
+    }
+
+    /// <summary>
+    /// RN8: a escolha do Início (spec 023, RN2). Pede de uma vez as três somas que a resposta pode usar (a
+    /// fechada, a aberta e a seguinte, cujo período traz os pagamentos da aberta) e depois só as linhas: a
+    /// escolha não soma duas vezes (revisão security).
+    /// </summary>
+    private async Task<Result<(Invoice, InvoicePeriod)>> LoadChosenAsync(
+        Guid userId, Guid cardId, InvoiceCalendar calendar, Invoice open, CancellationToken cancellationToken)
+    {
+        var closed = calendar.ForMonth(open.Month.AddMonths(-1));
+        var afterOpen = calendar.ForMonth(open.Month.AddMonths(1));
+        var summed = await invoices.GetTotalsAsync(
+            userId, [Key(cardId, closed), Key(cardId, open), Key(cardId, afterOpen)], cancellationToken);
+        if (!summed.IsSuccess) return Result.Failure<(Invoice, InvoicePeriod)>(summed.Error!);
+
+        var (closedSums, openSums, afterSums) = (summed.Value[0], summed.Value[1], summed.Value[2]);
+        var next = NextInvoiceRules.Pick(
+            TransactionRules.Today(time), closed, closedSums.TotalCents, openSums.PaymentsCents, open, openSums.TotalCents);
+        var (invoice, nextClosing, total, paid) = next.Status == NextInvoiceStatus.Closed
+            ? (closed, open.ClosingDate, closedSums.TotalCents, openSums.PaymentsCents)
+            : (open, afterOpen.ClosingDate, openSums.TotalCents, afterSums.PaymentsCents);
+
+        var lines = await invoices.GetLinesAsync(
+            userId, cardId, invoice.PeriodStart, invoice.ClosingDate, nextClosing, cancellationToken);
+        return lines.IsSuccess
+            ? Result.Success((invoice, new InvoicePeriod(total, paid, lines.Value.Items, lines.Value.Payments)))
+            : Result.Failure<(Invoice, InvoicePeriod)>(lines.Error!);
+    }
+
+    private static InvoicePeriodKey Key(Guid cardId, Invoice invoice) => new(cardId, invoice.PeriodStart, invoice.ClosingDate);
 }

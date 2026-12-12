@@ -181,6 +181,10 @@ const API: Record<string, unknown> = {
     dueDate: "2026-12-10",
     totalCents: 549849,
     paymentsCents: 25000,
+    // Spec 025: a aberta não tem situação de pagamento (RN3).
+    paymentStatus: null,
+    remainingCents: null,
+    overpaidCents: null,
     creditLimitCents: 1000000,
     availableCents: 450151,
     items: transactions.slice(0, 2),

@@ -5,8 +5,9 @@ import { api } from "@/lib/api/client";
 import type { Invoice, NextInvoice } from "./types";
 
 /**
- * A fatura de um cartão; `month` null = a aberta. A chave começa por "accounts": toda mutação de
- * dinheiro (invalidateMoney) já invalida "accounts", então a fatura se atualiza junto.
+ * A fatura de um cartão; `month` null = a que a API escolhe (spec 025, RN8: a fechada a pagar ou a
+ * aberta). A chave começa por "accounts": toda mutação de dinheiro (invalidateMoney) já invalida
+ * "accounts", então a fatura se atualiza junto.
  */
 export function useInvoice(accountId: string, month: string | null) {
   const params = month ? `?${new URLSearchParams({ month }).toString()}` : "";

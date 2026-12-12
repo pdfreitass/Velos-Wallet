@@ -7,6 +7,30 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L72 — Um botão ligado à data de hoje segue a mesma regra de data
+*2026-12-12 · revisão `qa` da [spec 025](specs/025-fatura-paga/spec.md)*
+
+- **O que aconteceu:** "Pagar fatura" aparecia em toda fatura fechada com valor a pagar, inclusive nas antigas. Mas um pagamento lançado hoje paga só a fatura que fechou por último (RN1). Quem pagasse a fatura de novembro em dezembro veria o pagamento cair na de dezembro, e a de novembro continuar "Sem pagamento lançado".
+- **Por quê:** a condição do botão olhava só "tem valor a pagar" e esquecia a regra que decide onde o efeito cai.
+- **Como evitar:** quando uma ação feita hoje só alcança um item escolhido pela data, o botão aparece só nesse item. Testar também o item que a data não alcança.
+- **Regra em:** `canPayInvoice` (`web/src/features/cards/invoice-status.ts`) e a RN7 da spec 025.
+
+## L71 — Dois grupos ordenados por data não dividem um `limit`
+*2026-12-12 · revisão `security` da [spec 025](specs/025-fatura-paga/spec.md)*
+
+- **O que aconteceu:** a lista da fatura trazia compras e pagamentos numa consulta com `order by date desc limit 2000`. Com a janela nova, os pagamentos têm sempre datas depois das compras: com 2 000 pagamentos, voltavam zero compras (o total continuava certo, porque vem da soma).
+- **Por quê:** um teto comum corta primeiro o grupo de datas mais antigas.
+- **Como evitar:** um teto por grupo, num `union all` de subconsultas com `order by ... limit` próprio; os joins uma vez só, por fora.
+- **Regra em:** `InvoiceLinesQuery` (compras 2 000, pagamentos 500) e `InvoiceStoreTests.Each_group_has_its_own_cap_so_payments_never_hide_the_purchases`.
+
+## L70 — Escolher pela soma e depois somar de novo paga duas vezes
+*2026-12-12 · revisão `security` da [spec 025](specs/025-fatura-paga/spec.md)*
+
+- **O que aconteceu:** sem mês, a tela da fatura somava [fechada, aberta] para escolher qual mostrar e depois somava [escolhida, seguinte] noutra sessão, com os mesmos números quando a escolhida era a fechada. Medido na cota de abuso (300 mil linhas): de ~36 ms para ~145 ms de banco por GET, 4× as linhas.
+- **Por quê:** o método reaproveitado (linhas + somas) fazia de novo o que o chamador já tinha feito.
+- **Como evitar:** quando a escolha depende de somas, pedir de uma vez todas as somas que a resposta pode usar e depois ler só as linhas. Medir pela cota (L58, L65).
+- **Regra em:** `GetInvoiceHandler.LoadChosenAsync`, `IInvoiceStore.GetLinesAsync` e o teste `Rn8_without_month_it_opens_the_closed_invoice_while_it_is_due_and_not_paid` (três somas, nenhuma soma de novo).
+
 ## L69 — Subconsulta correlacionada sobre um CTE materializado custa ao quadrado
 *2026-12-11 · revisão `security` da [spec 024](specs/024-alertas-metas-e-resumos/spec.md), parte (b)*
 

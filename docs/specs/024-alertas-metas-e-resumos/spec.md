@@ -6,7 +6,7 @@
   depois da [spec 018](../018-lembretes-push/spec.md) (lembrete diário) e da [spec 020](../020-tres-avisos/spec.md) (três avisos).
 - **Status:** Aprovada (2026-12-11), com as três respostas abaixo. Entrega em três partes: (a) alerta de gasto, (b) metas, (c) resumos.
   Parte (a) **no ar** desde 2026-12-11 (PR #61, migration 0026). Parte (b) **no ar** desde 2026-12-11 (PR #64, migration 0027).
-  Parte (c): plano aprovado em 2026-12-11; implementada, **sem commit** (a migration 0028 ainda não foi aplicada).
+  Parte (c) **no ar** desde 2026-12-11 (PR #65, migration 0028). Faltam CA3, CA4 e CA5 no iPhone.
 - **Data:** 2026-12-11
 
 ## Problema
