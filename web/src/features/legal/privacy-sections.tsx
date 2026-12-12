@@ -56,6 +56,11 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
             exportação dos seus dados e é apagado junto com a meta.
           </li>
           <li>
+            <strong>Tela Assinaturas:</strong> quando você a abre, o app procura, nas suas despesas dos últimos 6 meses,
+            as que se repetem com o mesmo nome e quase o mesmo valor. A conta é feita na hora, só para mostrar a você, e
+            o resultado não é guardado.
+          </li>
+          <li>
             <strong>Chaves de acesso, se você gerar:</strong> o nome que você deu, os 4 últimos caracteres, a validade e
             as datas de criação, de revogação e do último uso. Da chave em si guardamos só um resumo criptográfico
             (hash), que não serve para entrar. Quem tiver a chave lê suas contas, categorias e movimentações e lança
@@ -103,8 +108,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
         <li>
           <strong>O que não fazemos:</strong> não vendemos nem alugamos dados, não mostramos anúncios, não usamos
           analytics nem rastreio, não montamos perfil de consumo para anúncios nem para terceiros (as comparações com a
-          sua própria média servem só para mostrar a você) e não usamos seus dados para treinar inteligência
-          artificial.
+          sua própria média e a busca por despesas que se repetem servem só para mostrar a você) e não usamos seus dados
+          para treinar inteligência artificial.
         </li>
       </ul>
     ),

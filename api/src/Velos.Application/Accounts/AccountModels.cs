@@ -5,7 +5,8 @@ namespace Velos.Application.Accounts;
 /// <summary>
 /// Conta como a lista e o formulário mostram. <see cref="BalanceCents"/> vem da view account_balances.
 /// Só no cartão (spec 016): limite, dias, <see cref="UsedCents"/> (a dívida, com as parcelas futuras,
-/// RN9) e <see cref="AvailableCents"/> (limite − usado; nulo sem limite; pode ser negativo).
+/// RN9) e <see cref="AvailableCents"/> (limite − usado; nulo sem limite; pode ser negativo). Com
+/// <see cref="ClosingDaysBeforeDue"/>, a fatura fecha N dias antes do vencimento (spec 026).
 /// </summary>
 public sealed record AccountSummary(
     Guid Id,
@@ -17,7 +18,8 @@ public sealed record AccountSummary(
     int? ClosingDay = null,
     int? DueDay = null,
     long? UsedCents = null,
-    long? AvailableCents = null);
+    long? AvailableCents = null,
+    int? ClosingDaysBeforeDue = null);
 
 /// <summary>Dados já validados e normalizados (nome sem espaços nas pontas; saldo com sinal).</summary>
 public sealed record NewAccount(
@@ -26,7 +28,8 @@ public sealed record NewAccount(
     long InitialBalanceCents,
     long? CreditLimitCents = null,
     int? ClosingDay = null,
-    int? DueDay = null);
+    int? DueDay = null,
+    int? ClosingDaysBeforeDue = null);
 
 /// <summary>O tipo fica de fora: não muda depois de criada (RN1).</summary>
 public sealed record AccountChanges(
@@ -34,7 +37,8 @@ public sealed record AccountChanges(
     long InitialBalanceCents,
     long? CreditLimitCents = null,
     int? ClosingDay = null,
-    int? DueDay = null);
+    int? DueDay = null,
+    int? ClosingDaysBeforeDue = null);
 
 /// <summary>RN6: o que vai junto ao excluir a conta.</summary>
 public sealed record AccountDeletionImpact(

@@ -103,6 +103,23 @@ public class ListNextInvoicesHandlerTests
         Assert.Equal((new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 20)), (view.ClosingDate, view.DueDate));
     }
 
+    /// <summary>Spec 026: em 30/11 a Cresol (vence dia 7, fecha 11 dias antes) já fechou dezembro em 26/11.</summary>
+    [Fact]
+    public async Task Spec_026_a_card_that_closes_days_before_the_due_date_enters_with_its_own_calendar()
+    {
+        var card = _accounts.Add(Me, new AccountSummary(
+            Guid.NewGuid(), "Cresol", AccountType.CreditCard, 0, 0, null, null, 7, 0, null, ClosingDaysBeforeDue: 11));
+        _invoices.Set(card.Id, Day("2026-10-28"), totalCents: 10_000, paymentsCents: 0);
+        var noonOnNov30 = new DateTimeOffset(2026, 11, 30, 15, 0, 0, TimeSpan.Zero);
+
+        var view = Assert.Single((await HandlerOn(noonOnNov30).HandleAsync(default)).Value);
+
+        Assert.Equal(
+            [(card.Id, Day("2026-10-28"), Day("2026-11-26")), (card.Id, Day("2026-11-27"), Day("2026-12-27"))],
+            _invoices.Reads);
+        Assert.Equal("2026-12", view.Month);
+    }
+
     [Fact]
     public async Task Ca4_only_cards_with_both_days_enter()
     {

@@ -29,6 +29,28 @@ public class CardInstallmentRulesTests
         });
     }
 
+    /// <summary>Spec 026, RN1 e RN5 (migration 0029): os dias antes do vencimento, de 1 a 25, nunca com o dia do fechamento.</summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Spec_026_days_before_due_replace_the_closing_day_from_1_to_25()
+    {
+        const string BeforeDue = "insert into public.accounts (user_id, name, type, closing_day, closing_days_before_due, due_day) values (@u, 'Cresol', 'credit_card'";
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            Assert.True(await sql.SucceedsAsync($"{BeforeDue}, null, 11, 7)"));
+            Assert.True(await sql.SucceedsAsync($"{BeforeDue}, null, 1, 31)"));
+            Assert.True(await sql.SucceedsAsync($"{BeforeDue}, null, 25, 1)"));
+            Assert.True(await sql.SucceedsAsync($"{BeforeDue}, 27, null, 7)"));
+            Assert.True(await sql.SucceedsAsync($"{BeforeDue}, null, null, null)"));
+
+            Assert.Equal(PostgresErrorCodes.CheckViolation, await sql.FailsWithAsync($"{BeforeDue}, 27, 11, 7)"));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, await sql.FailsWithAsync($"{BeforeDue}, null, 11, null)"));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, await sql.FailsWithAsync($"{BeforeDue}, null, 0, 7)"));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, await sql.FailsWithAsync($"{BeforeDue}, null, 26, 7)"));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, await sql.FailsWithAsync(
+                "insert into public.accounts (user_id, name, type, closing_days_before_due) values (@u, 'Poupança', 'savings', 11)"));
+        });
+    }
+
     [DatabaseFact(RequiresTestUser = true)]
     public async Task Card_fields_only_exist_on_credit_cards()
     {

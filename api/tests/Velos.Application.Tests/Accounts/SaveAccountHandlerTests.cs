@@ -146,7 +146,7 @@ public class SaveAccountHandlerTests
     [InlineData(0L, null, null, "creditLimitCents", "O limite vai de R$ 0,01 a R$ 999.999.999,99")]
     [InlineData(100_000_000_000L, null, null, "creditLimitCents", "O limite vai de R$ 0,01 a R$ 999.999.999,99")]
     [InlineData(null, 27, null, "dueDay", "Informe também o dia de vencimento")]
-    [InlineData(null, null, 7, "closingDay", "Informe também o dia de fechamento")]
+    [InlineData(null, null, 7, "closingDay", "Informe também o fechamento da fatura")]
     [InlineData(null, 0, 7, "closingDay", "Escolha um dia de 1 a 31")]
     [InlineData(null, 27, 32, "dueDay", "Escolha um dia de 1 a 31")]
     public async Task Wrong_card_fields_are_refused(long? limit, int? closingDay, int? dueDay, string field, string message)
@@ -156,6 +156,54 @@ public class SaveAccountHandlerTests
 
         Assert.Equal([message], Errors(result)[field]);
         Assert.Empty(_store.Calls);
+    }
+
+    /// <summary>Spec 026, RN1: a fatura que fecha N dias antes do vencimento.</summary>
+    [Fact]
+    public async Task Spec_026_a_card_can_close_days_before_the_due_date()
+    {
+        var result = await Create.HandleAsync(
+            new CreateAccountCommand("Cresol", AccountType.CreditCard, 0, null, null, 7, ClosingDaysBeforeDue: 11), default);
+
+        var saved = _store.Find(result.Value)!;
+        Assert.Equal((null, 11, 7), (saved.ClosingDay, saved.ClosingDaysBeforeDue, saved.DueDay));
+    }
+
+    [Theory]
+    [InlineData(27, 11, 7, "closingDaysBeforeDue", "Escolha só um jeito de fechar a fatura")]
+    [InlineData(null, 0, 7, "closingDaysBeforeDue", "Escolha de 1 a 25 dias")]
+    [InlineData(null, 26, 7, "closingDaysBeforeDue", "Escolha de 1 a 25 dias")]
+    [InlineData(null, 11, null, "dueDay", "Informe também o dia de vencimento")]
+    public async Task Spec_026_wrong_days_before_due_are_refused(
+        int? closingDay, int? daysBeforeDue, int? dueDay, string field, string message)
+    {
+        var result = await Create.HandleAsync(
+            new CreateAccountCommand("Cartão", AccountType.CreditCard, 0, null, closingDay, dueDay, daysBeforeDue), default);
+
+        Assert.Equal([message], Errors(result)[field]);
+        Assert.Empty(_store.Calls);
+    }
+
+    [Fact]
+    public async Task Spec_026_days_before_due_on_another_type_are_dropped()
+    {
+        var result = await Create.HandleAsync(
+            new CreateAccountCommand("Corrente", AccountType.Checking, 0, null, null, 7, ClosingDaysBeforeDue: 11), default);
+
+        var saved = _store.Find(result.Value)!;
+        Assert.Equal((null, null), (saved.ClosingDaysBeforeDue, saved.DueDay));
+    }
+
+    [Fact]
+    public async Task Spec_026_update_switches_between_the_two_ways_of_closing()
+    {
+        var card = _store.Add(FakeUserContext.DefaultUserId, Account(AccountType.CreditCard, 0));
+
+        Assert.True((await Update.HandleAsync(new UpdateAccountCommand(card.Id, "Cresol", 0, null, null, 7, 11), default)).IsSuccess);
+        Assert.Equal((null, 11), (_store.Find(card.Id)!.ClosingDay, _store.Find(card.Id)!.ClosingDaysBeforeDue));
+
+        Assert.True((await Update.HandleAsync(new UpdateAccountCommand(card.Id, "Cresol", 0, null, 27, 7), default)).IsSuccess);
+        Assert.Equal((27, null), (_store.Find(card.Id)!.ClosingDay, _store.Find(card.Id)!.ClosingDaysBeforeDue));
     }
 
     [Fact]

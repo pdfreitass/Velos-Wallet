@@ -155,6 +155,20 @@ public class GetInvoiceHandlerTests
         static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Spec 026, CA1: a Cresol vence no dia 7 e fecha 11 dias antes; março fecha em 24/02.</summary>
+    [Fact]
+    public async Task Spec_026_a_card_that_closes_days_before_the_due_date_uses_its_own_calendar()
+    {
+        var card = _accounts.Add(FakeUserContext.DefaultUserId, new AccountSummary(
+            Guid.NewGuid(), "Cresol", AccountType.CreditCard, 0, 0, 250_000, null, 7, 0, 250_000, ClosingDaysBeforeDue: 11));
+
+        var result = await Handler.HandleAsync(card.Id, "2027-03", default);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal((new DateOnly(2027, 1, 28), new DateOnly(2027, 2, 24), new DateOnly(2027, 3, 27)), _invoices.LastPeriod);
+        Assert.Equal(new DateOnly(2027, 3, 7), result.Value.DueDate);
+    }
+
     [Theory]
     [InlineData("2000-01")]
     [InlineData("2100-12")]

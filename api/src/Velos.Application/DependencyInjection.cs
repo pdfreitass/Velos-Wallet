@@ -75,6 +75,7 @@ public static class DependencyInjection
 
         services.AddScoped<GetDashboardHandler>();
         services.AddScoped<GetWeekSummaryHandler>();
+        services.AddScoped<Subscriptions.GetSubscriptionRadarHandler>();
         services.AddScoped<ListNextInvoicesHandler>();
 
         services.AddScoped<GetSimulationBaseHandler>();

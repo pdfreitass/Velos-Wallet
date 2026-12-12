@@ -1,38 +1,46 @@
-import type { Ref } from "react";
-import type { UseFormRegisterReturn } from "react-hook-form";
+import { useController, useWatch, type UseFormRegisterReturn, type UseFormReturn } from "react-hook-form";
 
 import { FormField } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Input } from "@/components/ui/input";
+import type { AccountFormInput, AccountFormValues, ClosingMode } from "@/lib/validations/accounts";
 
-type CardFieldsProps = {
-  limitCents: number;
-  onLimitChange: (cents: number) => void;
-  limitRef: Ref<HTMLInputElement>;
-  onLimitBlur: () => void;
-  closingDay: UseFormRegisterReturn<"closingDay">;
-  dueDay: UseFormRegisterReturn<"dueDay">;
-  errors: { creditLimitCents?: string; closingDay?: string; dueDay?: string };
-};
+import { ClosingModePicker } from "./ClosingModePicker";
+
+/** Campo de dia vazio = null; o resto vira número (o Zod recusa o que estiver fora da faixa). */
+const toDay = (value: unknown) => (value === "" || value == null ? null : Number(value));
+
+type AccountForm = UseFormReturn<AccountFormInput, unknown, AccountFormValues>;
 
 /**
- * Limite, fechamento e vencimento do cartão (spec 016, RN1). Tudo opcional; os dois dias juntos
- * ligam a tela da fatura (RN13).
+ * Limite, fechamento e vencimento do cartão (spec 016, RN1). Tudo opcional; o vencimento com um modo
+ * de fechar liga a tela da fatura (RN13). O fechamento é um dia do mês ou N dias antes do vencimento
+ * (spec 026); o Zod só confere o campo do modo escolhido, e o payload só envia esse.
  */
-export function CardFields({ limitCents, onLimitChange, limitRef, onLimitBlur, closingDay, dueDay, errors }: CardFieldsProps) {
+export function CardFields({ form }: { form: AccountForm }) {
+  const { control, register, setValue, clearErrors, formState: { errors } } = form;
+  const limit = useController({ control, name: "creditLimitCents" });
+  const mode = useWatch({ control, name: "closingMode" });
+
+  // O campo que sai da tela guarda o valor (volta se a pessoa trocar de novo); só o erro dele some.
+  const changeMode = (next: ClosingMode) => {
+    setValue("closingMode", next);
+    clearErrors(next === "beforeDue" ? "closingDay" : "closingDaysBeforeDue");
+  };
+
   return (
     <fieldset className="space-y-4 rounded-xl border border-border p-4">
       <legend className="px-1 text-sm font-semibold">Fatura do cartão (opcional)</legend>
 
-      <FormField id="creditLimitCents" label="Limite do cartão" error={errors.creditLimitCents} describedBy="limit-hint">
+      <FormField id="creditLimitCents" label="Limite do cartão" error={errors.creditLimitCents?.message} describedBy="limit-hint">
         {(field) => (
           <MoneyInput
             {...field}
-            ref={limitRef}
+            ref={limit.field.ref}
             name="creditLimitCents"
-            value={limitCents}
-            onChange={onLimitChange}
-            onBlur={onLimitBlur}
+            value={limit.field.value}
+            onChange={limit.field.onChange}
+            onBlur={limit.field.onBlur}
           />
         )}
       </FormField>
@@ -40,18 +48,38 @@ export function CardFields({ limitCents, onLimitChange, limitRef, onLimitBlur, c
         Deixe em R$ 0,00 se não quiser acompanhar o limite.
       </p>
 
-      <div className="grid grid-cols-2 gap-3">
-        <DayField id="closingDay" label="Dia do fechamento" register={closingDay} error={errors.closingDay} />
-        <DayField id="dueDay" label="Dia do vencimento" register={dueDay} error={errors.dueDay} />
+      <ClosingModePicker value={mode} onChange={changeMode} />
+
+      {/* Subgrid: rótulo, campo e erro em linhas comuns, para os campos ficarem alinhados quando só um rótulo quebra. */}
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2 *:row-span-3 *:grid *:grid-rows-subgrid *:space-y-0 [&>*>:first-child]:self-end">
+        {mode === "beforeDue" ? (
+          <DayField
+            id="closingDaysBeforeDue"
+            label="Dias antes do vencimento"
+            placeholder="Ex.: 11"
+            register={register("closingDaysBeforeDue", { setValueAs: toDay })}
+            error={errors.closingDaysBeforeDue?.message}
+          />
+        ) : (
+          <DayField
+            id="closingDay"
+            label="Dia do fechamento"
+            register={register("closingDay", { setValueAs: toDay })}
+            error={errors.closingDay?.message}
+          />
+        )}
+        <DayField id="dueDay" label="Dia do vencimento" register={register("dueDay", { setValueAs: toDay })} error={errors.dueDay?.message} />
       </div>
       <p id="days-hint" className="text-sm text-muted-foreground">
-        Com os dois dias, o Velos mostra a fatura de cada mês, como no app do banco.
+        Com o fechamento e o vencimento, o Velos mostra a fatura de cada mês, como no app do banco.
       </p>
     </fieldset>
   );
 }
 
-function DayField({ id, label, register, error }: { id: string; label: string; register: UseFormRegisterReturn; error?: string }) {
+type DayFieldProps = { id: string; label: string; register: UseFormRegisterReturn; error?: string; placeholder?: string };
+
+function DayField({ id, label, register, error, placeholder = "Ex.: 27" }: DayFieldProps) {
   return (
     <FormField id={id} label={label} error={error} describedBy="days-hint">
       {(field) => (
@@ -62,7 +90,7 @@ function DayField({ id, label, register, error }: { id: string; label: string; r
           inputMode="numeric"
           autoComplete="off"
           maxLength={2}
-          placeholder="Ex.: 27"
+          placeholder={placeholder}
           className="h-11 text-base"
         />
       )}

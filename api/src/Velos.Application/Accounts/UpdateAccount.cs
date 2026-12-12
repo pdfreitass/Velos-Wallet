@@ -11,7 +11,8 @@ public sealed record UpdateAccountCommand(
     long InitialBalanceCents,
     long? CreditLimitCents = null,
     int? ClosingDay = null,
-    int? DueDay = null);
+    int? DueDay = null,
+    int? ClosingDaysBeforeDue = null);
 
 public sealed class UpdateAccountHandler(IValidator<AccountInput> validator, IUserContext user, IAccountStore accounts)
 {
@@ -27,12 +28,14 @@ public sealed class UpdateAccountHandler(IValidator<AccountInput> validator, IUs
 
         var input = new AccountInput(
             (command.Name ?? string.Empty).Trim(), account.Type, command.InitialBalanceCents,
-            command.CreditLimitCents, command.ClosingDay, command.DueDay).WithoutCardFieldsUnlessCard();
+            command.CreditLimitCents, command.ClosingDay, command.DueDay, command.ClosingDaysBeforeDue).WithoutCardFieldsUnlessCard();
         var validation = await validator.ValidateAsync(input, cancellationToken);
         if (!validation.IsValid) return Result.Failure<Unit>(ValidationErrors.From(validation));
 
         var updated = await accounts.UpdateAsync(
-            userId, command.AccountId, new AccountChanges(input.Name, input.InitialBalanceCents, input.CreditLimitCents, input.ClosingDay, input.DueDay),
+            userId, command.AccountId,
+            new AccountChanges(
+                input.Name, input.InitialBalanceCents, input.CreditLimitCents, input.ClosingDay, input.DueDay, input.ClosingDaysBeforeDue),
             cancellationToken);
         if (!updated.IsSuccess) return Result.Failure<Unit>(updated.Error!);
 

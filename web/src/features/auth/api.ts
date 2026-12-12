@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { meKey, startSession } from "@/features/auth/session-cache";
 import { api, isUnauthenticated } from "@/lib/api/client";
 import type {
   ForgotPasswordInput,
@@ -12,8 +13,6 @@ export type CurrentUser = {
   name: string;
   email: string | null;
 };
-
-const meKey = ["me"] as const;
 
 /** Token do CAPTCHA (spec 021), quando ligado. A API repassa ao Supabase. */
 type WithCaptcha<T> = T & { captchaToken?: string | null };
@@ -32,7 +31,7 @@ export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: WithCaptcha<SignInInput>) => api("/api/auth/sign-in", { method: "POST", body: input }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: meKey }),
+    onSuccess: () => startSession(queryClient),
   });
 }
 
@@ -40,7 +39,7 @@ export function useSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: WithCaptcha<SignUpInput>) => api("/api/auth/sign-up", { method: "POST", body: input }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: meKey }),
+    onSuccess: () => startSession(queryClient),
   });
 }
 
@@ -85,7 +84,7 @@ export function useChangePassword() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: ResetPasswordInput) => api("/api/auth/password", { method: "PUT", body: input }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: meKey }),
+    onSuccess: () => startSession(queryClient),
   });
 }
 

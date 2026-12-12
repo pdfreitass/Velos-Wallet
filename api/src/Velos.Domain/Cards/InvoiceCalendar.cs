@@ -10,13 +10,13 @@ public sealed record Invoice(DateOnly PeriodStart, DateOnly ClosingDate, DateOnl
 /// RN2, RN3 e RN4 da spec 016. A fatura não é guardada: sai dos dois dias do cartão e da data das
 /// transações (ADR 0024).
 /// </summary>
-public sealed record InvoiceCalendar(int ClosingDay, int DueDay)
+public sealed record InvoiceCalendar(int ClosingDay, int DueDay) : IInvoiceCalendar
 {
-    /// <summary>A fatura em que cai uma compra feita em <paramref name="date"/>.</summary>
-    public Invoice InvoiceFor(DateOnly date)
+    /// <summary>A fatura em que cai uma compra feita em <paramref name="purchaseDate"/>.</summary>
+    public Invoice InvoiceFor(DateOnly purchaseDate)
     {
-        var closesThisMonth = date <= DayIn(date.Year, date.Month, ClosingDay);
-        var closingMonth = InvoiceMonth.Of(date).AddMonths(closesThisMonth ? 0 : 1);
+        var closesThisMonth = purchaseDate <= InvoiceMonth.Of(purchaseDate).ClampedDay(ClosingDay);
+        var closingMonth = InvoiceMonth.Of(purchaseDate).AddMonths(closesThisMonth ? 0 : 1);
         return ClosingIn(closingMonth);
     }
 
@@ -28,15 +28,9 @@ public sealed record InvoiceCalendar(int ClosingDay, int DueDay)
 
     private Invoice ClosingIn(InvoiceMonth closingMonth)
     {
-        var closing = DayIn(closingMonth, ClosingDay);
-        var previousClosing = DayIn(closingMonth.AddMonths(-1), ClosingDay);
-        var due = DayIn(closingMonth.AddMonths(DueInSameMonth ? 0 : 1), DueDay);
+        var closing = closingMonth.ClampedDay(ClosingDay);
+        var previousClosing = closingMonth.AddMonths(-1).ClampedDay(ClosingDay);
+        var due = closingMonth.AddMonths(DueInSameMonth ? 0 : 1).ClampedDay(DueDay);
         return new Invoice(previousClosing.AddDays(1), closing, due);
     }
-
-    private static DateOnly DayIn(InvoiceMonth month, int day) => DayIn(month.Year, month.Month, day);
-
-    /// <summary>RN2: dia 29 a 31 vira o último dia dos meses mais curtos.</summary>
-    private static DateOnly DayIn(int year, int month, int day) =>
-        new(year, month, Math.Min(day, DateTime.DaysInMonth(year, month)));
 }

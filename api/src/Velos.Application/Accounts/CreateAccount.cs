@@ -15,7 +15,8 @@ public sealed record CreateAccountCommand(
     long InitialBalanceCents,
     long? CreditLimitCents = null,
     int? ClosingDay = null,
-    int? DueDay = null);
+    int? DueDay = null,
+    int? ClosingDaysBeforeDue = null);
 
 public sealed class CreateAccountHandler(IValidator<AccountInput> validator, IUserContext user, IAccountStore accounts)
 {
@@ -24,14 +25,16 @@ public sealed class CreateAccountHandler(IValidator<AccountInput> validator, IUs
         ArgumentNullException.ThrowIfNull(command);
         var input = new AccountInput(
             (command.Name ?? string.Empty).Trim(), command.Type, command.InitialBalanceCents,
-            command.CreditLimitCents, command.ClosingDay, command.DueDay).WithoutCardFieldsUnlessCard();
+            command.CreditLimitCents, command.ClosingDay, command.DueDay, command.ClosingDaysBeforeDue).WithoutCardFieldsUnlessCard();
 
         var validation = await validator.ValidateAsync(input, cancellationToken);
         if (!validation.IsValid) return Result.Failure<Guid>(ValidationErrors.From(validation));
 
         return await accounts.CreateAsync(
             user.UserId,
-            new NewAccount(input.Name, input.Type!.Value, input.InitialBalanceCents, input.CreditLimitCents, input.ClosingDay, input.DueDay),
+            new NewAccount(
+                input.Name, input.Type!.Value, input.InitialBalanceCents, input.CreditLimitCents, input.ClosingDay, input.DueDay,
+                input.ClosingDaysBeforeDue),
             cancellationToken);
     }
 }

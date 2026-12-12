@@ -22,13 +22,11 @@ import {
 import { AccountAmountField } from "./AccountAmountField";
 import { AccountTypeLocked, AccountTypePicker } from "./AccountTypeField";
 import { CardFields } from "./CardFields";
+import { cardFieldsRequest } from "./card-payload";
 import { useCreateAccount, useUpdateAccount } from "./api";
 import { fromSignedCents, toSignedCents, type Account } from "./types";
 
-const serverFields = ["name", "type", "creditLimitCents", "closingDay", "dueDay"] as const;
-
-/** Campo de dia vazio = null; o resto vira número (o Zod recusa o que não for 1 a 31). */
-const toDay = (value: unknown) => (value === "" || value == null ? null : Number(value));
+const serverFields = ["name", "type", "creditLimitCents", "closingDay", "closingDaysBeforeDue", "dueDay"] as const;
 
 /** Nova conta (sem `account`) ou edição. Na edição o tipo fica travado (RN1). */
 export function AccountForm({ account, footer }: { account?: Account; footer?: ReactNode }) {
@@ -39,11 +37,7 @@ export function AccountForm({ account, footer }: { account?: Account; footer?: R
   const isEdit = account !== undefined;
   const isSaving = create.isPending || update.isPending;
 
-  const { register, handleSubmit, setError, control, formState: { errors } } = useForm<
-    AccountFormInput,
-    unknown,
-    AccountFormValues
-  >({
+  const form = useForm<AccountFormInput, unknown, AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
     defaultValues: account
       ? {
@@ -51,27 +45,27 @@ export function AccountForm({ account, footer }: { account?: Account; footer?: R
           name: account.name,
           ...fromSignedCents(account.type, account.initialBalanceCents),
           creditLimitCents: account.creditLimitCents ?? 0,
+          closingMode: account.closingDaysBeforeDue != null ? "beforeDue" : "day",
           closingDay: account.closingDay ?? null,
+          closingDaysBeforeDue: account.closingDaysBeforeDue ?? null,
           dueDay: account.dueDay ?? null,
         }
-      : { name: "", amountCents: 0, overdraft: false, creditLimitCents: 0, closingDay: null, dueDay: null },
+      : {
+          name: "", amountCents: 0, overdraft: false, creditLimitCents: 0,
+          closingMode: "day", closingDay: null, closingDaysBeforeDue: null, dueDay: null,
+        },
     mode: "onTouched",
   });
+  const { register, handleSubmit, setError, control, formState: { errors } } = form;
   const type = useWatch({ control, name: "type" });
   const amount = useController({ control, name: "amountCents" });
   const overdraft = useController({ control, name: "overdraft" });
-  const limit = useController({ control, name: "creditLimitCents" });
 
   const onSubmit = handleSubmit(async (values) => {
     setAlert(null);
     const { type: accountType, name } = values;
     const initialBalanceCents = toSignedCents(accountType, values.amountCents, values.overdraft);
-    const isCard = accountType === "creditCard";
-    const card = {
-      creditLimitCents: isCard && values.creditLimitCents > 0 ? values.creditLimitCents : null,
-      closingDay: isCard ? values.closingDay : null,
-      dueDay: isCard ? values.dueDay : null,
-    };
+    const card = cardFieldsRequest(values);
     try {
       if (isEdit) await update.mutateAsync({ name, initialBalanceCents, ...card });
       else await create.mutateAsync({ name, type: accountType, initialBalanceCents, ...card });
@@ -117,21 +111,7 @@ export function AccountForm({ account, footer }: { account?: Account; footer?: R
         error={errors.amountCents?.message}
       />
 
-      {type === "creditCard" ? (
-        <CardFields
-          limitCents={limit.field.value}
-          onLimitChange={limit.field.onChange}
-          limitRef={limit.field.ref}
-          onLimitBlur={limit.field.onBlur}
-          closingDay={register("closingDay", { setValueAs: toDay })}
-          dueDay={register("dueDay", { setValueAs: toDay })}
-          errors={{
-            creditLimitCents: errors.creditLimitCents?.message,
-            closingDay: errors.closingDay?.message,
-            dueDay: errors.dueDay?.message,
-          }}
-        />
-      ) : null}
+      {type === "creditCard" ? <CardFields form={form} /> : null}
 
       {footer}
 

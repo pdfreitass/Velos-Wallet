@@ -7,13 +7,18 @@ using Velos.Domain.Accounts;
 
 namespace Velos.Api.Controllers;
 
-/// <summary>Saldo inicial COM sinal: o front converte a dívida do cartão e o cheque especial (RN3).</summary>
+/// <summary>
+/// Saldo inicial COM sinal: o front converte a dívida do cartão e o cheque especial (RN3). No cartão,
+/// o fechamento é o dia OU os dias antes do vencimento (spec 026).
+/// </summary>
 public sealed record CreateAccountRequest(
-    string? Name, string? Type, long InitialBalanceCents, long? CreditLimitCents = null, int? ClosingDay = null, int? DueDay = null);
+    string? Name, string? Type, long InitialBalanceCents, long? CreditLimitCents = null, int? ClosingDay = null, int? DueDay = null,
+    int? ClosingDaysBeforeDue = null);
 
 /// <summary>Sem o tipo: não muda depois de criada (RN1).</summary>
 public sealed record UpdateAccountRequest(
-    string? Name, long InitialBalanceCents, long? CreditLimitCents = null, int? ClosingDay = null, int? DueDay = null);
+    string? Name, long InitialBalanceCents, long? CreditLimitCents = null, int? ClosingDay = null, int? DueDay = null,
+    int? ClosingDaysBeforeDue = null);
 
 /// <summary>
 /// Contas (spec 002). Privado pela FallbackPolicy; mutações exigem o header CSRF. O dono é sempre o
@@ -48,7 +53,7 @@ public sealed class AccountsController : ControllerBase
         var result = await handler.HandleAsync(
             new CreateAccountCommand(
                 request.Name ?? "", ApiEnums.Parse<AccountType>(request.Type), request.InitialBalanceCents,
-                request.CreditLimitCents, request.ClosingDay, request.DueDay),
+                request.CreditLimitCents, request.ClosingDay, request.DueDay, request.ClosingDaysBeforeDue),
             cancellationToken);
 
         return result.IsSuccess
@@ -63,7 +68,8 @@ public sealed class AccountsController : ControllerBase
         ArgumentNullException.ThrowIfNull(request);
         var result = await handler.HandleAsync(
             new UpdateAccountCommand(
-                id, request.Name ?? "", request.InitialBalanceCents, request.CreditLimitCents, request.ClosingDay, request.DueDay),
+                id, request.Name ?? "", request.InitialBalanceCents, request.CreditLimitCents, request.ClosingDay, request.DueDay,
+                request.ClosingDaysBeforeDue),
             cancellationToken);
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
     }

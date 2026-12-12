@@ -7,6 +7,38 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L76 — Juntar duas CTEs agregadas pode ficar quadrático
+*2026-12-12 · revisão `security` da [spec 027](specs/027-radar-de-assinaturas/spec.md)*
+
+- **O que aconteceu:** a consulta do radar juntava `latest` com `groups` de novo, só para ler os meses. Com 25 mil linhas carregadas e sem `analyze`, levou 10,8 a 12,6 s; sem esse join, 0,7 a 1,9 s.
+- **Por quê:** o Postgres não sabe quantas linhas saem de uma CTE agregada, estima 1 ou 2 e escolhe nested loop. Logo depois de uma importação grande, a estatística da tabela ainda é a antiga.
+- **Como evitar:** levar a coluna adiante na CTE em vez de juntar outra vez, e medir a consulta também **sem** `analyze` depois da carga. Rota que lê muitos meses ganha limite de consultas ao mesmo tempo por pessoa.
+- **Regra em:** `SubscriptionRadarStore` e a política `Radar` do `RateLimitingSetup`.
+
+## L75 — Um teste que nunca roda não protege nada
+*2026-12-12 · conferência visual das specs 026 e 027*
+
+- **O que aconteceu:** o e2e de layout ficava de fora de toda entrega ("sem o Chromium do Playwright aqui"), e o CI só roda o `readonly`. Na primeira vez que rodou, o Início falhou: faltava o mock de `/api/dashboard/invoices` desde a spec 023. As fotos também mostraram o campo "Dias antes do vencimento" desalinhado do vizinho em 375 px (spec 026).
+- **Por quê:** faltava só o navegador baixado, mas o Edge e o Chrome já instalados servem. Ninguém tinha configurado o `channel`.
+- **Como evitar:** com o `npm run dev` ligado, `E2E_CHANNEL=msedge npm run test:e2e:layout` antes de fechar qualquer tela. No Git Bash, o filtro `-g "/rota"` vira um caminho do Windows: usar `-g "rota"`. O tema vem do `localStorage` (`theme`), não do `colorScheme`.
+- **Regra em:** `web/playwright.config.ts` (projeto `layout`) e os mocks de `web/e2e/layout.spec.ts`.
+
+## L74 — Check refeita com uma coluna nova prende a API antiga
+*2026-12-12 · revisão `security` da [spec 026](specs/026-fechamento-antes-do-vencimento/spec.md)*
+
+- **O que aconteceu:** a `0029` pôs `closing_days_before_due` na check `accounts_card_days_together`. A API antiga não conhece a coluna: se ela voltar, os cartões no modo novo ficam sem fatura e sem edição; e voltar o banco exige converter esses cartões antes de restaurar a check antiga.
+- **Por quê:** a check liga a coluna nova às antigas; código que não a conhece não consegue mais cumprir a regra.
+- **Como evitar:** numa migration que refaz uma check com coluna nova, provar no plano que (1) as linhas atuais passam, (2) a API antiga com o banco novo funciona e (3) escrever o SQL de volta, com a conversão dos dados. E a fábrica que monta um objeto de domínio a partir do banco confere a faixa e devolve nulo (falha fechada).
+- **Regra em:** `plan.md` da spec 026 (Riscos) e `CardCalendar.Of`.
+
+## L73 — Campo que some da tela não pode travar o envio
+*2026-12-12 · revisão `qa` da [spec 026](specs/026-fechamento-antes-do-vencimento/spec.md)*
+
+- **O que aconteceu:** com dois modos ("dia do mês" ou "dias antes do vencimento"), o Zod validava a faixa dos dois campos na base. Para o escondido não travar o envio, o formulário o apagava ao trocar de modo, e a pessoa perdia o que tinha digitado.
+- **Por quê:** validação de faixa na base do schema vale para o campo, esteja ele na tela ou não.
+- **Como evitar:** o campo que depende de um modo aceita qualquer número na base (`z.union([z.number(), z.nan()]).nullable()`) e a faixa vai no `superRefine`, só para o campo do modo escolhido; o payload envia só esse. A mensagem de "falta" é a mesma da API, que não sabe qual modo está na tela.
+- **Regra em:** `web/src/lib/validations/accounts.ts` e `card-payload.ts`.
+
 ## L72 — Um botão ligado à data de hoje segue a mesma regra de data
 *2026-12-12 · revisão `qa` da [spec 025](specs/025-fatura-paga/spec.md)*
 

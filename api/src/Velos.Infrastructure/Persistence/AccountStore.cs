@@ -20,6 +20,7 @@ internal sealed class AccountStore(UserDbSession session, ILogger<AccountStore> 
                     select b.account_id as "Id", b.name as "Name", b.type::text as "Type",
                            b.initial_balance_cents as "InitialBalanceCents", b.balance_cents as "BalanceCents",
                            a.credit_limit_cents as "CreditLimitCents", a.closing_day::int as "ClosingDay", a.due_day::int as "DueDay",
+                           a.closing_days_before_due::int as "ClosingDaysBeforeDue",
                            case when b.type = 'credit_card' then greatest(-b.balance_cents, 0) end as "UsedCents",
                            a.credit_limit_cents - greatest(-b.balance_cents, 0) as "AvailableCents"
                     from public.account_balances b
@@ -38,6 +39,7 @@ internal sealed class AccountStore(UserDbSession session, ILogger<AccountStore> 
                     select b.account_id as "Id", b.name as "Name", b.type::text as "Type",
                            b.initial_balance_cents as "InitialBalanceCents", b.balance_cents as "BalanceCents",
                            a.credit_limit_cents as "CreditLimitCents", a.closing_day::int as "ClosingDay", a.due_day::int as "DueDay",
+                           a.closing_days_before_due::int as "ClosingDaysBeforeDue",
                            case when b.type = 'credit_card' then greatest(-b.balance_cents, 0) end as "UsedCents",
                            a.credit_limit_cents - greatest(-b.balance_cents, 0) as "AvailableCents"
                     from public.account_balances b
@@ -57,9 +59,10 @@ internal sealed class AccountStore(UserDbSession session, ILogger<AccountStore> 
             await session.AsUserAsync(
                 (db, ct) => db.Database.ExecuteSqlAsync($"""
                     insert into public.accounts
-                      (id, user_id, name, type, initial_balance_cents, credit_limit_cents, closing_day, due_day)
+                      (id, user_id, name, type, initial_balance_cents, credit_limit_cents, closing_day, due_day,
+                       closing_days_before_due)
                     values ({id}, {userId}, {account.Name}, {type}::public.account_type, {account.InitialBalanceCents},
-                            {account.CreditLimitCents}, {account.ClosingDay}, {account.DueDay})
+                            {account.CreditLimitCents}, {account.ClosingDay}, {account.DueDay}, {account.ClosingDaysBeforeDue})
                     """, ct),
                 cancellationToken);
             return id;
@@ -73,7 +76,7 @@ internal sealed class AccountStore(UserDbSession session, ILogger<AccountStore> 
                     update public.accounts
                     set name = {changes.Name}, initial_balance_cents = {changes.InitialBalanceCents},
                         credit_limit_cents = {changes.CreditLimitCents}, closing_day = {changes.ClosingDay},
-                        due_day = {changes.DueDay}
+                        due_day = {changes.DueDay}, closing_days_before_due = {changes.ClosingDaysBeforeDue}
                     where id = {accountId} and user_id = {userId}
                     """, ct),
                 cancellationToken);
@@ -143,13 +146,15 @@ internal sealed class AccountStore(UserDbSession session, ILogger<AccountStore> 
 
         public int? DueDay { get; set; }
 
+        public int? ClosingDaysBeforeDue { get; set; }
+
         public long? UsedCents { get; set; }
 
         public long? AvailableCents { get; set; }
 
         public AccountSummary ToSummary() => new(
             Id, Name, PgEnums.ToAccountType(Type), InitialBalanceCents, BalanceCents,
-            CreditLimitCents, ClosingDay, DueDay, UsedCents, AvailableCents);
+            CreditLimitCents, ClosingDay, DueDay, UsedCents, AvailableCents, ClosingDaysBeforeDue);
     }
 
     private sealed class ImpactRow

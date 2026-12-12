@@ -14,4 +14,4 @@
   
   Ficam: teste de componente do `InvoiceSummary` (o projeto não tem Testing Library) e um mock de fatura fechada no e2e (sem Chromium aqui); `aria-live` na situação. Para a T7: o CHANGELOG em "Alterado" (o sentido do `paymentsCents`, a janela da lista `payments` e a fatura sem mês, para quem usa a chave de acesso) e as lições. Checks depois das correções: API 1012 testes com o banco local, build sem avisos; web 125 testes, typecheck, lint e build ok.
 - [x] **T7** — Docs: CHANGELOG (com a mudança de sentido do `paymentsCents` para a chave de acesso), ROADMAP e a I9 no IDEIAS. Feito em 2026-12-12: CHANGELOG com "Alterado" para quem integra pela chave (`paymentsCents`, a lista `payments` e a fatura sem mês); ROADMAP em andamento, com a limitação do fechamento da Cresol (vencimento − 11 dias); a I9 no IDEIAS; lições L70 (somar duas vezes), L71 (teto por grupo) e L72 (botão ligado à data de hoje).
-- [ ] **T8** — Commit e PR; merge e deploy; CA1 a CA5 no navegador com o Pedro (cada passo com autorização).
+- [ ] **T8** — Commit, PR #66, merge (`a25f556`) e deploy feitos em 2026-12-12 ("Sim, pode publicar"). Falta: CA1 a CA5 no navegador com o Pedro.

@@ -40,11 +40,13 @@ export default defineConfig({
     },
     {
       // Nenhuma tela mais larga que um iPhone. Servidor local (`npm run dev`) e API simulada: não
-      // toca na produção nem entra em conta nenhuma.
+      // toca na produção nem entra em conta nenhuma. Sem o Chromium do Playwright baixado, usa o
+      // navegador instalado: `E2E_CHANNEL=msedge npm run test:e2e:layout` (ou `chrome`).
       name: "layout",
       testMatch: /layout\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
+        channel: process.env.E2E_CHANNEL,
         baseURL: process.env.E2E_LAYOUT_URL ?? "http://localhost:3000",
         viewport: { width: 375, height: 812 },
         isMobile: true,

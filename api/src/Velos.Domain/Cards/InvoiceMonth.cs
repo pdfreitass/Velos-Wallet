@@ -13,6 +13,9 @@ public readonly record struct InvoiceMonth(int Year, int Month)
         return new InvoiceMonth(first.Year, first.Month);
     }
 
+    /// <summary>O dia <paramref name="day"/> deste mês; 29 a 31 viram o último dia dos meses curtos (RN2).</summary>
+    public DateOnly ClampedDay(int day) => new(Year, Month, Math.Min(day, DateTime.DaysInMonth(Year, Month)));
+
     public static bool TryParse(string? text, out InvoiceMonth month)
     {
         month = default;
