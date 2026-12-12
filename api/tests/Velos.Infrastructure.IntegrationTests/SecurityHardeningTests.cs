@@ -351,7 +351,7 @@ public class SecurityHardeningTests
         "accounts,categories,goal_contributions,goal_notices,goals,personal_access_tokens,push_subscriptions,reminder_settings,transactions";
 
     private const string ExportedColumns =
-        "accounts.id,accounts.user_id,accounts.name,accounts.type,accounts.initial_balance_cents,accounts.created_at,accounts.updated_at,accounts.credit_limit_cents,accounts.closing_day,accounts.due_day,"
+        "accounts.id,accounts.user_id,accounts.name,accounts.type,accounts.initial_balance_cents,accounts.created_at,accounts.updated_at,accounts.credit_limit_cents,accounts.closing_day,accounts.due_day,accounts.closing_days_before_due,"
         + "categories.id,categories.user_id,categories.name,categories.type,categories.color,categories.icon,categories.created_at,categories.updated_at,"
         + "goal_contributions.id,goal_contributions.user_id,goal_contributions.goal_id,goal_contributions.amount_cents,goal_contributions.date,goal_contributions.created_at,goal_contributions.updated_at,"
         + "goal_notices.goal_id,goal_notices.user_id,goal_notices.kind,goal_notices.sent_on,"

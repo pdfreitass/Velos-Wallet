@@ -60,6 +60,30 @@ public class AccountStoreTests
         }
     }
 
+    /// <summary>Spec 026: os dias antes do vencimento vão e voltam, e a troca de modo apaga o outro.</summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Spec_026_days_before_due_are_saved_read_and_switched()
+    {
+        await using var me = StoreTestContext.Me();
+        var name = StoreTestContext.UniqueName("Cresol");
+        var id = (await me.Accounts.CreateAsync(
+            me.UserId, new NewAccount(name, AccountType.CreditCard, 0, null, null, 7, ClosingDaysBeforeDue: 11), default)).Value;
+        try
+        {
+            var created = (await me.Accounts.GetAsync(me.UserId, id, default)).Value!;
+            Assert.Equal((null, 11, 7), (created.ClosingDay, created.ClosingDaysBeforeDue, created.DueDay));
+            Assert.Contains((await me.Accounts.ListAsync(me.UserId, default)).Value, a => a.Id == id && a.ClosingDaysBeforeDue == 11);
+
+            Assert.True((await me.Accounts.UpdateAsync(me.UserId, id, new AccountChanges(name, 0, null, 27, 7), default)).Value);
+            var switched = (await me.Accounts.GetAsync(me.UserId, id, default)).Value!;
+            Assert.Equal((27, null, 7), (switched.ClosingDay, switched.ClosingDaysBeforeDue, switched.DueDay));
+        }
+        finally
+        {
+            await me.Accounts.DeleteAsync(me.UserId, id, default);
+        }
+    }
+
     [DatabaseFact(RequiresTestUser = true)]
     public async Task Rule_broken_in_the_database_comes_back_as_validation_without_postgres_text()
     {

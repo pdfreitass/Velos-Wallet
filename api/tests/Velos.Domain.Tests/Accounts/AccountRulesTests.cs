@@ -95,7 +95,19 @@ public class AccountRulesTests
     [InlineData(0, 7, false)]
     [InlineData(27, 32, false)]
     public void Closing_and_due_days_go_together_from_1_to_31(int? closingDay, int? dueDay, bool valid) =>
-        Assert.Equal(valid, AccountRules.IsValidCardDays(closingDay, dueDay));
+        Assert.Equal(valid, AccountRules.IsValidCardDays(closingDay, dueDay, closingDaysBeforeDue: null));
+
+    [Theory]
+    [InlineData(null, 11, 7, true)]
+    [InlineData(null, 1, 31, true)]
+    [InlineData(null, 25, 1, true)]
+    [InlineData(null, 0, 7, false)]
+    [InlineData(null, 26, 7, false)]
+    [InlineData(null, 11, null, false)]
+    [InlineData(27, 11, 7, false)]
+    public void Spec_026_days_before_due_go_from_1_to_25_and_never_with_a_closing_day(
+        int? closingDay, int? daysBeforeDue, int? dueDay, bool valid) =>
+        Assert.Equal(valid, AccountRules.IsValidCardDays(closingDay, dueDay, daysBeforeDue));
 
     [Theory]
     [InlineData(AccountType.CreditCard, 250_000L, 27, 7, true)]
@@ -103,5 +115,12 @@ public class AccountRulesTests
     [InlineData(AccountType.Checking, 250_000L, null, null, false)]
     [InlineData(AccountType.Savings, null, 27, 7, false)]
     public void Card_fields_only_exist_on_credit_cards(AccountType type, long? limit, int? closingDay, int? dueDay, bool valid) =>
-        Assert.Equal(valid, AccountRules.CardFieldsFitType(type, limit, closingDay, dueDay));
+        Assert.Equal(valid, AccountRules.CardFieldsFitType(type, limit, closingDay, dueDay, closingDaysBeforeDue: null));
+
+    [Fact]
+    public void Spec_026_days_before_due_only_exist_on_credit_cards()
+    {
+        Assert.True(AccountRules.CardFieldsFitType(AccountType.CreditCard, null, null, 7, closingDaysBeforeDue: 11));
+        Assert.False(AccountRules.CardFieldsFitType(AccountType.Checking, null, null, null, closingDaysBeforeDue: 11));
+    }
 }

@@ -41,8 +41,9 @@ public sealed class ListNextInvoicesHandler(IUserContext user, IAccountStore acc
 
         var today = TransactionRules.Today(time);
         var cards = listed.Value
-            .Where(a => a is { Type: AccountType.CreditCard, ClosingDay: not null, DueDay: not null })
+            .Where(a => a.Type == AccountType.CreditCard)
             .Select(a => CardInvoices.For(a, today))
+            .OfType<CardInvoices>()
             .ToList();
 
         // Para cada cartão: a fechada (o total) e a aberta (o total e os pagamentos depois do
@@ -88,12 +89,12 @@ public sealed class ListNextInvoicesHandler(IUserContext user, IAccountStore acc
         next.TotalCents,
         next.PaidCents);
 
-    /// <summary>A fatura aberta (a de hoje) e a que fechou antes dela.</summary>
+    /// <summary>A fatura aberta (a de hoje) e a que fechou antes dela; nulo no cartão sem os dias.</summary>
     private sealed record CardInvoices(AccountSummary Account, Invoice Closed, Invoice Open)
     {
-        public static CardInvoices For(AccountSummary card, DateOnly today)
+        public static CardInvoices? For(AccountSummary card, DateOnly today)
         {
-            var calendar = new InvoiceCalendar(card.ClosingDay!.Value, card.DueDay!.Value);
+            if (CardCalendar.Of(card.ClosingDay, card.ClosingDaysBeforeDue, card.DueDay) is not { } calendar) return null;
             var open = calendar.InvoiceFor(today);
             return new CardInvoices(card, calendar.ForMonth(open.Month.AddMonths(-1)), open);
         }

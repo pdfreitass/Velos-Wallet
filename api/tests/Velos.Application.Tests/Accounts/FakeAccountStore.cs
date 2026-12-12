@@ -53,7 +53,7 @@ internal sealed class FakeAccountStore : IAccountStore
 
         var created = Add(userId, new AccountSummary(
             Guid.NewGuid(), account.Name, account.Type, account.InitialBalanceCents, account.InitialBalanceCents,
-            account.CreditLimitCents, account.ClosingDay, account.DueDay));
+            account.CreditLimitCents, account.ClosingDay, account.DueDay, ClosingDaysBeforeDue: account.ClosingDaysBeforeDue));
         return Task.FromResult(Result.Success(created.Id));
     }
 
@@ -70,6 +70,7 @@ internal sealed class FakeAccountStore : IAccountStore
             CreditLimitCents = changes.CreditLimitCents,
             ClosingDay = changes.ClosingDay,
             DueDay = changes.DueDay,
+            ClosingDaysBeforeDue = changes.ClosingDaysBeforeDue,
         });
         return Task.FromResult(Result.Success(true));
     }

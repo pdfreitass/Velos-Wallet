@@ -15,6 +15,8 @@ export type Account = {
   /** Só no cartão (spec 016, RN1): limite e os dias da fatura. Nulos quando não informados. */
   creditLimitCents?: number | null;
   closingDay?: number | null;
+  /** Spec 026: a fatura fecha N dias antes do vencimento (no lugar do `closingDay`). */
+  closingDaysBeforeDue?: number | null;
   dueDay?: number | null;
   /** Só no cartão (RN9): a dívida, com as parcelas futuras. */
   usedCents?: number | null;
@@ -22,9 +24,9 @@ export type Account = {
   availableCents?: number | null;
 };
 
-/** Os dias da fatura: só com os dois a tela da fatura funciona (spec 016, RN13). */
+/** Os dias da fatura: o vencimento e um modo de fechar ligam a tela da fatura (spec 016, RN13; spec 026). */
 export function hasInvoiceDays(account: Account): boolean {
-  return account.closingDay != null && account.dueDay != null;
+  return (account.closingDay != null || account.closingDaysBeforeDue != null) && account.dueDay != null;
 }
 
 export type AccountDeletionImpact = {

@@ -13,14 +13,15 @@ public sealed record AccountInput(
     long InitialBalanceCents,
     long? CreditLimitCents = null,
     int? ClosingDay = null,
-    int? DueDay = null)
+    int? DueDay = null,
+    int? ClosingDaysBeforeDue = null)
 {
     /// <summary>
     /// Limite e dias só existem no cartão (spec 016, RN1): em outro tipo, o que vier é descartado em
     /// vez de recusado (o formulário esconde os campos).
     /// </summary>
     public AccountInput WithoutCardFieldsUnlessCard() =>
-        Type == AccountType.CreditCard ? this : this with { CreditLimitCents = null, ClosingDay = null, DueDay = null };
+        Type == AccountType.CreditCard ? this : this with { CreditLimitCents = null, ClosingDay = null, DueDay = null, ClosingDaysBeforeDue = null };
 }
 
 /// <summary>
@@ -55,12 +56,20 @@ public sealed class AccountInputValidator : AbstractValidator<AccountInput>
             .Must(AccountRules.IsValidCreditLimit)
             .WithMessage("O limite vai de R$ 0,01 a R$ 999.999.999,99");
 
+        // Spec 026, RN1: com o vencimento, exatamente um modo de fechar (o dia ou os dias antes).
         RuleFor(input => input.ClosingDay).Cascade(CascadeMode.Stop)
-            .NotNull().When(input => input.DueDay is not null).WithMessage("Informe também o dia de fechamento")
+            .NotNull().When(input => input.DueDay is not null && input.ClosingDaysBeforeDue is null)
+                .WithMessage("Informe também o fechamento da fatura")
             .InclusiveBetween(AccountRules.MinCardDay, AccountRules.MaxCardDay).WithMessage("Escolha um dia de 1 a 31");
 
+        RuleFor(input => input.ClosingDaysBeforeDue).Cascade(CascadeMode.Stop)
+            .Null().When(input => input.ClosingDay is not null).WithMessage("Escolha só um jeito de fechar a fatura")
+            .InclusiveBetween(AccountRules.MinDaysBeforeDue, AccountRules.MaxDaysBeforeDue)
+                .WithMessage($"Escolha de {AccountRules.MinDaysBeforeDue} a {AccountRules.MaxDaysBeforeDue} dias");
+
         RuleFor(input => input.DueDay).Cascade(CascadeMode.Stop)
-            .NotNull().When(input => input.ClosingDay is not null).WithMessage("Informe também o dia de vencimento")
+            .NotNull().When(input => input.ClosingDay is not null || input.ClosingDaysBeforeDue is not null)
+                .WithMessage("Informe também o dia de vencimento")
             .InclusiveBetween(AccountRules.MinCardDay, AccountRules.MaxCardDay).WithMessage("Escolha um dia de 1 a 31");
     }
 }

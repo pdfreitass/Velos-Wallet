@@ -118,6 +118,15 @@ public class InvoiceCalendarTests
         Assert.Equal(valid, InvoiceMonth.TryParse(text, out _));
     }
 
+    [Theory]
+    [InlineData(2027, 2, 31, 28)]
+    [InlineData(2028, 2, 31, 29)]
+    [InlineData(2027, 4, 31, 30)]
+    [InlineData(2027, 1, 31, 31)]
+    [InlineData(2027, 2, 7, 7)]
+    public void Rn2_clamped_day_is_the_last_day_of_shorter_months(int year, int month, int day, int expected) =>
+        Assert.Equal(new DateOnly(year, month, expected), new InvoiceMonth(year, month).ClampedDay(day));
+
     [Fact]
     public void Month_prints_as_yyyy_mm() =>
         Assert.Equal("2027-01", new InvoiceMonth(2027, 1).ToString());

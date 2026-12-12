@@ -38,9 +38,9 @@ public sealed class GetInvoiceHandler(IUserContext user, IAccountStore accounts,
         var found = await accounts.GetAsync(userId, accountId, cancellationToken);
         if (!found.IsSuccess) return Result.Failure<InvoiceView>(found.Error!);
         if (found.Value is not { Type: AccountType.CreditCard } card) return Result.Failure<InvoiceView>(AccountErrors.NotFound);
-        if (card is not { ClosingDay: { } closingDay, DueDay: { } dueDay }) return Result.Failure<InvoiceView>(InvoiceErrors.CardDaysMissing);
+        if (CardCalendar.Of(card.ClosingDay, card.ClosingDaysBeforeDue, card.DueDay) is not { } calendar)
+            return Result.Failure<InvoiceView>(InvoiceErrors.CardDaysMissing);
 
-        var calendar = new InvoiceCalendar(closingDay, dueDay);
         var open = calendar.InvoiceFor(TransactionRules.Today(time));
         var loaded = requested is { } wanted
             ? await LoadMonthAsync(userId, accountId, calendar, calendar.ForMonth(wanted), cancellationToken)
@@ -77,7 +77,7 @@ public sealed class GetInvoiceHandler(IUserContext user, IAccountStore accounts,
     /// seguinte (RN1).
     /// </summary>
     private async Task<Result<(Invoice, InvoicePeriod)>> LoadMonthAsync(
-        Guid userId, Guid cardId, InvoiceCalendar calendar, Invoice invoice, CancellationToken cancellationToken)
+        Guid userId, Guid cardId, IInvoiceCalendar calendar, Invoice invoice, CancellationToken cancellationToken)
     {
         var nextClosing = calendar.ForMonth(invoice.Month.AddMonths(1)).ClosingDate;
         var period = await invoices.GetPeriodAsync(
@@ -93,7 +93,7 @@ public sealed class GetInvoiceHandler(IUserContext user, IAccountStore accounts,
     /// escolha não soma duas vezes (revisão security).
     /// </summary>
     private async Task<Result<(Invoice, InvoicePeriod)>> LoadChosenAsync(
-        Guid userId, Guid cardId, InvoiceCalendar calendar, Invoice open, CancellationToken cancellationToken)
+        Guid userId, Guid cardId, IInvoiceCalendar calendar, Invoice open, CancellationToken cancellationToken)
     {
         var closed = calendar.ForMonth(open.Month.AddMonths(-1));
         var afterOpen = calendar.ForMonth(open.Month.AddMonths(1));
