@@ -50,7 +50,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
             <strong>Notificações, se você ligar:</strong> quais avisos estão ligados, o horário e a data do último envio
             de cada um e, para cada aparelho, o endereço de entrega e as chaves de cifra que o navegador cria. O alerta
             de gastos compara, na hora, as despesas do mês com a média dos 3 meses anteriores; dessa conta só fica
-            guardada a data em que o alerta saiu. Os avisos de metas olham, na hora, o progresso, o prazo e a data do
+            guardada a data em que o alerta saiu. Os resumos da semana e do mês só conferem, na hora, se houve receita ou
+            despesa no período; fica guardada só a data em que cada um saiu. Os avisos de metas olham, na hora, o progresso, o prazo e a data do
             último aporte das suas metas; fica guardado só qual aviso saiu para cada meta e em que dia. Isso vai na
             exportação dos seus dados e é apagado junto com a meta.
           </li>

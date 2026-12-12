@@ -181,6 +181,69 @@ public class DailyReminderJobTests
         Assert.DoesNotContain(ReminderKind.Goal, _store.ClaimedKinds);
     }
 
+    /// <summary>Spec 024, RN4: na segunda às 8h, o resumo da semana anterior; o toque abre essa semana.</summary>
+    [Fact]
+    public async Task Week_summary_goes_on_monday_morning_and_opens_the_week_before()
+    {
+        var mondayEight = new DateTimeOffset(2026, 12, 14, 11, 0, 0, TimeSpan.Zero);   // 08h em SP
+        _store.WeekSummaryDue.Add(new DueReminder(Me, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        var summary = await JobAt(mondayEight).RunOnceAsync(default);
+
+        Assert.Equal(new ReminderRunSummary(1, Delivered: 1, Gone: 0, Failed: 0), summary);
+        Assert.Equal([ReminderKind.Month, ReminderKind.WeekSummary, ReminderKind.Day], _store.ClaimedKinds);
+        var (_, message) = Assert.Single(_sender.Sent);
+        Assert.Equal(ReminderMessages.WeekSummary(Monday), message);
+        Assert.Equal("/resumo/semana?inicio=2026-12-07", message.Url);
+    }
+
+    /// <summary>Decisão 4 do plano: na segunda que cai no dia 1, os dois resumos; o do mês abre o mês que fechou.</summary>
+    [Fact]
+    public async Task On_a_monday_that_is_day_one_both_summaries_go()
+    {
+        var firstMonday = new DateOnly(2027, 2, 1);
+        var eightThirty = new DateTimeOffset(2027, 2, 1, 11, 30, 0, TimeSpan.Zero);   // 08h30 em SP
+        _store.WeekSummaryDue.Add(new DueReminder(Me, firstMonday, 0));
+        _store.MonthSummaryDue.Add(new DueReminder(Me, firstMonday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        await JobAt(eightThirty).RunOnceAsync(default);
+
+        Assert.Equal(
+            [ReminderKind.Month, ReminderKind.WeekSummary, ReminderKind.MonthSummary, ReminderKind.Day], _store.ClaimedKinds);
+        Assert.Equal(["/resumo/semana?inicio=2027-01-25", "/painel?mes=2027-01"], _sender.Sent.Select(sent => sent.Message.Url));
+    }
+
+    /// <summary>Fora da segunda e do dia 1 das 8h às 10h, os claims dos resumos nem são chamados.</summary>
+    [Theory]
+    [InlineData("2026-12-14T13:00:00Z")]   // segunda 10h
+    [InlineData("2026-12-15T11:00:00Z")]   // terça 8h
+    [InlineData("2026-12-02T11:00:00Z")]   // dia 2, 8h
+    public async Task Outside_their_mornings_the_summary_claims_are_not_run(string utc)
+    {
+        await JobAt(DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture)).RunOnceAsync(default);
+
+        Assert.DoesNotContain(ReminderKind.WeekSummary, _store.ClaimedKinds);
+        Assert.DoesNotContain(ReminderKind.MonthSummary, _store.ClaimedKinds);
+    }
+
+    [Fact]
+    public async Task A_failing_week_summary_does_not_stop_the_month_summary()
+    {
+        var firstMonday = new DateOnly(2027, 2, 1);
+        _store.FailingClaims.Add(ReminderKind.WeekSummary);
+        _store.MonthSummaryDue.Add(new DueReminder(Me, firstMonday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        var error = await Assert.ThrowsAsync<AggregateException>(
+            () => JobAt(new DateTimeOffset(2027, 2, 1, 11, 0, 0, TimeSpan.Zero)).RunOnceAsync(default));
+
+        Assert.Single(error.InnerExceptions);
+        var (_, message) = Assert.Single(_sender.Sent);
+        Assert.Equal(ReminderMessages.MonthSummary(firstMonday), message);
+    }
+
     /// <summary>Um aviso de meta sem o tipo é um erro, nunca um texto trocado; o "lançar o dia" sai.</summary>
     [Fact]
     public async Task A_goal_due_without_its_kind_fails_alone_and_sends_nothing_wrong()

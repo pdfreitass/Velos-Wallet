@@ -61,6 +61,82 @@ internal sealed class DashboardStore(UserDbSession session, ILogger<DashboardSto
             return rows.Select(r => new CategorySpending(r.CategoryId, r.Name, r.Color, r.Icon, r.AmountCents)).ToList();
         });
 
+    public Task<Result<long?>> GetMonthExpenseAsync(Guid userId, DateOnly monthStart, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync(logger, "despesas do mês anterior", async () =>
+        {
+            // A monthly_summary só tem linha para o mês com receita ou despesa: sem linha, sem comparação (RN7).
+            var rows = await session.AsUserAsync(
+                (db, ct) => db.Database.SqlQuery<long>($"""
+                    select expense_cents as "Value"
+                    from public.monthly_summary where user_id = {userId} and month = {monthStart}
+                    """).ToListAsync(ct),
+                cancellationToken);
+            return rows.Count == 0 ? (long?)null : rows[0];
+        });
+
+    public Task<Result<WeekTotals>> GetWeekTotalsAsync(
+        Guid userId, DateOnly weekStart, DateOnly until, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync(logger, "resumo da semana", async () =>
+        {
+            // As duas semanas numa consulta, pelo índice (user_id, date). Transferência fora, como no mês.
+            // A anterior vai inteira; a pedida, até `until` (hoje, na semana atual).
+            var previousStart = weekStart.AddDays(-7);
+            var row = await session.AsUserAsync(
+                (db, ct) => db.Database.SqlQuery<WeekRow>($"""
+                    select coalesce(sum(amount_cents) filter (where type = 'income' and date >= {weekStart}), 0)::bigint
+                             as "IncomeCents",
+                           coalesce(sum(amount_cents) filter (where type = 'expense' and date >= {weekStart}), 0)::bigint
+                             as "ExpenseCents",
+                           (coalesce(sum(amount_cents) filter (where type = 'income' and date >= {weekStart}), 0)
+                            - coalesce(sum(amount_cents) filter (where type = 'expense' and date >= {weekStart}), 0))::bigint
+                             as "NetCents",
+                           count(*) filter (where date >= {weekStart}) > 0 as "HasEntries",
+                           coalesce(sum(amount_cents) filter (where type = 'expense' and date < {weekStart}), 0)::bigint
+                             as "PreviousExpenseCents",
+                           count(*) filter (where date < {weekStart}) > 0 as "PreviousHasEntries"
+                    from public.transactions
+                    where user_id = {userId} and type <> 'transfer' and date between {previousStart} and {until}
+                    """).SingleAsync(ct),
+                cancellationToken);
+            return new WeekTotals(
+                row.IncomeCents, row.ExpenseCents, row.NetCents, row.HasEntries,
+                row.PreviousHasEntries ? row.PreviousExpenseCents : null);
+        });
+
+    public Task<Result<IReadOnlyList<CategorySpending>>> GetWeekTopCategoriesAsync(
+        Guid userId, DateOnly weekStart, DateOnly until, int limit, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync<IReadOnlyList<CategorySpending>>(logger, "categorias da semana", async () =>
+        {
+            var rows = await session.AsUserAsync(
+                (db, ct) => db.Database.SqlQuery<SpendingRow>($"""
+                    select t.category_id as "CategoryId", c.name as "Name", c.color as "Color", c.icon as "Icon",
+                           sum(t.amount_cents)::bigint as "AmountCents"
+                    from public.transactions t
+                    left join public.categories c on c.id = t.category_id and c.user_id = {userId}
+                    where t.user_id = {userId} and t.type = 'expense' and t.date between {weekStart} and {until}
+                    group by t.category_id, c.name, c.color, c.icon
+                    order by sum(t.amount_cents) desc, c.name, t.category_id
+                    limit {limit}
+                    """).ToListAsync(ct),
+                cancellationToken);
+            return rows.Select(r => new CategorySpending(r.CategoryId, r.Name, r.Color, r.Icon, r.AmountCents)).ToList();
+        });
+
+    private sealed class WeekRow
+    {
+        public long IncomeCents { get; set; }
+
+        public long ExpenseCents { get; set; }
+
+        public long NetCents { get; set; }
+
+        public bool HasEntries { get; set; }
+
+        public long PreviousExpenseCents { get; set; }
+
+        public bool PreviousHasEntries { get; set; }
+    }
+
     private sealed class BalanceRow
     {
         public int AccountCount { get; set; }

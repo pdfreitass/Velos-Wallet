@@ -22,6 +22,8 @@ public sealed class GetReminderSettingsHandler(IUserContext user, IReminderStore
             settings.MarketEnabled,
             settings.SpendingEnabled,
             settings.GoalEnabled,
+            settings.WeekSummaryEnabled,
+            settings.MonthSummaryEnabled,
             state.Value.Devices,
             sender.IsConfigured ? sender.PublicKey : null));
     }
@@ -50,14 +52,20 @@ public sealed class SaveReminderSettingsHandler(
             input.MonthEnabled ?? current.Value?.MonthEnabled ?? true,
             input.MarketEnabled ?? current.Value?.MarketEnabled ?? true,
             input.SpendingEnabled ?? current.Value?.SpendingEnabled ?? true,
-            input.GoalEnabled ?? current.Value?.GoalEnabled ?? true);
+            input.GoalEnabled ?? current.Value?.GoalEnabled ?? true,
+            input.WeekSummaryEnabled ?? current.Value?.WeekSummaryEnabled ?? true,
+            input.MonthSummaryEnabled ?? current.Value?.MonthSummaryEnabled ?? true);
         return await store.SaveSettingsAsync(user.UserId, settings, cancellationToken);
     }
 
     /// <summary>Só lê o que está gravado se faltar algum aviso no pedido.</summary>
     private async Task<Result<ReminderSettings?>> CurrentAsync(ReminderSettingsInput input, CancellationToken cancellationToken)
     {
-        if (input is { MonthEnabled: not null, MarketEnabled: not null, SpendingEnabled: not null, GoalEnabled: not null })
+        if (input is
+            {
+                MonthEnabled: not null, MarketEnabled: not null, SpendingEnabled: not null, GoalEnabled: not null,
+                WeekSummaryEnabled: not null, MonthSummaryEnabled: not null,
+            })
         {
             return Result.Success<ReminderSettings?>(null);
         }

@@ -11,6 +11,10 @@ public partial class ReminderMessagesTests
 
     private static readonly int[] EntryCounts = [0, 2];
 
+    private static readonly DateOnly Monday = new(2026, 12, 14);
+
+    private static readonly DateOnly FirstOfDecember = new(2026, 12, 1);
+
     [Fact]
     public void Nothing_logged_today_asks_to_log_and_opens_the_new_transaction_form()
     {
@@ -37,6 +41,8 @@ public partial class ReminderMessagesTests
             ("Metas", ReminderMessages.Goal(GoalNotice.NearlyThere, Thursday).Title),
             ("Metas", ReminderMessages.Goal(GoalNotice.DeadlineSoon, Thursday).Title),
             ("Metas", ReminderMessages.Goal(GoalNotice.Stalled, Thursday).Title),
+            ("Resumo da semana", ReminderMessages.WeekSummary(Monday).Title),
+            ("Resumo do mês", ReminderMessages.MonthSummary(FirstOfDecember).Title),
             ("Mercado", ReminderMessages.Market([new Indicator(IndicatorKind.Selic, 13.75m, Thursday)])!.Title),
             ("Teste de notificação", ReminderMessages.Test().Title),
         ];
@@ -102,7 +108,9 @@ public partial class ReminderMessagesTests
     {
         var urls = Enumerable.Range(0, 7)
             .SelectMany(offset => EntryCounts.Select(entries => ReminderMessages.Daily(Thursday.AddDays(offset), entries).Url))
-            .Append(ReminderMessages.Test().Url);
+            .Append(ReminderMessages.Test().Url)
+            .Append(ReminderMessages.WeekSummary(Monday).Url)
+            .Append(ReminderMessages.MonthSummary(FirstOfDecember).Url);
 
         Assert.All(urls, url => Assert.StartsWith("/", url, StringComparison.Ordinal));
         Assert.All(urls, url => Assert.False(url.StartsWith("//", StringComparison.Ordinal)));
@@ -155,6 +163,48 @@ public partial class ReminderMessagesTests
         Assert.Equal(9, bodies.Distinct().Count());
         Assert.All(bodies, body => Assert.Contains(body, ReminderMessages.AllTemplates));
     }
+
+    /// <summary>Spec 024, RN4 e RN1: na segunda, o resumo da semana anterior, sem valor; o toque abre a semana.</summary>
+    [Fact]
+    public void Week_summary_opens_the_week_before_without_values_and_varies_by_week()
+    {
+        var message = ReminderMessages.WeekSummary(Monday);
+        var bodies = Enumerable.Range(0, 3).Select(week => ReminderMessages.WeekSummary(Monday.AddDays(7 * week)).Body).ToList();
+
+        Assert.Equal("/resumo/semana?inicio=2026-12-07", message.Url);
+        Assert.Equal("/resumo/semana?inicio=2026-12-28", ReminderMessages.WeekSummary(new DateOnly(2027, 1, 4)).Url);
+        Assert.Contains("semana", message.Body, StringComparison.Ordinal);
+        Assert.Equal(3, bodies.Distinct().Count());
+        Assert.All(bodies, body => Assert.Contains(body, ReminderMessages.AllTemplates));
+        Assert.Equal(message, ReminderMessages.WeekSummary(Monday));
+    }
+
+    [Fact]
+    public void Week_summary_outside_a_monday_is_a_bug() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => ReminderMessages.WeekSummary(Thursday));
+
+    /// <summary>Spec 024, RN5 e RN1: no dia 1, o mês que fechou pelo nome, sem valor; o toque abre o Início dele.</summary>
+    [Fact]
+    public void Month_summary_names_the_closed_month_without_values_and_opens_its_home()
+    {
+        var message = ReminderMessages.MonthSummary(FirstOfDecember);
+        var january = ReminderMessages.MonthSummary(new DateOnly(2027, 1, 1));
+        var bodies = Enumerable.Range(1, 3).Select(month => ReminderMessages.MonthSummary(new DateOnly(2027, month, 1)).Body).ToList();
+
+        Assert.Equal("/painel?mes=2026-11", message.Url);
+        Assert.Contains("ovembro", message.Body, StringComparison.Ordinal);
+        Assert.Equal("/painel?mes=2026-12", january.Url);
+        Assert.Contains("ezembro", january.Body, StringComparison.Ordinal);
+        Assert.Equal(3, bodies.Distinct().Count());
+        Assert.All(bodies, body => Assert.DoesNotMatch(AnyDigit(), body));
+        // O nome do mês no começo da frase vem com maiúscula, no meio com minúscula.
+        Assert.All(bodies, body => Assert.Matches("^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]", body));
+        Assert.DoesNotContain(bodies, body => body.Contains(" Dezembro", StringComparison.Ordinal) || body.Contains(" Janeiro", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Month_summary_outside_day_one_is_a_bug() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => ReminderMessages.MonthSummary(Thursday));
 
     [Fact]
     public void Spending_alert_templates_are_checked_for_privacy_too() =>

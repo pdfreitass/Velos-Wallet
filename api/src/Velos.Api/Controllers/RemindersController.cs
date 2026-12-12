@@ -13,9 +13,10 @@ namespace Velos.Api.Controllers;
 /// </summary>
 public sealed record SaveReminderSettingsRequest(
     bool Enabled, string? Time, bool? MonthEnabled = null, bool? MarketEnabled = null, bool? SpendingEnabled = null,
-    bool? GoalEnabled = null)
+    bool? GoalEnabled = null, bool? WeekSummaryEnabled = null, bool? MonthSummaryEnabled = null)
 {
-    internal ReminderSettingsInput ToInput() => new(Enabled, Time, MonthEnabled, MarketEnabled, SpendingEnabled, GoalEnabled);
+    internal ReminderSettingsInput ToInput() =>
+        new(Enabled, Time, MonthEnabled, MarketEnabled, SpendingEnabled, GoalEnabled, WeekSummaryEnabled, MonthSummaryEnabled);
 }
 
 /// <summary>A inscrição do navegador (<c>PushSubscription</c>): endereço e as chaves em base64url.</summary>

@@ -5,7 +5,7 @@ using Velos.Domain.Reminders;
 
 namespace Velos.Infrastructure.Persistence;
 
-/// <summary>O agendador, pelo papel <c>velos_jobs</c> (ADR 0025): só as funções da 0017, da 0019, da 0026 e da 0027.</summary>
+/// <summary>O agendador, pelo papel <c>velos_jobs</c> (ADR 0025): só as funções da 0017, 0019, 0026, 0027 e 0028.</summary>
 internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
 {
     public async Task<IReadOnlyList<DueReminder>> ClaimDueAsync(
@@ -31,7 +31,7 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         _ => throw new InvalidOperationException($"Aviso de meta desconhecido: {notice}"),
     };
 
-    /// <summary>Uma função por aviso (0017, 0019, 0026 e 0027); o nome da função nunca vem de fora.</summary>
+    /// <summary>Uma função por aviso (0017, 0019, 0026, 0027 e 0028); o nome da função nunca vem de fora.</summary>
     private static FormattableString ClaimQuery(ReminderKind kind, DateTimeOffset at) => kind switch
     {
         ReminderKind.Day => $"""
@@ -49,6 +49,14 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         ReminderKind.Goal => $"""
             select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", notice as "Notice"
             from public.claim_due_goal_alerts({at})
+            """,
+        ReminderKind.WeekSummary => $"""
+            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", null::text as "Notice"
+            from public.claim_due_week_summaries({at})
+            """,
+        ReminderKind.MonthSummary => $"""
+            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", null::text as "Notice"
+            from public.claim_due_month_summaries({at})
             """,
         ReminderKind.Market => $"""
             select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", null::text as "Notice"

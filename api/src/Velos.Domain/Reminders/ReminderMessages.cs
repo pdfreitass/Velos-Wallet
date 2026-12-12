@@ -21,6 +21,8 @@ public static class ReminderMessages
     public const string SpendingTitle = "Alerta de gastos";
     public const string MarketTitle = "Mercado";
     public const string GoalTitle = "Metas";
+    public const string WeekSummaryTitle = "Resumo da semana";
+    public const string MonthSummaryTitle = "Resumo do mês";
     public const string TestTitle = "Teste de notificação";
 
     public const string NewTransactionUrl = "/transacoes/nova";
@@ -30,6 +32,8 @@ public static class ReminderMessages
     public const string HomeUrl = "/painel";
 
     public const string GoalsUrl = "/metas";
+
+    public const string WeekSummaryUrl = "/resumo/semana";
 
     private static readonly string[] MonthNames =
     [
@@ -90,6 +94,21 @@ public static class ReminderMessages
         "Boa! {0} hoje. Mais algum gasto para anotar?",
     ];
 
+    private static readonly string[] WeekSummaryBodies =
+    [
+        "Seu resumo da semana passada está pronto.",
+        "Como foi a sua semana? O resumo já está pronto.",
+        "A semana fechou. Toque para ver entradas, saídas e categorias.",
+    ];
+
+    /// <summary><c>{0}</c> é o mês que fechou; no começo da frase vem com maiúscula.</summary>
+    private static readonly string[] MonthSummaryBodies =
+    [
+        "{0} fechou. Veja como foi o seu mês.",
+        "O resumo de {0} está pronto. Toque para ver como foi.",
+        "Como foi {0}? Entradas, saídas e o resultado já estão no seu painel.",
+    ];
+
     private const string SundayBody = "Domingo é um bom dia para rever a semana. Toque para ver suas transações.";
 
     private const string TestBody = "Tudo certo: é assim que o lembrete diário vai aparecer.";
@@ -144,6 +163,45 @@ public static class ReminderMessages
     }
 
     /// <summary>
+    /// Spec 024, RN4: na segunda (<paramref name="day"/>), o resumo da semana de segunda a domingo
+    /// anterior. Sem valores (RN1); o toque abre a tela dessa semana.
+    /// </summary>
+    public static ReminderMessage WeekSummary(DateOnly day)
+    {
+        if (day.DayOfWeek != DayOfWeek.Monday)
+        {
+            throw new ArgumentOutOfRangeException(nameof(day), day, "O resumo da semana só sai na segunda.");
+        }
+
+        var start = day.AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return new ReminderMessage(WeekSummaryTitle, Pick(WeekSummaryBodies, day), $"{WeekSummaryUrl}?inicio={start}");
+    }
+
+    /// <summary>
+    /// Spec 024, RN5: no dia 1 (<paramref name="day"/>), o resumo do mês que fechou, pelo nome. Sem
+    /// valores (RN1); o toque abre o Início desse mês.
+    /// </summary>
+    public static ReminderMessage MonthSummary(DateOnly day)
+    {
+        if (day.Day != 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(day), day, "O resumo do mês só sai no dia 1.");
+        }
+
+        var closed = day.AddMonths(-1);
+        var template = Pick(MonthSummaryBodies, day);
+        var name = MonthNames[closed.Month - 1];
+        if (template.StartsWith("{0}", StringComparison.Ordinal))
+        {
+            name = string.Concat(name[..1].ToUpperInvariant(), name.AsSpan(1));
+        }
+
+        var body = string.Format(CultureInfo.InvariantCulture, template, name);
+        var month = closed.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        return new ReminderMessage(MonthSummaryTitle, body, $"{HomeUrl}?mes={month}");
+    }
+
+    /// <summary>
     /// Spec 020: o aviso das 10h. Um indicador que falte só some da frase; sem dólar, Selic e IPCA,
     /// devolve <c>null</c> e o aviso não sai (RN3). O dólar leva a data: às 10h a PTAX do dia ainda
     /// não saiu, e na segunda é a de sexta.
@@ -174,6 +232,7 @@ public static class ReminderMessages
     public static IEnumerable<string> AllTemplates =>
         NothingYet.Concat(SomeEntries).Concat(MonthBodies).Concat(SpendingBodies)
             .Concat(NearlyThereBodies).Concat(DeadlineSoonBodies).Concat(StalledBodies)
+            .Concat(WeekSummaryBodies).Concat(MonthSummaryBodies)
             .Append(SundayBody).Append(TestBody);
 
     private static string Entries(int count) =>

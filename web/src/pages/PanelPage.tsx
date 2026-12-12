@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { CalendarRange, Plus } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { cn } from "cn";
 
@@ -12,11 +12,12 @@ import { CategorySpending } from "@/features/dashboard/CategorySpending";
 import { DashboardSkeleton, FirstSteps } from "@/features/dashboard/DashboardStates";
 import { GoalsHomeBlock } from "@/features/goals/GoalsHomeBlock";
 import { IndicatorsHomeBlock } from "@/features/indicators/IndicatorsHomeBlock";
-import { MonthSummary } from "@/features/dashboard/MonthSummary";
+import { expenseComparison } from "@/features/dashboard/comparison";
+import { PeriodSummary } from "@/features/dashboard/PeriodSummary";
 import { MonthSwitcher } from "@/features/transactions/MonthSwitcher";
 import { MONTH_PARAM } from "@/features/transactions/types";
 import { ROUTES } from "@/lib/auth/routes";
-import { currentMonthKey, isMonthKey } from "@/lib/utils/date";
+import { currentMonthKey, formatMonthWord, isMonthKey } from "@/lib/utils/date";
 
 /**
  * Início = dashboard (spec 005). Saldos de hoje à esquerda; o mês (com ‹ › e `?mes=`) e os gastos
@@ -78,6 +79,16 @@ type DashboardContentProps = {
   onMonthChange: (month: string) => void;
 };
 
+/** Spec 024 (c), RN7: "R$ X a menos de despesas que em outubro"; a API só manda o mês anterior em mês fechado. */
+function monthComparison(data: Dashboard): string | null {
+  if (!data.previousMonth) return null;
+  return expenseComparison(
+    data.expenseCents,
+    data.previousMonth.expenseCents,
+    `em ${formatMonthWord(data.previousMonth.month)}`,
+  );
+}
+
 function DashboardContent({ data, month, isStale, onMonthChange }: DashboardContentProps) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
@@ -92,7 +103,20 @@ function DashboardContent({ data, month, isStale, onMonthChange }: DashboardCont
       </div>
       <div className={cn("space-y-3 transition-opacity", isStale && "opacity-60")} aria-busy={isStale}>
         <MonthSwitcher month={month} onChange={onMonthChange} />
-        <MonthSummary data={data} />
+        <PeriodSummary
+          incomeCents={data.incomeCents}
+          expenseCents={data.expenseCents}
+          netCents={data.netCents}
+          resultLabel="Resultado do mês"
+          comparison={monthComparison(data)}
+        />
+        <Link
+          to={ROUTES.weekSummary}
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <CalendarRange className="size-4" aria-hidden="true" />
+          Ver resumo da semana
+        </Link>
         <CategorySpending data={data} />
       </div>
     </div>

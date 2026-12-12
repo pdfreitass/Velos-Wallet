@@ -6,7 +6,19 @@
 
 ## [Não lançado]
 
-### 2026-12-11 — Avisos de meta (spec 024, parte b; ideia I1) — sem commit
+### 2026-12-11 — Resumos da semana e do mês (spec 024, parte c; ideia I1) — sem commit
+#### Adicionado
+- **Resumo da semana:** um push às **segundas, entre 8:00 e 10:00**, quando a semana passada teve receita ou despesa (transferência não conta). O toque abre a tela nova **"Resumo da semana"** (`/resumo/semana`): entradas, saídas, resultado, as 3 categorias com mais gasto e a comparação em texto com a semana anterior ("R$ 45,00 a menos de despesas que na semana anterior"). ‹ › troca de semana até "Esta semana (até hoje)", que soma só até hoje e não compara.
+- **Resumo do mês:** um push **no dia 1, entre 8:00 e 10:00**, sobre o mês que fechou; o toque abre o Início nesse mês. No Início, um mês fechado mostra a comparação das despesas com o mês anterior, e há o link "Ver resumo da semana".
+- Numa segunda que é dia 1, saem os dois. Textos sem valor; títulos "Resumo da semana" e "Resumo do mês".
+- Interruptores **"Resumo da semana"** e **"Resumo do mês"** na página Notificações, ligados por padrão. Um app aberto numa versão anterior não os religa.
+- `GET /api/dashboard/week?start=` (fechada para chave de acesso) e `previousMonth` no `GET /api/dashboard`.
+- Migration `0028_resumos.sql` (**ainda não aplicada em produção**): `week_summary_enabled`, `month_summary_enabled`, `week_summary_last_sent_on` e `month_summary_last_sent_on` em `reminder_settings`, e as funções `claim_due_week_summaries` e `claim_due_month_summaries`, só para o agendador.
+- A política de privacidade passou para a **versão 5** (o que os resumos conferem e o que fica guardado).
+#### Segurança
+- Revisões `qa` e `security`: nenhum crítico, alto nem médio. Corrigido: a semana atual somava parcelas com data até domingo, apesar do "até hoje"; teste de que a pessoa não grava as datas de envio nem pelo insert.
+
+### 2026-12-11 — Avisos de meta (spec 024, parte b; ideia I1) — no ar (PR #64)
 #### Adicionado
 - No máximo **um push de meta a cada 7 dias**, entre 12:00 e 14:00, na ordem: **quase lá** (uma meta chegou a 90% do alvo), **prazo chegando** (faltam 30 dias ou menos) e **parada** (30 dias sem movimento nas metas em andamento, no máximo uma vez por mês). "Quase lá" e "prazo chegando" saem uma vez por meta.
 - Título "Metas", texto sem valor e sem o nome da meta; o toque abre Metas.

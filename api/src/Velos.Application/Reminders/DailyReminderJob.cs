@@ -6,7 +6,8 @@ namespace Velos.Application.Reminders;
 
 /// <summary>
 /// Um ciclo do agendador (ADR 0025): para cada aviso (spec 020: mercado, mês, lançar o dia; spec 024: o
-/// alerta de gasto, antes do aviso do mês, e os de meta, ao meio-dia), o banco marca e devolve quem deve
+/// alerta de gasto, antes do aviso do mês, os de meta, ao meio-dia, e os resumos da semana e do mês, às
+/// 8h), o banco marca e devolve quem deve
 /// recebê-lo agora (RN1, RN2), e cada aparelho dessas pessoas recebe o texto (RN4–RN6). Um aparelho que falha
 /// não para os outros; um que o serviço deu como expirado é apagado (RN8). Se algum deu erro, o ciclo termina
 /// com todos tentados e lança um <see cref="AggregateException"/> com os erros.
@@ -28,6 +29,8 @@ public sealed class DailyReminderJob(
         await IsolatedAsync(() => RunAsync(
             ReminderKind.Month, now, due => ReminderMessages.Month(due.LocalDate), cycle, cancellationToken), cycle);
         await IsolatedAsync(() => RunGoalAsync(now, cycle, cancellationToken), cycle);
+        await IsolatedAsync(() => RunWeekSummaryAsync(now, cycle, cancellationToken), cycle);
+        await IsolatedAsync(() => RunMonthSummaryAsync(now, cycle, cancellationToken), cycle);
         await IsolatedAsync(() => RunAsync(
             ReminderKind.Day, now, due => ReminderMessages.Daily(due.LocalDate, due.EntriesToday), cycle, cancellationToken), cycle);
         return cycle.Finish();
@@ -68,6 +71,18 @@ public sealed class DailyReminderJob(
     private Task RunGoalAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken) =>
         ReminderRules.IsLunchWindow(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)
             ? RunAsync(ReminderKind.Goal, now, GoalMessage, cycle, cancellationToken)
+            : Task.CompletedTask;
+
+    /// <summary>Spec 024, RN4: só na segunda, das 8h às 10h; nos outros minutos nem vai ao banco.</summary>
+    private Task RunWeekSummaryAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken) =>
+        ReminderRules.IsWeekSummaryTime(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)
+            ? RunAsync(ReminderKind.WeekSummary, now, due => ReminderMessages.WeekSummary(due.LocalDate), cycle, cancellationToken)
+            : Task.CompletedTask;
+
+    /// <summary>Spec 024, RN5: só no dia 1, das 8h às 10h.</summary>
+    private Task RunMonthSummaryAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken) =>
+        ReminderRules.IsMonthSummaryTime(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)
+            ? RunAsync(ReminderKind.MonthSummary, now, due => ReminderMessages.MonthSummary(due.LocalDate), cycle, cancellationToken)
             : Task.CompletedTask;
 
     /// <summary>O texto do tipo que o banco escolheu; sem o tipo é um erro, nunca um texto trocado.</summary>

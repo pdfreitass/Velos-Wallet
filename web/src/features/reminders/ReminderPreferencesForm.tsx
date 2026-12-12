@@ -17,12 +17,14 @@ function devicesText(devices: number): string {
 }
 
 /**
- * Os avisos (spec 020; o alerta de gasto e os avisos de meta da spec 024), cada um com o seu interruptor,
+ * Os avisos (spec 020; o alerta de gasto, os avisos de meta e os resumos da spec 024), cada um com o seu interruptor,
  * e a hora do "lançar o dia" (spec 018, RN3). Vale para todos os aparelhos da pessoa. O estado local nasce
  * da primeira leitura e não é recriado quando a lista é recarregada depois de salvar (senão a confirmação
  * "Preferências salvas" sumiria).
  */
 export function ReminderPreferencesForm({ settings }: { settings: ReminderSettings }) {
+  const [weekSummaryEnabled, setWeekSummaryEnabled] = useState(settings.weekSummaryEnabled);
+  const [monthSummaryEnabled, setMonthSummaryEnabled] = useState(settings.monthSummaryEnabled);
   const [marketEnabled, setMarketEnabled] = useState(settings.marketEnabled);
   const [goalEnabled, setGoalEnabled] = useState(settings.goalEnabled);
   const [spendingEnabled, setSpendingEnabled] = useState(settings.spendingEnabled);
@@ -34,7 +36,16 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = reminderSettingsSchema.safeParse({ enabled, time, monthEnabled, marketEnabled, spendingEnabled, goalEnabled });
+    const parsed = reminderSettingsSchema.safeParse({
+      enabled,
+      time,
+      monthEnabled,
+      marketEnabled,
+      spendingEnabled,
+      goalEnabled,
+      weekSummaryEnabled,
+      monthSummaryEnabled,
+    });
     if (!parsed.success) {
       setFieldError(parsed.error.issues[0]?.message ?? null);
       return;
@@ -62,6 +73,20 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
         <p className="text-sm text-muted-foreground">{devicesText(settings.devices)}</p>
       </div>
 
+      <NoticeSwitch
+        id="aviso-resumo-semana"
+        label="Resumo da semana"
+        description="Às segundas, entre 8:00 e 10:00, quando a semana passada teve lançamentos."
+        checked={weekSummaryEnabled}
+        onChange={setWeekSummaryEnabled}
+      />
+      <NoticeSwitch
+        id="aviso-resumo-mes"
+        label="Resumo do mês"
+        description="No dia 1, entre 8:00 e 10:00, sobre o mês que fechou."
+        checked={monthSummaryEnabled}
+        onChange={setMonthSummaryEnabled}
+      />
       <NoticeSwitch
         id="aviso-mercado"
         label="Mercado"

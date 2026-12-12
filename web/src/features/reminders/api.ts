@@ -17,6 +17,9 @@ export type ReminderSettings = {
   spendingEnabled: boolean;
   /** Spec 024: os avisos de meta, ao meio-dia. */
   goalEnabled: boolean;
+  /** Spec 024: os resumos da semana (segunda) e do mês (dia 1), às 8h. */
+  weekSummaryEnabled: boolean;
+  monthSummaryEnabled: boolean;
   devices: number;
   publicKey: string | null;
 };

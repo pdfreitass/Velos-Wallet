@@ -137,6 +137,24 @@ const API: Record<string, unknown> = {
       icon: c.icon,
       amountCents: 50000 * (i + 1),
     })),
+    previousMonth: { month: "2026-11", expenseCents: 99999999 },
+  },
+  "/api/dashboard/week": {
+    start: "2026-11-30",
+    end: "2026-12-06",
+    isCurrentWeek: false,
+    incomeCents: 545336,
+    expenseCents: 100549849,
+    netCents: -100004513,
+    hasEntries: true,
+    categories: categories.slice(0, 2).map((c, i) => ({
+      categoryId: c.id,
+      name: c.name,
+      color: c.color,
+      icon: c.icon,
+      amountCents: 50000 * (i + 1),
+    })),
+    previousExpenseCents: 99999999,
   },
   "/api/goals": [goal],
   "/api/goals/g1": {
@@ -194,6 +212,8 @@ const API: Record<string, unknown> = {
     marketEnabled: true,
     spendingEnabled: true,
     goalEnabled: true,
+    weekSummaryEnabled: true,
+    monthSummaryEnabled: true,
     devices: 1,
     publicKey: "BPUBLICA",
   },
@@ -215,6 +235,7 @@ const PAGES = [
   "/metas/g1",
   "/simular",
   "/notificacoes",
+  "/resumo/semana",
 ];
 
 async function mockApi(page: Page, unknown: string[]) {
