@@ -68,7 +68,11 @@ public sealed class AccountsController : ControllerBase
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
     }
 
-    /// <summary>Fatura do cartão (spec 016). <paramref name="month"/> em <c>yyyy-MM</c>; sem ele, a aberta.</summary>
+    /// <summary>
+    /// Fatura do cartão (spec 016; spec 025). <paramref name="month"/> em <c>yyyy-MM</c>; sem ele, a mesma
+    /// fatura que o Início mostra (spec 025, RN8): a fechada enquanto falta pagar e não venceu, depois a
+    /// aberta. É a aberta quando <c>month == openMonth</c> na resposta.
+    /// </summary>
     [AllowPersonalAccessToken]
     [HttpGet("{id:guid}/invoice")]
     public async Task<IActionResult> GetInvoice(

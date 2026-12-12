@@ -106,6 +106,11 @@
 
 ## 🟡 Em andamento
 
+**Fatura paga** ([spec 025](specs/025-fatura-paga/spec.md), ideia I9), 2026-12-12:
+- feitos: a regra no domínio, os pagamentos na fatura que pagaram, a escolha da fatura igual à do Início, a situação na tela e o botão só na última fechada; os testes (1012 na API com o banco local, 125 no front) e as revisões `qa` e `security`; **sem commit**;
+- falta: commit, PR e deploy; CA1 a CA5 no navegador.
+- limitação conhecida (fora desta spec): o Velos fecha a fatura num dia fixo do mês, e a Cresol fecha 11 dias antes do vencimento (em 26/11, e não 27/11). Uma compra no dia de fronteira cai em fatura diferente nos dois.
+
 **Alertas, metas e resumos** ([spec 024](specs/024-alertas-metas-e-resumos/spec.md), ideia I1), 2026-12-11:
 - parte (a), alerta de gasto: **no ar** (PR #61, migration `0026`); o interruptor conferido no iPhone (CA5). O CA1 só se prova quando o mês passar da média;
 - parte (b), avisos de meta: migration `0027`, o aviso no agendador ao meio-dia, o interruptor, a política v4, os testes (933 na API com o banco local, 108 no front) e as revisões `qa` e `security`; **no ar** desde 2026-12-11 (PR #64, migration `0027`); falta conferir o CA2 no iPhone;

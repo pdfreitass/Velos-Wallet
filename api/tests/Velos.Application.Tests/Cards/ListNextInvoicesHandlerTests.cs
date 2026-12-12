@@ -187,7 +187,13 @@ public class ListNextInvoicesHandlerTests
 
         /// <summary>O bloco não lê as linhas da fatura: só as somas.</summary>
         public Task<Result<InvoicePeriod>> GetPeriodAsync(
-            Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, CancellationToken cancellationToken) =>
+            Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, DateOnly nextClosingDate,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException("O bloco do Início usa GetTotalsAsync.");
+
+        public Task<Result<InvoiceLines>> GetLinesAsync(
+            Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, DateOnly nextClosingDate,
+            CancellationToken cancellationToken) =>
             throw new NotSupportedException("O bloco do Início usa GetTotalsAsync.");
     }
 }

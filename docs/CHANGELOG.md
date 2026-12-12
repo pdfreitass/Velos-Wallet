@@ -6,6 +6,21 @@
 
 ## [Não lançado]
 
+### 2026-12-12 — Fatura paga (spec 025; ideia I9) — sem commit
+#### Adicionado
+- **A fatura fechada diz se está paga**, debaixo do total, com ícone e texto: "Paga" (e "Pagou R$ X a mais", se passou), "Paga em parte · falta R$ X" com "Já pagou R$ Y de R$ Z", "Sem pagamento lançado" ou "Nada a pagar". A aberta e as futuras não têm situação.
+- `GET /api/accounts/{id}/invoice` devolve `paymentStatus` (`paid`, `partial`, `unpaid`, `nothingDue`), `remainingCents` e `overpaidCents`; os três vêm `null` na aberta e nas futuras.
+#### Alterado
+- **Um pagamento ao cartão aparece na fatura que ele pagou:** a que fechou por último antes da data dele. Antes aparecia na fatura do período da data. Quem paga a fatura de dezembro no dia 3/12 vê o pagamento em dezembro, e não mais em janeiro; o pagamento feito no próprio dia do fechamento paga a fatura anterior. É a mesma regra que o bloco "Faturas" do Início já usava (spec 023), e os dois dizem o mesmo valor.
+- **"Pagar fatura"** só aparece na **última fatura fechada** e só quando falta pagar; já abre com o que falta. Na aberta, nas futuras e nas fechadas mais antigas, o botão some: um pagamento de hoje paga a última fechada.
+- **Sem mês escolhido, a tela da fatura abre a mesma fatura do Início:** a fechada enquanto falta pagar e não venceu; depois, a aberta. Por isso, ao terminar de pagar a fechada, a tela passa sozinha para a aberta.
+- Sai a linha "Pago neste período"; a lista de pagamentos se chama "Pagamentos desta fatura".
+- **Para quem integra pela chave de acesso** (spec 022), na mesma rota:
+  - `paymentsCents` e a lista `payments` deixam de ser "os pagamentos com data no período" e passam a ser "os pagamentos desta fatura" (os de depois do fechamento até o fechamento seguinte);
+  - sem `month`, a rota deixa de devolver sempre a aberta e segue a escolha do Início. É a aberta quando `month == openMonth`.
+#### Segurança
+- Revisões `qa` e `security`: nenhum crítico. Corrigido: o botão em faturas fechadas antigas; a tela sem mês somava duas vezes (4× as linhas de antes, medido com `EXPLAIN ANALYZE`; agora as somas vêm numa consulta só e as linhas noutra, L70); compras e pagamentos com teto próprio, para os pagamentos nunca esconderem as compras (L71).
+
 ### 2026-12-11 — Resumos da semana e do mês (spec 024, parte c; ideia I1) — no ar (PR #65)
 #### Adicionado
 - **Resumo da semana:** um push às **segundas, entre 8:00 e 10:00**, quando a semana passada teve receita ou despesa (transferência não conta). O toque abre a tela nova **"Resumo da semana"** (`/resumo/semana`): entradas, saídas, resultado, as 3 categorias com mais gasto e a comparação em texto com a semana anterior ("R$ 45,00 a menos de despesas que na semana anterior"). ‹ › troca de semana até "Esta semana (até hoje)", que soma só até hoje e não compara.

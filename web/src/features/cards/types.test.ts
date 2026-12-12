@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { payInvoicePath, type Invoice } from "./types";
-
-const invoice = (totalCents: number, paymentsCents: number) =>
-  ({ accountId: "card-1", totalCents, paymentsCents }) as Invoice;
+import { payInvoicePath } from "./types";
 
 describe("payInvoicePath", () => {
-  it("abre a transferência para o cartão com o que falta pagar", () => {
-    expect(payInvoicePath(invoice(120_241, 20_000))).toBe("/transacoes/nova?tipo=transferencia&para=card-1&valor=100241");
+  it("spec 025, RN5: abre a transferência para o cartão com o que a API diz que falta", () => {
+    expect(payInvoicePath({ accountId: "card-1", remainingCents: 70_000 })).toBe(
+      "/transacoes/nova?tipo=transferencia&para=card-1&valor=70000",
+    );
   });
 
-  it("fatura já paga: abre sem valor", () => {
-    expect(payInvoicePath(invoice(10_000, 10_000))).toBe("/transacoes/nova?tipo=transferencia&para=card-1");
+  it("nada a pagar ou sem situação: abre sem valor", () => {
+    expect(payInvoicePath({ accountId: "card-1", remainingCents: 0 })).toBe("/transacoes/nova?tipo=transferencia&para=card-1");
+    expect(payInvoicePath({ accountId: "card-1", remainingCents: null })).toBe("/transacoes/nova?tipo=transferencia&para=card-1");
   });
 });

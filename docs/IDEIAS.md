@@ -22,7 +22,7 @@
 | [I6](#i6--radar-de-assinaturas-do-usuário) | Radar de assinaturas do usuário | M | recorrência (fora do escopo) |
 | [I7](#i7--velos-ai-atendimento) | Velos AI (atendimento) | G | painel admin, IA, base de conhecimento |
 | [I8](#i8--próxima-fatura-no-início) | Próxima fatura no Início | P | ✅ **virou a [spec 023](specs/023-proxima-fatura-no-inicio/spec.md)** (fora da 017) |
-| [I9](#i9--marcar-a-fatura-como-paga) | Marcar a fatura como paga | M | spec 016 (feita); 📝 **[spec 025](specs/025-fatura-paga/spec.md) aprovada; plano à espera de aprovação** |
+| [I9](#i9--marcar-a-fatura-como-paga) | Marcar a fatura como paga | M | spec 016 (feita); 🟡 **[spec 025](specs/025-fatura-paga/spec.md) implementada, sem commit** |
 
 **Leia antes a seção [Dependências em comum](#dependências-em-comum)**: quatro peças que não existem
 no projeto sustentam quase tudo aqui, e cada uma é trabalho próprio.
@@ -478,7 +478,7 @@ vencimento (a aberta).
 
 ## I9 — Marcar a fatura como paga
 
-*2026-12-11*
+*2026-12-11* · 🟡 **virou a [spec 025](specs/025-fatura-paga/spec.md)** (2026-12-12). Decidido: deduzir pela data, sem campo novo; o pagamento paga a fatura que fechou por último antes dele; pagamento parcial mostra o que falta, sem juros.
 
 ### O que é
 

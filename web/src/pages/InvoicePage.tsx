@@ -16,8 +16,9 @@ import { MAX_INSTALLMENTS } from "@/lib/validations/transactions";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 /**
- * /contas/:id/fatura?mes=yyyy-MM (spec 016). Sem `mes`, a fatura aberta. Inexistente, de outra
- * pessoa ou que não é cartão: o mesmo "não encontrado".
+ * /contas/:id/fatura?mes=yyyy-MM (spec 016). Sem `mes`, a mesma fatura que o Início mostra (spec 025,
+ * RN8): a fechada enquanto falta pagar e não venceu; depois, a aberta. Inexistente, de outra pessoa ou
+ * que não é cartão: o mesmo "não encontrado".
  */
 export function InvoicePage() {
   const { id = "" } = useParams();
