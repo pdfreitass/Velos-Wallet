@@ -26,7 +26,10 @@ internal sealed class StoreTestContext : IAsyncDisposable
         Simulation = new SimulationStore(Session, NullLogger<SimulationStore>.Instance);
         Imports = new StatementImportStore(Session, NullLogger<StatementImportStore>.Instance);
         Invoices = new InvoiceStore(Session, NullLogger<InvoiceStore>.Instance);
+        Subscriptions = new SubscriptionRadarStore(Session, NullLogger<SubscriptionRadarStore>.Instance);
     }
+
+    public ISubscriptionRadarStore Subscriptions { get; }
 
     public IInvoiceStore Invoices { get; }
 

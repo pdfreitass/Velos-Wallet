@@ -24,6 +24,8 @@ export const ROUTES = {
   newGoal: "/metas/nova",
   /** Spec 024 (c). Aceita `?inicio=yyyy-MM-dd` (uma segunda); sem ele, a semana passada. */
   weekSummary: "/resumo/semana",
+  /** Spec 027: o radar de assinaturas (só sugere). */
+  subscriptions: "/assinaturas",
   /** Spec 012. Aceita `?categoria=<id>` para abrir já numa categoria. */
   simulation: "/simular",
   /** Specs 018 e 020: a página Notificações, sem item no menu (link na tela de Contas). */

@@ -55,6 +55,15 @@ public sealed class AccessKeyScopeTests(ApiFactory factory) : IClassFixture<ApiF
         Assert.False(route.AllowsKey);
     }
 
+    /// <summary>Spec 027, RN6: a rota do radar de assinaturas existe e é fechada à chave.</summary>
+    [Fact]
+    public void The_subscription_radar_route_exists_and_is_closed_to_keys()
+    {
+        var route = Assert.Single(ControllerEndpoints(), e => e.Name == "GET api/subscriptions");
+
+        Assert.False(route.AllowsKey);
+    }
+
     private List<RouteInfo> ControllerEndpoints() =>
         [.. factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()

@@ -52,6 +52,7 @@ const accounts = [
     balanceCents: -549849,
     creditLimitCents: 1000000,
     closingDay: 3,
+    closingDaysBeforeDue: null,
     dueDay: 10,
     usedCents: 549849,
     availableCents: 450151,
@@ -138,6 +139,54 @@ const API: Record<string, unknown> = {
       amountCents: 50000 * (i + 1),
     })),
     previousMonth: { month: "2026-11", expenseCents: 99999999 },
+  },
+  // Spec 023: a fechada com pagamento parcial, a linha de texto mais comprido.
+  "/api/dashboard/invoices": [
+    {
+      accountId: "a3",
+      accountName: accounts[2].name,
+      month: MONTH,
+      status: "closed",
+      closingDate: "2026-12-03",
+      dueDate: "2026-12-10",
+      amountCents: 99974999,
+      totalCents: 99999999,
+      paidCents: 25000,
+    },
+  ],
+  // Spec 027: um nome comprido e um valor grande, que são o que estoura a linha em 320 px.
+  "/api/subscriptions": {
+    items: [
+      {
+        description: "Academia Corpo em Movimento Unidade Centro Plano Anual",
+        categoryName: "Saúde e bem-estar",
+        accountName: "Cartão de crédito Cresol Mastercard",
+        amountCents: 99999999,
+        yearlyCents: 1199999988,
+        lastDate: "2026-11-05",
+        nextChargeDate: "2026-12-05",
+        isLate: true,
+        months: 6,
+      },
+      {
+        description: "Spotify",
+        categoryName: null,
+        accountName: "Nubank",
+        amountCents: 2190,
+        yearlyCents: 26280,
+        lastDate: "2026-11-20",
+        nextChargeDate: "2026-12-20",
+        isLate: false,
+        months: 4,
+      },
+    ],
+    // Mais do que as listadas: o título comprido dos totais.
+    totalCount: 60,
+    monthlyTotalCents: 100002189,
+    yearlyTotalCents: 1200026268,
+    windowMonths: 6,
+    from: "2026-07-01",
+    until: "2026-12-12",
   },
   "/api/dashboard/week": {
     start: "2026-11-30",
@@ -240,6 +289,7 @@ const PAGES = [
   "/simular",
   "/notificacoes",
   "/resumo/semana",
+  "/assinaturas",
 ];
 
 async function mockApi(page: Page, unknown: string[]) {

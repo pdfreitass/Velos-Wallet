@@ -116,6 +116,10 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/pages/WeekSummaryPage").then((m) => ({ Component: m.WeekSummaryPage })),
               },
               {
+                path: "/assinaturas",
+                lazy: () => import("@/pages/SubscriptionsPage").then((m) => ({ Component: m.SubscriptionsPage })),
+              },
+              {
                 path: "/simular",
                 lazy: () => import("@/pages/SimulationPage").then((m) => ({ Component: m.SimulationPage })),
               },

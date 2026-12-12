@@ -60,6 +60,13 @@ public static class RateLimitingSetup
     /// </summary>
     public const string Export = "export";
 
+    /// <summary>
+    /// Radar de assinaturas (spec 027, revisão de segurança): uma consulta por vez por pessoa, e até 2
+    /// na fila. Ela lê 6 meses de despesas; repetida em paralelo por uma conta cheia, seguraria as
+    /// conexões do banco que o login também usa.
+    /// </summary>
+    public const string Radar = "radar";
+
     /// <summary>Teto geral de qualquer rota /api: 300 por minuto por pessoa (ou por IP, sem sessão).</summary>
     public const int GlobalPermitsPerMinute = 300;
 
@@ -94,6 +101,12 @@ public static class RateLimitingSetup
                 _ => new ConcurrencyLimiterOptions
                 {
                     PermitLimit = 1, QueueLimit = 3, QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                }));
+            options.AddPolicy(Radar, context => RateLimitPartition.GetConcurrencyLimiter(
+                context.User.FindFirst("sub")?.Value ?? ClientPartitionKey(context.Connection.RemoteIpAddress),
+                _ => new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = 1, QueueLimit = 2, QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 }));
             options.AddPolicy(PushTest, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirst("sub")?.Value ?? ClientPartitionKey(context.Connection.RemoteIpAddress),

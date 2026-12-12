@@ -1,4 +1,4 @@
-import { CalendarRange, Plus } from "lucide-react";
+import { CalendarRange, Plus, Repeat } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { cn } from "cn";
 
@@ -116,6 +116,14 @@ function DashboardContent({ data, month, isStale, onMonthChange }: DashboardCont
         >
           <CalendarRange className="size-4" aria-hidden="true" />
           Ver resumo da semana
+        </Link>
+        {/* Spec 027: o radar de assinaturas. */}
+        <Link
+          to={ROUTES.subscriptions}
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <Repeat className="size-4" aria-hidden="true" />
+          Ver assinaturas que se repetem
         </Link>
         <CategorySpending data={data} />
       </div>

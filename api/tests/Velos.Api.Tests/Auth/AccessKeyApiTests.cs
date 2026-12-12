@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -16,11 +18,13 @@ using Velos.Application.AccessKeys;
 using Velos.Application.Abstractions;
 using Velos.Application.Auth;
 using Velos.Application.Common;
+using Velos.Application.Subscriptions;
 using Velos.Application.Transactions;
 using Velos.Domain.AccessKeys;
 using Velos.Domain.Accounts;
 using Velos.Domain.Auth;
 using Velos.Domain.Categories;
+using Velos.Domain.Subscriptions;
 
 namespace Velos.Api.Tests.Auth;
 
@@ -42,6 +46,7 @@ public sealed class AccessKeyApiTests : IDisposable
     private readonly FakeResolver _resolver = new();
     private readonly FakeTransactionStore _transactions = new();
     private readonly FakeKeyStore _keys = new();
+    private readonly BlockingRadarStore _radar = new();
 
     public AccessKeyApiTests()
     {
@@ -61,6 +66,8 @@ public sealed class AccessKeyApiTests : IDisposable
             services.AddScoped<IAccessKeyStore>(_ => _keys);
             services.RemoveAll<ITransactionStore>();
             services.AddScoped<ITransactionStore>(_ => _transactions);
+            services.RemoveAll<ISubscriptionRadarStore>();
+            services.AddScoped<ISubscriptionRadarStore>(_ => _radar);
             services.RemoveAll<ILoginLockout>();
             services.AddScoped<ILoginLockout, AllowAllLockout>();
         }));
@@ -124,6 +131,7 @@ public sealed class AccessKeyApiTests : IDisposable
     [InlineData("GET", "/api/goals")]
     [InlineData("GET", "/api/dashboard/invoices")]
     [InlineData("GET", "/api/dashboard/week")]
+    [InlineData("GET", "/api/subscriptions")]
     [InlineData("POST", "/api/imports/preview")]
     [InlineData("PUT", "/api/reminders")]
     [InlineData("POST", "/api/accounts")]
@@ -213,6 +221,37 @@ public sealed class AccessKeyApiTests : IDisposable
             request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt(Owner)}");
             using var response = await _client.SendAsync(request);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task The_radar_runs_one_query_at_a_time_per_person_without_holding_others_back()
+    {
+        var (mine, theirs) = (Guid.NewGuid(), Guid.NewGuid());
+        var requests = new List<Task<HttpStatusCode>> { RadarAsync(mine) };
+        await _radar.WaitForCallAsync();
+
+        // Uma a correr e duas à espera: das três seguintes, uma não cabe na fila.
+        requests.AddRange([RadarAsync(mine), RadarAsync(mine), RadarAsync(mine)]);
+        var refused = await Task.WhenAny(requests).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await refused);
+
+        // Outra pessoa entra enquanto a minha consulta ainda corre.
+        var other = RadarAsync(theirs);
+        await _radar.WaitForCallAsync();
+        Assert.Equal([mine, theirs], _radar.Calls);
+
+        _radar.Release();
+        requests.Remove(refused);
+        Assert.All(await Task.WhenAll([.. requests, other]).WaitAsync(TimeSpan.FromSeconds(10)), s => Assert.Equal(HttpStatusCode.OK, s));
+        Assert.Equal(3, _radar.Calls.Count(c => c == mine));
+
+        async Task<HttpStatusCode> RadarAsync(Guid user)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/subscriptions");
+            request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt(user)}");
+            using var response = await _client.SendAsync(request);
+            return response.StatusCode;
         }
     }
 
@@ -418,6 +457,30 @@ public sealed class AccessKeyApiTests : IDisposable
 
         public Task<Result<bool>> UpdateAsync(Guid userId, Guid transactionId, TransactionData data, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+    }
+
+    /// <summary>Segura cada consulta até o <see cref="Release"/>, como uma consulta demorada faria.</summary>
+    private sealed class BlockingRadarStore : ISubscriptionRadarStore
+    {
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly Channel<Guid> _started = Channel.CreateUnbounded<Guid>();
+        private readonly ConcurrentQueue<Guid> _calls = new();
+
+        public IReadOnlyCollection<Guid> Calls => _calls;
+
+        public async Task WaitForCallAsync() =>
+            await _started.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+        public void Release() => _released.SetResult();
+
+        public async Task<Result<RecurringExpenses>> FindRecurringAsync(
+            Guid userId, RecurringWindow window, int maxItems, CancellationToken cancellationToken)
+        {
+            _calls.Enqueue(userId);
+            _started.Writer.TryWrite(userId);
+            await _released.Task.WaitAsync(cancellationToken);
+            return Result.Success(new RecurringExpenses([], 0, 0, 0));
+        }
     }
 
     private sealed class AllowAllLockout : ILoginLockout
