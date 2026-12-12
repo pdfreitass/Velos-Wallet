@@ -18,4 +18,17 @@ public interface IDashboardStore
     /// <summary>Só despesas do mês, da maior para a menor.</summary>
     Task<Result<IReadOnlyList<CategorySpending>>> GetCategorySpendingAsync(
         Guid userId, DateOnly monthStart, CancellationToken cancellationToken);
+
+    /// <summary>Spec 024 (c): as despesas do mês, ou <c>null</c> quando ele não teve receita nem despesa.</summary>
+    Task<Result<long?>> GetMonthExpenseAsync(Guid userId, DateOnly monthStart, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A semana que começa na segunda <paramref name="weekStart"/>, somada até <paramref name="until"/> (o domingo,
+    /// ou hoje na semana atual), e as despesas da semana anterior inteira.
+    /// </summary>
+    Task<Result<WeekTotals>> GetWeekTotalsAsync(Guid userId, DateOnly weekStart, DateOnly until, CancellationToken cancellationToken);
+
+    /// <summary>As categorias com mais despesa de <paramref name="weekStart"/> a <paramref name="until"/>, da maior para a menor, no máximo <paramref name="limit"/>.</summary>
+    Task<Result<IReadOnlyList<CategorySpending>>> GetWeekTopCategoriesAsync(
+        Guid userId, DateOnly weekStart, DateOnly until, int limit, CancellationToken cancellationToken);
 }

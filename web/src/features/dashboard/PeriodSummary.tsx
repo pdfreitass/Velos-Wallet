@@ -3,43 +3,54 @@ import { cn } from "cn";
 
 import { formatSignedCurrency } from "@/lib/utils/currency";
 
-import type { Dashboard } from "./api";
+type PeriodSummaryProps = {
+  incomeCents: number;
+  expenseCents: number;
+  /** Receitas − despesas, calculado no banco. */
+  netCents: number;
+  /** "Resultado do mês" ou "Resultado da semana". */
+  resultLabel: string;
+  /** Spec 024, RN7: a comparação com o período anterior, já em texto; sem ela, a linha não aparece. */
+  comparison?: string | null;
+};
 
 /**
- * RN3: receitas, despesas e o resultado do mês (transferências fora). Cada valor tem sinal e ícone;
- * as barras comparam os dois lados, e o número continua sendo a informação (a barra é só apoio).
+ * RN3 da spec 005: receitas, despesas e o resultado do período (transferências fora), no Início e no
+ * Resumo da semana (spec 024). Cada valor tem sinal e ícone; as barras comparam os dois lados, e o
+ * número continua sendo a informação (a barra é só apoio).
  */
-export function MonthSummary({ data }: { data: Dashboard }) {
-  const max = Math.max(data.incomeCents, data.expenseCents, 1);
-  const isPositive = data.netCents >= 0;
+export function PeriodSummary({ incomeCents, expenseCents, netCents, resultLabel, comparison }: PeriodSummaryProps) {
+  const max = Math.max(incomeCents, expenseCents, 1);
+  const isPositive = netCents >= 0;
 
   return (
     <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
       <Line
         label="Receitas"
         Icon={ArrowDownLeft}
-        value={formatSignedCurrency(data.incomeCents, "in")}
+        value={formatSignedCurrency(incomeCents, "in")}
         tone="text-income"
         bar="bg-income"
-        width={(data.incomeCents / max) * 100}
+        width={(incomeCents / max) * 100}
       />
       <Line
         label="Despesas"
         Icon={ArrowUpRight}
-        value={formatSignedCurrency(data.expenseCents, "out")}
+        value={formatSignedCurrency(expenseCents, "out")}
         tone="text-expense"
         bar="bg-expense"
-        width={(data.expenseCents / max) * 100}
+        width={(expenseCents / max) * 100}
       />
       <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
         <span className="flex items-center gap-2 font-medium">
           <Scale className="size-4 text-muted-foreground" aria-hidden="true" />
-          Resultado do mês
+          {resultLabel}
         </span>
         <span className={cn("text-lg font-semibold tabular-nums", isPositive ? "text-income" : "text-expense")}>
-          {formatSignedCurrency(Math.abs(data.netCents), isPositive ? "in" : "out")}
+          {formatSignedCurrency(Math.abs(netCents), isPositive ? "in" : "out")}
         </span>
       </div>
+      {comparison ? <p className="text-sm text-muted-foreground">{comparison}</p> : null}
     </div>
   );
 }

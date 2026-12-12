@@ -25,6 +25,11 @@ export type Dashboard = {
   /** Receitas − despesas, calculado no banco (RN3). */
   netCents: number;
   categories: CategorySpending[];
+  /**
+   * Spec 024 (c), RN7: as despesas do mês anterior, para a comparação. Só em mês que já fechou e quando
+   * o anterior teve lançamento; senão `null`.
+   */
+  previousMonth: { month: string; expenseCents: number } | null;
 };
 
 /** Invalidado por toda mutação de conta, categoria e transação (invalidateMoney). */
@@ -32,6 +37,33 @@ export function useDashboard(month: string) {
   return useQuery({
     queryKey: ["dashboard", month],
     queryFn: ({ signal }) => api<Dashboard>(`/api/dashboard?month=${encodeURIComponent(month)}`, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /api/dashboard/week (spec 024, parte c). Somado no banco, transferências fora. */
+export type WeekSummary = {
+  /** A segunda e o domingo da semana, "yyyy-MM-dd". */
+  start: string;
+  end: string;
+  /** A semana de hoje: os números vão só até hoje. */
+  isCurrentWeek: boolean;
+  incomeCents: number;
+  expenseCents: number;
+  netCents: number;
+  /** Teve receita ou despesa. */
+  hasEntries: boolean;
+  /** As 3 categorias com mais despesa, da maior para a menor. */
+  categories: CategorySpending[];
+  /** As despesas da semana anterior; `null` quando ela não teve lançamento (sem comparação). */
+  previousExpenseCents: number | null;
+};
+
+/** Debaixo de ["dashboard"]: um lançamento novo (invalidateMoney) recarrega também a semana. */
+export function useWeekSummary(start: string) {
+  return useQuery({
+    queryKey: ["dashboard", "week", start],
+    queryFn: ({ signal }) => api<WeekSummary>(`/api/dashboard/week?start=${encodeURIComponent(start)}`, { signal }),
     placeholderData: keepPreviousData,
   });
 }

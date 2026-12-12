@@ -65,6 +65,24 @@ public static class ReminderRules
         return time >= LunchFrom && time < LunchUntil;
     }
 
+    /// <summary>Spec 024: os resumos, das 08:00 às 09:59; o da semana na segunda, o do mês no dia 1 (RN4, RN5).</summary>
+    public static readonly TimeOnly MorningFrom = new(8, 0);
+
+    public static readonly TimeOnly MorningUntil = new(10, 0);
+
+    /// <summary>A mesma janela de <c>claim_due_week_summaries</c> (0028): evita a chamada nos outros dias.</summary>
+    public static bool IsWeekSummaryTime(DateTime localNow) =>
+        localNow.DayOfWeek == DayOfWeek.Monday && IsMorning(localNow);
+
+    /// <summary>A mesma janela de <c>claim_due_month_summaries</c> (0028).</summary>
+    public static bool IsMonthSummaryTime(DateTime localNow) => localNow.Day == 1 && IsMorning(localNow);
+
+    private static bool IsMorning(DateTime localNow)
+    {
+        var time = TimeOnly.FromDateTime(localNow);
+        return time >= MorningFrom && time < MorningUntil;
+    }
+
     /// <summary>RN3: de 08:00 a 21:30, de 30 em 30 minutos, sem segundos.</summary>
     public static bool IsValidTime(TimeOnly time) =>
         time >= EarliestTime

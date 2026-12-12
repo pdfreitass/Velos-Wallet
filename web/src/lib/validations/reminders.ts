@@ -19,6 +19,9 @@ export const reminderSettingsSchema = z.object({
   spendingEnabled: z.boolean(),
   /** Spec 024: os avisos de meta, ao meio-dia. */
   goalEnabled: z.boolean(),
+  /** Spec 024: os resumos da semana e do mês, às 8h. */
+  weekSummaryEnabled: z.boolean(),
+  monthSummaryEnabled: z.boolean(),
   time: z.string().refine((value) => REMINDER_TIMES.includes(value), "Escolha um horário entre 08:00 e 21:30"),
 });
 

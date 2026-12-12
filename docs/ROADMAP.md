@@ -108,8 +108,8 @@
 
 **Alertas, metas e resumos** ([spec 024](specs/024-alertas-metas-e-resumos/spec.md), ideia I1), 2026-12-11:
 - parte (a), alerta de gasto: **no ar** (PR #61, migration `0026`); o interruptor conferido no iPhone (CA5). O CA1 só se prova quando o mês passar da média;
-- parte (b), avisos de meta: migration `0027`, o aviso no agendador ao meio-dia, o interruptor, a política v4, os testes (933 na API com o banco local, 108 no front) e as revisões `qa` e `security`; falta: o commit, o `db push` da `0027`, o deploy e o CA2;
-- depois: a parte (c), resumos.
+- parte (b), avisos de meta: migration `0027`, o aviso no agendador ao meio-dia, o interruptor, a política v4, os testes (933 na API com o banco local, 108 no front) e as revisões `qa` e `security`; **no ar** desde 2026-12-11 (PR #64, migration `0027`); falta conferir o CA2 no iPhone;
+- parte (c), resumos da semana e do mês: migration `0028`, os dois avisos no agendador às 8h, a tela "Resumo da semana", a comparação no Início, os dois interruptores, a política v5, os testes (982 na API com o banco local, 116 no front) e as revisões `qa` e `security`; **sem commit** (a `0028` ainda não foi aplicada).
 
 **Próxima fatura no Início** ([spec 023](specs/023-proxima-fatura-no-inicio/spec.md), ideia I8), 2026-12-11:
 - feitos: a regra, a rota `GET /api/dashboard/invoices`, o bloco "Faturas" no Início, os testes (875 na API com o banco local, 106 no front) e as revisões `qa` e `security`;

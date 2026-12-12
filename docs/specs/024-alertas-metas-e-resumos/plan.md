@@ -179,3 +179,134 @@ sem valor e sem o nome da meta (RN1).
 
 No `devpedro`: migration e testes de SQL → domínio → job e preferências → front → revisões `qa` e
 `security` → commit e PR (com autorização) → `db push` (com autorização) → merge e deploy → CA2 no iPhone.
+
+---
+
+# Plano — Spec 024, parte (c): resumos da semana e do mês
+
+- **Status:** Aprovado (2026-12-11: "Aprovo")
+
+> O **como** da RN4, RN5 e RN7 e dos CA3 e CA4. A parte (b) está no ar desde 2026-12-11. Sem biblioteca
+> nova. Fecha a spec 024 e a ideia I1.
+
+## Decisões para o Pedro (com a minha recomendação)
+
+1. **O que a comparação compara: as despesas.** "R$ 230,00 a menos de despesas que em outubro". A
+   spec fala do gasto; comparar o resultado misturaria salário e gasto e confundiria.
+2. **A comparação do mês só aparece em mês que já fechou.** No mês corrente, comparar uma parte do mês
+   com o mês anterior inteiro diria "R$ 1.500 a menos" no dia 3, o que não é verdade. Para o mês em
+   curso já existe o alerta de gasto (parte a).
+3. **"Lançamento" é receita ou despesa.** Uma semana só com transferências não tem resumo (entradas e
+   saídas seriam zero), como no resumo do mês do Início, que já deixa a transferência de fora.
+4. **Segunda-feira que cai no dia 1 manda os dois resumos.** São assuntos diferentes e abrem telas
+   diferentes; acontece uma ou duas vezes por ano.
+5. **A tela abre na semana passada** (a última completa, a mesma da notificação). O › vai até a semana
+   atual, mostrada como "Esta semana (até hoje)"; nunca vai para o futuro.
+
+## Visão geral
+
+O mesmo molde das partes (a) e (b): dois tipos novos, `WeekSummary` e `MonthSummary`, na janela
+**08:00 a 09:59**. A cada minuto dessa janela, e só na segunda (semana) ou no dia 1 (mês), uma função
+do banco escolhe e **marca** quem deve receber o resumo agora. A notificação não leva valor (RN1); os
+números aparecem só dentro do app: na tela nova da semana e no Início do mês que fechou.
+
+## Banco — migration `0028_resumos.sql`
+
+- `reminder_settings`: `week_summary_enabled` e `month_summary_enabled` (`boolean not null default
+  true`), `week_summary_last_sent_on` e `month_summary_last_sent_on` (`date`). Grant de insert/update
+  só nos dois interruptores, como na 0026 e na 0027.
+- `claim_due_week_summaries(p_now timestamptz, p_user_id uuid default null)` e
+  `claim_due_month_summaries(...)`, `security definer`, `search_path = ''`, `execute` só para
+  `velos_jobs`. Devolvem `(user_id, local_date)` e marcam quem:
+  1. tem o resumo ligado e um aparelho inscrito;
+  2. está na janela 08:00–09:59 de Brasília, numa **segunda** (semana) ou no **dia 1** (mês);
+  3. ainda não recebeu esse resumo hoje (RN6);
+  4. tem pelo menos uma receita ou despesa no período que fechou: a semana de segunda a domingo
+     anterior (RN4) ou o mês anterior (RN5).
+- O filtro do horário fica num CTE `materialized` antes da busca nas transações (L66), e a busca é um
+  `exists` na `transactions` pelo índice `(user_id, date)`: nada de subconsulta sobre CTE sem índice (L69).
+- Nenhuma tabela nova: os resumos não guardam nada além das duas datas de envio. A política de
+  privacidade já cobre "a data do último envio"; as colunas novas entram na exportação sozinhas
+  (`reminder_settings` inteira) e na lista do `SecurityHardeningTests`.
+
+## Domínio e aplicação
+
+- `ReminderKind.WeekSummary` e `MonthSummary`; `ReminderRules.IsMorningWindow` (08:00 a 10:00), com a
+  segunda e o dia 1 checados no C# também, para não chamar o banco nos outros dias.
+- `ReminderMessages`: títulos **"Resumo da semana"** e **"Resumo do mês"**, três frases cada, que
+  variam pelo dia, sem valor (RN1). Exemplos: "Seu resumo da semana passada está pronto.", "Novembro
+  fechou. Veja como foi o seu mês." O toque abre `/resumo/semana?inicio=<segunda passada>` e
+  `/painel?mes=<mês que fechou>`.
+- `DailyReminderJob`: `RunWeekSummaryAsync` e `RunMonthSummaryAsync`, só na janela da manhã, antes do
+  `Day`, isolados como os outros.
+- Preferências: `WeekSummaryEnabled` e `MonthSummaryEnabled` (padrão ligado) em `ReminderSettings`,
+  input, view, store e controller, como o `GoalEnabled`.
+
+## API dos números
+
+- **`GET /api/dashboard/week?start=AAAA-MM-DD`** (novo), pela sessão do usuário (RLS) e com
+  `where user_id` em toda query, como o resto do Início. `WeekKey` valida: vazio = a semana passada
+  (Brasília); tem de ser uma **segunda**, de 2000 em diante e não depois da semana atual. Devolve:
+  - início e fim da semana, e se é a semana atual (nela, a soma vai só até hoje: uma parcela de domingo
+    ainda não entra);
+  - entradas, saídas e resultado (transferência fora, parcela na semana da data dela, como no mês);
+  - as **3 categorias com mais gasto** ("Sem categoria" conta como uma);
+  - as despesas da semana anterior, ou nada quando ela não teve lançamento (RN7).
+
+  Uma consulta lê as duas semanas de uma vez (`date between início − 7 e início + 6`, pelo índice), e
+  outra as 3 categorias. Toda soma no SQL (ADR 0006).
+- **`GET /api/dashboard`** ganha `previousMonth` (`{ month, expenseCents }`): só em mês que já fechou
+  e quando o mês anterior teve lançamento; senão vem `null`.
+
+## Front
+
+- **Tela nova `/resumo/semana`** (`?inicio=`), carregada sob demanda como as outras:
+  - título "Resumo da semana", o período ("7 a 13 de dezembro") e ‹ › para trocar de semana;
+  - os quatro estados: carregando (esqueleto), sem lançamentos, erro (com "Tentar de novo") e sucesso;
+  - entradas, saídas e resultado no mesmo desenho do resumo do mês (o componente vira
+    `PeriodSummary`, usado pelos dois);
+  - as 3 categorias, com cor e ícone, e o valor de cada uma;
+  - a comparação em texto (RN7): "R$ 80,00 a menos de despesas que na semana anterior".
+- **Início:** a linha da comparação no resumo do mês, quando a API manda `previousMonth`, e o link
+  "Ver resumo da semana".
+- **Notificações:** os interruptores **"Resumo da semana"** ("Às segundas, entre 8:00 e 10:00, quando
+  a semana passada teve lançamentos.") e **"Resumo do mês"** ("No dia 1, entre 8:00 e 10:00, sobre o
+  mês que fechou.").
+- O tipo, a validação (com teste) e os mocks do e2e ganham os campos novos (L67).
+- O texto da comparação ("a mais", "a menos", "as mesmas despesas") sai de uma função com teste.
+
+## Testes
+
+- **Integração (SQL), com o banco local (`SummarySqlTests`):** semana: sai na segunda às 08:00, não às
+  07:59 nem às 10:00, não na terça; uma vez por semana; sem lançamento na semana passada não sai; só
+  transferência não sai; lançamento de hoje não conta; desligado ou sem aparelho não sai. Mês: o mesmo
+  no dia 1, com o mês anterior. **CA-seg:** lançamentos de outra pessoa nunca fazem sair o resumo de
+  ninguém. Grants: a pessoa não executa as funções nem grava as datas.
+- **Store (banco local):** os totais da semana e da anterior, a ordem das 3 categorias e o "Sem
+  categoria", a parcela na semana da data dela, a semana sem nada, e outra pessoa fora; o
+  `previousMonth` só em mês fechado e com lançamento.
+- **Aplicação:** o `WeekKey` (não segunda, futuro e fora da faixa recusados; vazio = semana passada);
+  o job só chama os claims na janela e no dia certos, isola o erro e monta a URL com a semana e o mês
+  certos.
+- **Domínio:** os textos sem dígito nem "R$", os títulos e o teste-guarda do tamanho fixo do push.
+- **API:** a rota pede sessão e recusa `start` inválido com 400.
+- **Front:** a função da comparação, a validação e os mocks; a tela em 375 px nos dois temas, conferida
+  na revisão.
+
+## Riscos e limites
+
+- **Perto do lembrete diário:** quem escolheu o lembrete às 8:00 recebe o resumo e o lembrete juntos
+  na segunda ou no dia 1. Não junto os dois, como na parte (b).
+- **Semana e mês de Brasília para todos**, como os outros avisos (spec 018).
+- **Um lançamento feito na segunda de manhã com a data de domingo** depois de o resumo sair não
+  muda a notificação, mas aparece na tela, que lê os números na hora.
+- **Custo:** só na segunda e no dia 1, das 8h às 10h, com `exists` pelo índice. A tela faz duas
+  consultas pequenas.
+- **Produção:** a 0028 precisa de `db push`, só com a autorização do Pedro, e antes do deploy (o
+  código novo lê as colunas).
+
+## Ordem
+
+No `devpedro`: migration e testes de SQL → domínio → job e preferências → API da semana e comparação →
+front → revisões `qa` e `security` → commit e PR → `db push` → merge e deploy → CA3, CA4 e CA5 no
+iPhone (cada passo com autorização).

@@ -14,7 +14,7 @@
 
 | # | Ideia | Tamanho | Depende de |
 |---|---|---|---|
-| [I1](#i1--assistente-proativo-lembretes-e-resumos) | Assistente proativo: lembretes e resumos | G | 🟡 **lembrete diário feito na [spec 018](specs/018-lembretes-push/spec.md)**; alertas, metas e resumos na [spec 024](specs/024-alertas-metas-e-resumos/spec.md) (aprovada; alerta de gasto no ar, avisos de meta implementados) |
+| [I1](#i1--assistente-proativo-lembretes-e-resumos) | Assistente proativo: lembretes e resumos | G | 🟡 **lembrete diário feito na [spec 018](specs/018-lembretes-push/spec.md)**; alertas, metas e resumos na [spec 024](specs/024-alertas-metas-e-resumos/spec.md) (aprovada; alerta de gasto e avisos de meta no ar; resumos implementados, sem commit) |
 | [I2](#i2--assinatura-do-velos-saas-com-7-dias-grátis) | Assinatura do Velos (SaaS) | G | LGPD, CNPJ, gateway, push |
 | [I3](#i3--central-de-notícias-financeiras) | Central de notícias financeiras | G | API externa, IA, licenciamento |
 | [I4](#i4--velos-score) | Velos Score (0 a 100) | M | histórico de uso real |

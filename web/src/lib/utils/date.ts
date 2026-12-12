@@ -87,6 +87,11 @@ export function shiftMonth(monthKey: string, delta: number): string {
   return `${nextYear}-${String(nextMonth).padStart(2, "0")}`;
 }
 
+/** "2026-10" -> "outubro" (minúsculo, para o meio de uma frase). */
+export function formatMonthWord(monthKey: string): string {
+  return format(parseDbDate(`${monthKey}-01`), "MMMM", { locale: ptBR });
+}
+
 /** "2026-10" -> "outubro de 2026" (minúsculo, para o meio de uma frase). */
 export function formatMonthName(monthKey: string): string {
   return format(parseDbDate(`${monthKey}-01`), "MMMM 'de' yyyy", { locale: ptBR });
@@ -108,4 +113,43 @@ function addDaysToDb(value: string, days: number): Date {
   const date = parseDbDate(value);
   date.setDate(date.getDate() + days);
   return date;
+}
+
+/** A segunda da semana de hoje em São Paulo; a semana vai de segunda a domingo (spec 024, RN4). */
+export function currentMondayInSaoPaulo(now: Date = new Date()): string {
+  const today = todayInSaoPaulo(now);
+  return toDbDate(addDaysToDb(today, -((parseDbDate(today).getDay() + 6) % 7)));
+}
+
+/** "2026-12-28" + 1 -> "2027-01-04". */
+export function shiftWeek(start: string, delta: number): string {
+  return toDbDate(addDaysToDb(start, delta * 7));
+}
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Uma segunda válida, de 2000 até a semana atual: o mesmo que a API aceita (WeekKey). */
+export function isWeekStart(value: string | null, now: Date = new Date()): value is string {
+  if (!value || !DAY_KEY.test(value)) return false;
+  const date = parseISO(value);
+  // parseISO aceita "2026-02-30" virando março: só vale se voltar igual.
+  if (!isValid(date) || toDbDate(date) !== value) return false;
+  return date.getDay() === 1 && date.getFullYear() >= 2000 && value <= currentMondayInSaoPaulo(now);
+}
+
+/**
+ * "7 a 13 de dezembro de 2026", "30 de novembro a 6 de dezembro de 2026" ou, na virada do ano,
+ * "28 de dezembro de 2026 a 3 de janeiro de 2027".
+ */
+export function formatWeekRange(start: string): string {
+  const first = parseDbDate(start);
+  const last = addDaysToDb(start, 6);
+  const end = format(last, "d 'de' MMMM 'de' yyyy", { locale: ptBR });
+  if (first.getFullYear() !== last.getFullYear()) {
+    return `${format(first, "d 'de' MMMM 'de' yyyy", { locale: ptBR })} a ${end}`;
+  }
+  if (first.getMonth() !== last.getMonth()) {
+    return `${format(first, "d 'de' MMMM", { locale: ptBR })} a ${end}`;
+  }
+  return `${format(first, "d", { locale: ptBR })} a ${end}`;
 }

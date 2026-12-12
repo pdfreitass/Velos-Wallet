@@ -82,7 +82,7 @@ public sealed class WebPushSenderTests : IDisposable
             .Select(method => method.Name)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["Daily", "Goal", "Market", "Month", "Spending", "Test"], kinds);
+        Assert.Equal(["Daily", "Goal", "Market", "Month", "MonthSummary", "Spending", "Test", "WeekSummary"], kinds);
     }
 
     [Theory]
@@ -155,6 +155,14 @@ public sealed class WebPushSenderTests : IDisposable
                 yield return ReminderMessages.Spending(day);
                 foreach (var notice in Enum.GetValues<GoalNotice>()) yield return ReminderMessages.Goal(notice, day);
             }
+
+            yield return ReminderMessages.MonthSummary(new DateOnly(2026, month, 1));
+        }
+
+        // As segundas de dezembro passam pelas três frases do resumo da semana.
+        for (var monday = new DateOnly(2026, 12, 7); monday.Month == 12; monday = monday.AddDays(7))
+        {
+            yield return ReminderMessages.WeekSummary(monday);
         }
 
         // O pior caso do mercado: os três indicadores com o número mais comprido do decimal (o mínimo, com sinal).

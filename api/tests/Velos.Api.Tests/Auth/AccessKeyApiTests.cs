@@ -123,6 +123,7 @@ public sealed class AccessKeyApiTests : IDisposable
     [InlineData("DELETE", "/api/me")]
     [InlineData("GET", "/api/goals")]
     [InlineData("GET", "/api/dashboard/invoices")]
+    [InlineData("GET", "/api/dashboard/week")]
     [InlineData("POST", "/api/imports/preview")]
     [InlineData("PUT", "/api/reminders")]
     [InlineData("POST", "/api/accounts")]
@@ -153,6 +154,20 @@ public sealed class AccessKeyApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(_auth.Identity.Calls);
+    }
+
+    [Theory]
+    [InlineData("2026-12-08")]      // terça
+    [InlineData("30/11/2026")]
+    [InlineData("1999-12-27")]
+    public async Task With_a_session_an_invalid_week_is_refused_with_400(string start)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/dashboard/week?start=" + Uri.EscapeDataString(start));
+        request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt()}");
+
+        using var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

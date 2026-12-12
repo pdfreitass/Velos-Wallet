@@ -61,4 +61,22 @@ public class ReminderRulesTests
     [InlineData("2026-12-14 14:00", false)]
     public void Lunch_window_is_noon_to_two_every_day(string local, bool expected) =>
         Assert.Equal(expected, ReminderRules.IsLunchWindow(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture)));
+
+    [Theory]
+    [InlineData("2026-12-14 08:00", true)]    // segunda
+    [InlineData("2026-12-14 09:59", true)]
+    [InlineData("2026-12-14 07:59", false)]
+    [InlineData("2026-12-14 10:00", false)]
+    [InlineData("2026-12-15 08:30", false)]   // terça
+    public void Week_summary_time_is_monday_from_eight_to_ten(string local, bool expected) =>
+        Assert.Equal(expected, ReminderRules.IsWeekSummaryTime(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture)));
+
+    [Theory]
+    [InlineData("2026-12-01 08:00", true)]
+    [InlineData("2027-02-01 09:59", true)]
+    [InlineData("2026-12-01 07:59", false)]
+    [InlineData("2026-12-01 10:00", false)]
+    [InlineData("2026-12-02 08:30", false)]
+    public void Month_summary_time_is_day_one_from_eight_to_ten(string local, bool expected) =>
+        Assert.Equal(expected, ReminderRules.IsMonthSummaryTime(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture)));
 }

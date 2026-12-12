@@ -112,6 +112,10 @@ export const router = createBrowserRouter([
               // Endereço da spec 018 (antes da spec 020): favoritos antigos continuam a funcionar.
               { path: "/lembretes", element: <Navigate to="/notificacoes" replace /> },
               {
+                path: "/resumo/semana",
+                lazy: () => import("@/pages/WeekSummaryPage").then((m) => ({ Component: m.WeekSummaryPage })),
+              },
+              {
                 path: "/simular",
                 lazy: () => import("@/pages/SimulationPage").then((m) => ({ Component: m.SimulationPage })),
               },

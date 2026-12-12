@@ -46,6 +46,15 @@ public sealed class AccessKeyScopeTests(ApiFactory factory) : IClassFixture<ApiF
         Assert.False(route.AllowsKey);
     }
 
+    /// <summary>Spec 024 (c): a rota do resumo da semana existe e é fechada à chave, como a das faturas.</summary>
+    [Fact]
+    public void The_week_summary_route_exists_and_is_closed_to_keys()
+    {
+        var route = Assert.Single(ControllerEndpoints(), e => e.Name == "GET api/dashboard/week");
+
+        Assert.False(route.AllowsKey);
+    }
+
     private List<RouteInfo> ControllerEndpoints() =>
         [.. factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()

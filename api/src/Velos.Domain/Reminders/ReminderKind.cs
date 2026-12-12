@@ -18,6 +18,12 @@ public enum ReminderKind
     /// <summary>12:00 a 13:59, no máximo um a cada 7 dias: as metas (spec 024, RN3).</summary>
     Goal,
 
+    /// <summary>Segunda, 08:00 a 09:59: o resumo da semana anterior (spec 024, RN4).</summary>
+    WeekSummary,
+
+    /// <summary>Dia 1, 08:00 a 09:59: o resumo do mês que fechou (spec 024, RN5).</summary>
+    MonthSummary,
+
     /// <summary>Da hora escolhida até 21:59: lançar o dia (spec 018).</summary>
     Day,
 }

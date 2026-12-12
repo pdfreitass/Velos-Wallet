@@ -1,5 +1,6 @@
 using Velos.Application.Abstractions;
 using Velos.Application.Common;
+using Velos.Domain.Transactions;
 
 namespace Velos.Application.Dashboard;
 
@@ -12,6 +13,12 @@ public sealed record MonthResult(long IncomeCents, long ExpenseCents, long NetCe
 /// <summary>Gasto de uma categoria no mês (RN4). Sem id = "Sem categoria" (a categoria foi excluída).</summary>
 public sealed record CategorySpending(Guid? CategoryId, string? Name, string? Color, string? Icon, long AmountCents);
 
+/// <summary>
+/// As despesas do mês anterior, para a comparação do resumo do mês (spec 024, parte c, RN7). Só num mês que
+/// já fechou e quando o anterior teve receita ou despesa (decisão 2 do plano).
+/// </summary>
+public sealed record PreviousMonth(string Month, long ExpenseCents);
+
 /// <summary>O Início (spec 005). Todos os números vieram somados do banco (RN5).</summary>
 public sealed record DashboardSummary(
     string Month,
@@ -22,7 +29,8 @@ public sealed record DashboardSummary(
     long IncomeCents,
     long ExpenseCents,
     long NetCents,
-    IReadOnlyList<CategorySpending> Categories);
+    IReadOnlyList<CategorySpending> Categories,
+    PreviousMonth? PreviousMonth = null);
 
 public sealed class GetDashboardHandler(IUserContext user, IDashboardStore dashboard, TimeProvider time)
 {
@@ -43,12 +51,29 @@ public sealed class GetDashboardHandler(IUserContext user, IDashboardStore dashb
         var categories = await dashboard.GetCategorySpendingAsync(userId, monthStart, cancellationToken);
         if (!categories.IsSuccess) return Result.Failure<DashboardSummary>(categories.Error!);
 
+        var previous = await PreviousAsync(userId, monthStart, cancellationToken);
+        if (!previous.IsSuccess) return Result.Failure<DashboardSummary>(previous.Error!);
+
         var b = balances.Value;
         var r = result.Value;
         return Result.Success(new DashboardSummary(
             MonthKey.Format(monthStart),
             b.AccountCount, b.CreditCardCount, b.TotalBalanceCents, b.CreditCardDebtCents,
             r.IncomeCents, r.ExpenseCents, r.NetCents,
-            categories.Value));
+            categories.Value,
+            previous.Value));
+    }
+
+    /// <summary>O mês corrente (e um futuro) não compara: nem pergunta ao banco.</summary>
+    private async Task<Result<PreviousMonth?>> PreviousAsync(Guid userId, DateOnly monthStart, CancellationToken cancellationToken)
+    {
+        var today = TransactionRules.Today(time);
+        if (monthStart >= new DateOnly(today.Year, today.Month, 1)) return Result.Success<PreviousMonth?>(null);
+
+        var before = monthStart.AddMonths(-1);
+        var expense = await dashboard.GetMonthExpenseAsync(userId, before, cancellationToken);
+        if (!expense.IsSuccess) return Result.Failure<PreviousMonth?>(expense.Error!);
+
+        return Result.Success(expense.Value is { } cents ? new PreviousMonth(MonthKey.Format(before), cents) : null);
     }
 }
