@@ -39,6 +39,14 @@ public interface IInvoiceStore
     Task<Result<IReadOnlyList<InvoicePeriodTotals>>> GetTotalsAsync(
         Guid userId, IReadOnlyList<InvoicePeriodKey> periods, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// O que o cartão já devia antes desta fatura (spec 025, RN9): o saldo inicial e as compras de antes do
+    /// período, menos os estornos e os pagamentos até o fechamento. Nunca negativo. Soma o histórico do
+    /// cartão: pedir só quando os pagamentos passam do total.
+    /// </summary>
+    Task<Result<long>> GetPreviousDebtAsync(
+        Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, CancellationToken cancellationToken);
+
     /// <summary>50 contas por pessoa (cota da migration 0023) × 2 períodos por cartão.</summary>
     public const int MaxTotalsPeriods = 100;
 }

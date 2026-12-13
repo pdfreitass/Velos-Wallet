@@ -7,6 +7,14 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L77 — O saldo inicial do cartão também é dívida paga
+*2026-12-12 · correção da [spec 025](specs/025-fatura-paga/spec.md) (RN9)*
+
+- **O que aconteceu:** quem cadastrava o cartão já devendo e pagava essa fatura via "Nada a pagar · Pagou R$ X a mais". O saldo e o disponível estavam certos; só o texto enganava. E os primeiros testes da correção levaram o valor de um caso real, num repositório público (visto antes do commit).
+- **Por quê:** a regra comparava o pagamento só com as compras do período e ignorava o que o cartão já devia antes dele. Os testes da spec 025 só usavam cartões que começavam zerados.
+- **Como evitar:** toda conta de cartão é testada também com saldo inicial devedor. Ao reproduzir um erro visto em produção, trocar os números por valores redondos e procurar centavos quebrados no `git diff` antes do commit.
+- **Regra em:** `InvoicePaymentRules.Status`, `InvoiceStore.GetPreviousDebtAsync` e os testes `Rn9_*`.
+
 ## L76 — Juntar duas CTEs agregadas pode ficar quadrático
 *2026-12-12 · revisão `security` da [spec 027](specs/027-radar-de-assinaturas/spec.md)*
 

@@ -208,6 +208,10 @@ public class ListNextInvoicesHandlerTests
             CancellationToken cancellationToken) =>
             throw new NotSupportedException("O bloco do Início usa GetTotalsAsync.");
 
+        public Task<Result<long>> GetPreviousDebtAsync(
+            Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("O bloco do Início usa GetTotalsAsync.");
+
         public Task<Result<InvoiceLines>> GetLinesAsync(
             Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, DateOnly nextClosingDate,
             CancellationToken cancellationToken) =>

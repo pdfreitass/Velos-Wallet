@@ -16,6 +16,7 @@ const closed = {
   paymentStatus: "unpaid",
   remainingCents: 120_000,
   overpaidCents: 0,
+  previousDebtPaidCents: 0,
 } as Invoice;
 
 const open = {
@@ -74,6 +75,29 @@ describe("invoiceStatusText", () => {
     } as Invoice;
 
     expect(invoiceStatusText(nothing)?.detail).toBe(`Pagou R$${nbsp}100,00 a mais`);
+  });
+
+  it("RN9: o pagamento que cobriu uma dívida anterior do cartão não é a mais", () => {
+    const firstInvoice = {
+      ...closed,
+      totalCents: 0,
+      paymentsCents: 90_000,
+      paymentStatus: "nothingDue",
+      remainingCents: 0,
+      previousDebtPaidCents: 90_000,
+    } as Invoice;
+    const both = { ...closed, paymentsCents: 150_000, paymentStatus: "paid", remainingCents: 0, previousDebtPaidCents: 30_000 } as Invoice;
+    const andMore = { ...both, previousDebtPaidCents: 10_000, overpaidCents: 20_000 } as Invoice;
+
+    expect(invoiceStatusText(firstInvoice)).toEqual({
+      kind: "nothingDue",
+      label: "Nada a pagar",
+      detail: `Pagou R$${nbsp}900,00 que o cartão já devia`,
+    });
+    expect(invoiceStatusText(both)?.detail).toBe(`Pagou também R$${nbsp}300,00 que o cartão já devia`);
+    expect(invoiceStatusText(andMore)?.detail).toBe(
+      `Pagou também R$${nbsp}100,00 que o cartão já devia e R$${nbsp}200,00 a mais`,
+    );
   });
 
   it("RN3: a aberta e as futuras não têm situação", () => {

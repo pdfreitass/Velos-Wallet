@@ -9,8 +9,9 @@ namespace Velos.Application.Cards;
 /// <see cref="TotalCents"/> = despesas − estornos do período (RN10): é o valor a pagar.
 /// <see cref="PaymentsCents"/> e <see cref="Payments"/> são os pagamentos DESTA fatura (spec 025, RN1):
 /// as transferências para o cartão depois do fechamento, até o fechamento seguinte.
-/// <see cref="PaymentStatus"/>, <see cref="RemainingCents"/> e <see cref="OverpaidCents"/> só existem na
-/// fatura fechada (spec 025, RN2 a RN4); na aberta e nas futuras vêm <c>null</c> (RN3).
+/// <see cref="PaymentStatus"/>, <see cref="RemainingCents"/>, <see cref="OverpaidCents"/> e
+/// <see cref="PreviousDebtPaidCents"/> só existem na fatura fechada (spec 025, RN2 a RN4 e RN9); na aberta e
+/// nas futuras vêm <c>null</c> (RN3).
 /// </summary>
 public sealed record InvoiceView(
     Guid AccountId,
@@ -25,6 +26,7 @@ public sealed record InvoiceView(
     InvoicePaymentStatus? PaymentStatus,
     long? RemainingCents,
     long? OverpaidCents,
+    long? PreviousDebtPaidCents,
     long? CreditLimitCents,
     long? AvailableCents,
     IReadOnlyList<TransactionListItem> Items,

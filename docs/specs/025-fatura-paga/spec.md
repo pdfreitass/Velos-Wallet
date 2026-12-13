@@ -37,6 +37,8 @@ abate os pagamentos feitos depois do fechamento. A tela da fatura ainda não.
 - Escolher à mão, no formulário, qual fatura um pagamento paga: só se a regra RN1 não bastar.
 - Aviso por push de fatura que vence sem pagamento: pode virar um aviso novo depois (ideia I1).
 - O bloco "Faturas" do Início continua como está (já segue a mesma regra).
+- Mostrar como fatura a dívida que o cartão já tinha ao ser cadastrado: ela aparece no saldo e no
+  disponível, e a fatura só explica o pagamento dela (RN9).
 
 ## Regras de negócio
 
@@ -45,7 +47,7 @@ abate os pagamentos feitos depois do fechamento. A tela da fatura ainda não.
   27 e vencimento no dia 7: um pagamento em 3 de dezembro paga a fatura que fechou em 27 de novembro
   (a "fatura de dezembro"). É a mesma regra do Início (spec 023, RN3). Ver a pergunta 1.
 - **RN2 — Situação da fatura fechada:** pago = soma dos pagamentos dela (RN1).
-  - pago ≥ total: **"Paga"** (e, se passou, "pagou R$ X a mais");
+  - pago ≥ total: **"Paga"** (e, se passou, o que a RN9 diz);
   - 0 < pago < total: **"Paga em parte · falta R$ X"**, com "Já pagou R$ Y de R$ Z";
   - pago = 0: **"Sem pagamento lançado"** (ver a pergunta 2).
 - **RN3 — Fatura aberta e futuras:** não têm situação de pagamento; continuam "Aberta" e "Prevista".
@@ -60,6 +62,17 @@ abate os pagamentos feitos depois do fechamento. A tela da fatura ainda não.
   mais antiga, que continua com a situação escrita, mas sem o botão.
 - **RN8 — Que fatura a tela abre:** sem mês escolhido, a tela abre a mesma fatura que o Início mostra
   (spec 023, RN2): a fechada enquanto não vence e falta pagar; depois, a aberta.
+- **RN9 — O que passou do total** (2026-12-12, "Sim, corrige"): paga primeiro o que o cartão **já devia
+  antes desta fatura**, e só o resto é "a mais". A dívida anterior é o saldo inicial do cartão, mais as
+  compras e menos os estornos de antes do período, menos os pagamentos feitos até o fechamento. Os textos:
+  - só dívida anterior: "Pagou também R$ X que o cartão já devia" (na fatura sem nada a pagar, sem o
+    "também");
+  - dívida anterior e sobra: "Pagou também R$ X que o cartão já devia e R$ Y a mais";
+  - sem dívida anterior: "Pagou R$ Y a mais", como antes.
+
+  A RN1 não muda: uma fatura antiga em aberto continua "Sem pagamento lançado", mesmo que o pagamento da
+  seguinte a tenha coberto. Dinheiro tirado do cartão (uma transferência que sai dele) também é dívida
+  anterior, porque não entra no total da fatura.
 
 ## Telas e estados
 
@@ -79,6 +92,8 @@ A situação é texto (com ícone), nunca só cor. 375 px, dois temas. Portuguê
 - [ ] **CA3** — Sem pagamento: "Sem pagamento lançado", e "Pagar fatura" sugere R$ 1.200,00.
 - [ ] **CA4** — Editar ou excluir o pagamento atualiza a situação sem recarregar.
 - [ ] **CA5** — O Início (spec 023) e a tela da fatura dizem o mesmo valor que falta.
+- [ ] **CA6** (RN9) — Cartão cadastrado já devendo R$ 900,00, sem compras na fatura fechada e com um
+  pagamento de R$ 900,00: "Nada a pagar" e "Pagou R$ 900,00 que o cartão já devia", e não "a mais".
 - [ ] **CA-seg** — Só os cartões e pagamentos do próprio usuário (RLS).
 - [ ] **CA-a11y** — 375 px, dois temas; a situação não depende só da cor.
 - [ ] **CA-build** — `dotnet build api`, `dotnet test api`, e `typecheck`, `lint` e `build` do `web` passam.

@@ -209,8 +209,55 @@ public class InvoiceStoreTests
         }
     }
 
-    private static async Task<Guid> AccountAsync(StoreTestContext me, AccountType type) =>
-        (await me.Accounts.CreateAsync(me.UserId, new NewAccount(StoreTestContext.UniqueName("Teste"), type, 0), default)).Value;
+    /// <summary>
+    /// Spec 025, RN9: o que o cartão devia antes desta fatura = saldo inicial devedor + compras − estornos
+    /// de antes do período − pagamentos até o fechamento (que pagaram faturas anteriores).
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Rn9_previous_debt_is_what_the_card_owed_before_the_period()
+    {
+        await using var me = StoreTestContext.Me();
+        await using var stranger = StoreTestContext.Stranger();
+        var card = await AccountAsync(me, AccountType.CreditCard, initialBalanceCents: -100_000);
+        var checking = await AccountAsync(me, AccountType.Checking);
+        try
+        {
+            Assert.Equal(100_000, await DebtAsync(me, me.UserId));
+
+            await AddAsync(me, new(TransactionType.Expense, 20_000, Start.AddDays(-1), "Antes", card, null, null));
+            await AddAsync(me, new(TransactionType.Income, 5_000, Start.AddDays(-2), "Estorno de antes", card, null, null));
+            await AddAsync(me, new(TransactionType.Transfer, 30_000, Closing, "Pagou a anterior", checking, card, null));
+            // Desta fatura: as compras e os estornos do período e o pagamento depois do fechamento não contam.
+            await AddAsync(me, new(TransactionType.Expense, 7_000, Start, "Do período", card, null, null));
+            await AddAsync(me, new(TransactionType.Income, 2_000, Closing, "Estorno do período", card, null, null));
+            await AddAsync(me, new(TransactionType.Transfer, 9_000, Closing.AddDays(1), "Paga esta", checking, card, null));
+            // Dinheiro tirado do cartão: é dívida, mas nunca entra no total da fatura; por isso conta até o fechamento.
+            await AddAsync(me, new(TransactionType.Transfer, 4_000, Closing, "Saque no cartão", card, checking, null));
+            await AddAsync(me, new(TransactionType.Transfer, 3_000, Closing.AddDays(1), "Saque depois", card, checking, null));
+
+            Assert.Equal(100_000 + 20_000 - 5_000 - 30_000 + 4_000, await DebtAsync(me, me.UserId));
+
+            // CA-seg, cruzado: a minha sessão com o id de outra pessoa (o filtro) e a dela com o meu (a RLS).
+            Assert.Equal(0, await DebtAsync(me, stranger.UserId));
+            Assert.Equal(0, await DebtAsync(stranger, me.UserId));
+
+            // Pagou mais do que devia: crédito não é dívida negativa.
+            await AddAsync(me, new(TransactionType.Transfer, 500_000, Closing, "Adiantou", checking, card, null));
+            Assert.Equal(0, await DebtAsync(me, me.UserId));
+        }
+        finally
+        {
+            await me.Accounts.DeleteAsync(me.UserId, card, default);
+            await me.Accounts.DeleteAsync(me.UserId, checking, default);
+        }
+
+        async Task<long> DebtAsync(StoreTestContext session, Guid userId) =>
+            (await session.Invoices.GetPreviousDebtAsync(userId, card, Start, Closing, default)).Value;
+    }
+
+    private static async Task<Guid> AccountAsync(StoreTestContext me, AccountType type, long initialBalanceCents = 0) =>
+        (await me.Accounts.CreateAsync(
+            me.UserId, new NewAccount(StoreTestContext.UniqueName("Teste"), type, initialBalanceCents), default)).Value;
 
     private static async Task AddAsync(StoreTestContext me, TransactionData data) =>
         Assert.True((await me.Transactions.CreateAsync(me.UserId, data, default)).IsSuccess);

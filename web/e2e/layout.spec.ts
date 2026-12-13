@@ -234,6 +234,7 @@ const API: Record<string, unknown> = {
     paymentStatus: null,
     remainingCents: null,
     overpaidCents: null,
+    previousDebtPaidCents: null,
     creditLimitCents: 1000000,
     availableCents: 450151,
     items: transactions.slice(0, 2),
