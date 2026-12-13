@@ -7,13 +7,13 @@ export type InvoiceStatusText = {
   kind: InvoicePaymentStatus;
   /** "Paga", "Paga em parte · falta R$ X", "Sem pagamento lançado" ou "Nada a pagar". */
   label: string;
-  /** "Já pagou R$ Y de R$ Z" (em parte) ou "Pagou R$ X a mais" (pagou além do total). */
+  /** "Já pagou R$ Y de R$ Z" (em parte), ou o que passou do total: a dívida anterior e o "a mais" (RN9). */
   detail: string | null;
 };
 
 type InvoicePayment = Pick<
   Invoice,
-  "totalCents" | "paymentsCents" | "paymentStatus" | "remainingCents" | "overpaidCents"
+  "totalCents" | "paymentsCents" | "paymentStatus" | "remainingCents" | "overpaidCents" | "previousDebtPaidCents"
 >;
 
 /**
@@ -21,11 +21,11 @@ type InvoicePayment = Pick<
  * se escreve. A aberta e as futuras não têm situação (RN3): null.
  */
 export function invoiceStatusText(invoice: InvoicePayment): InvoiceStatusText | null {
-  const overpaid = invoice.overpaidCents ? `Pagou ${formatCurrency(invoice.overpaidCents)} a mais` : null;
+  const excess = excessText(invoice);
 
   switch (invoice.paymentStatus) {
     case "paid":
-      return { kind: "paid", label: "Paga", detail: overpaid };
+      return { kind: "paid", label: "Paga", detail: excess };
     case "partial":
       return {
         kind: "partial",
@@ -36,10 +36,23 @@ export function invoiceStatusText(invoice: InvoicePayment): InvoiceStatusText | 
       // Decisão 2: neutro, porque quem não lança os pagamentos no Velos veria "Vencida" em tudo.
       return { kind: "unpaid", label: "Sem pagamento lançado", detail: null };
     case "nothingDue":
-      return { kind: "nothingDue", label: "Nada a pagar", detail: overpaid };
+      return { kind: "nothingDue", label: "Nada a pagar", detail: excess };
     default:
       return null;
   }
+}
+
+/**
+ * RN9: o que passou do total paga primeiro o que o cartão já devia (o saldo inicial, uma fatura antiga em
+ * aberto); só o resto é "a mais". O "também" só cabe quando esta fatura tinha valor a pagar.
+ */
+function excessText({ paymentStatus, previousDebtPaidCents, overpaidCents }: InvoicePayment): string | null {
+  const more = overpaidCents ? `${formatCurrency(overpaidCents)} a mais` : null;
+  if (!previousDebtPaidCents) return more ? `Pagou ${more}` : null;
+
+  const verb = paymentStatus === "nothingDue" ? "Pagou" : "Pagou também";
+  const previous = `${verb} ${formatCurrency(previousDebtPaidCents)} que o cartão já devia`;
+  return more ? `${previous} e ${more}` : previous;
 }
 
 /**

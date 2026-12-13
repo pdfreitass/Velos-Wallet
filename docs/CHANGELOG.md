@@ -6,7 +6,13 @@
 
 ## [Não lançado]
 
-### 2026-12-12 — Radar de assinaturas (spec 027; ideia I6) — em PR
+### 2026-12-12 — "Pagou a mais" que era dívida antiga (spec 025, RN9) — feito, ainda não publicado
+#### Corrigido
+- **A fatura fechada não chama mais de "a mais" o pagamento de uma dívida que o cartão já tinha.** Quem cadastrava o cartão já devendo (saldo inicial) e depois pagava essa fatura via "Nada a pagar · Pagou R$ X a mais". Agora lê "Pagou R$ X que o cartão já devia"; só o que passa também da dívida antiga é "a mais". O saldo e o disponível já estavam certos.
+#### Alterado
+- **Para quem integra pela chave de acesso** (spec 022), em `GET /api/accounts/{id}/invoice`: o campo novo `previousDebtPaidCents` (`null` na aberta e nas futuras), e o `overpaidCents` deixa de incluir essa parte. A soma dos dois é o valor que o `overpaidCents` trazia antes.
+
+### 2026-12-12 — Radar de assinaturas (spec 027; ideia I6) — no ar (PR #67)
 #### Adicionado
 - Tela **"Assinaturas"** (`/assinaturas`, com link no Início): as despesas dos últimos 6 meses que se repetem com o mesmo nome e quase o mesmo valor, em 3 meses ou mais, com o total por mês e por ano e a próxima cobrança prevista. Só sugere: nada é cadastrado.
 - `GET /api/subscriptions`, só leitura e fechada à chave de acesso (403). Sem migration.
@@ -18,11 +24,11 @@
 - Revisões `qa` e `security`: nenhum crítico nem alto. Corrigido: a consulta podia ficar quadrática com a estatística velha do banco (L76); a rota passa a uma consulta por vez por pessoa, com 2 na fila (429 além disso); testes das bordas de cada regra e da RLS separada do filtro; a contagem certa acima de 50 sugestões.
 - Política de privacidade na **versão 6**: a tela Assinaturas faz a conta na hora e não guarda nada.
 
-### 2026-12-12 — Fatura que fecha N dias antes do vencimento (spec 026) — em PR
+### 2026-12-12 — Fatura que fecha N dias antes do vencimento (spec 026) — no ar (PR #67)
 #### Adicionado
 - **"Como a fatura fecha"** no cartão: "Num dia do mês" (como antes) ou **"Dias antes do vencimento"** (1 a 25). É o caso da Cresol, que vence no dia 7 e fecha 11 dias antes: em 27/12, mas em 26/11 e 24/02. A tela da fatura, o bloco "Faturas" do Início e a situação de pagamento seguem o modo escolhido.
 - `closingDaysBeforeDue` em `GET`, `POST` e `PUT /api/accounts`; com o vencimento, vem ele **ou** o `closingDay`, nunca os dois.
-- Migration `0029_fechamento_antes_do_vencimento.sql` (**ainda não aplicada em produção; aplicar antes do deploy da API**): a coluna `accounts.closing_days_before_due` e as checks refeitas.
+- Migration `0029_fechamento_antes_do_vencimento.sql` (aplicada em produção em 2026-12-12, antes do deploy): a coluna `accounts.closing_days_before_due` e as checks refeitas.
 #### Alterado
 - Sem o fechamento, a mensagem passa a ser "Informe também o fechamento da fatura" (antes, "o dia de fechamento"), igual no front e na API.
 #### Segurança

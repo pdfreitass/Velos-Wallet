@@ -55,6 +55,29 @@ internal sealed class InvoiceStore(UserDbSession session, ILogger<InvoiceStore> 
     }
 
     /// <summary>
+    /// Spec 025, RN9. A mesma conta do saldo (<c>account_balances</c>) até o fechamento, sem as compras e
+    /// os estornos desta fatura. Cartão que não é da pessoa: nenhuma linha, zero.
+    /// </summary>
+    public Task<Result<long>> GetPreviousDebtAsync(
+        Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, CancellationToken cancellationToken) =>
+        StoreGuard.RunAsync(logger, "somar a dívida anterior do cartão", () =>
+            session.AsUserAsync((db, ct) => db.Database.SqlQuery<long>($"""
+                select greatest(
+                         -a.initial_balance_cents
+                         + coalesce((select sum(case t.type when 'income' then -t.amount_cents else t.amount_cents end)
+                                     from public.transactions t
+                                     where t.user_id = {userId} and t.account_id = a.id and t.date <= {closingDate}
+                                       and (t.type = 'transfer' or t.date < {periodStart})), 0)
+                         - coalesce((select sum(t.amount_cents)
+                                     from public.transactions t
+                                     where t.user_id = {userId} and t.transfer_account_id = a.id
+                                       and t.type = 'transfer' and t.date <= {closingDate}), 0),
+                         0)::bigint as "Value"
+                from public.accounts a
+                where a.id = {cardId} and a.user_id = {userId}
+                """).SingleOrDefaultAsync(ct), cancellationToken));
+
+    /// <summary>
     /// Spec 016, RN10: compras − estornos do cartão no período, e à parte as transferências PARA ele.
     /// Uma linha por período pedido, na ordem pedida (<c>with ordinality</c>); sem lançamentos, zero.
     /// </summary>

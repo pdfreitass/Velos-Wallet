@@ -49,9 +49,13 @@ public sealed class GetInvoiceHandler(IUserContext user, IAccountStore accounts,
         var (invoice, period) = loaded.Value;
 
         // RN2 e RN3: só a fatura fechada tem situação de pagamento.
-        var payment = invoice.ClosingDate < open.PeriodStart
-            ? InvoicePaymentRules.Status(period.TotalCents, period.PaymentsCents)
-            : null;
+        var payment = default(InvoicePayment);
+        if (invoice.ClosingDate < open.PeriodStart)
+        {
+            var status = await PaymentAsync(userId, accountId, invoice, period, cancellationToken);
+            if (!status.IsSuccess) return Result.Failure<InvoiceView>(status.Error!);
+            payment = status.Value;
+        }
 
         return Result.Success(new InvoiceView(
             card.Id,
@@ -66,10 +70,30 @@ public sealed class GetInvoiceHandler(IUserContext user, IAccountStore accounts,
             payment?.Status,
             payment?.RemainingCents,
             payment?.OverpaidCents,
+            payment?.PreviousDebtPaidCents,
             card.CreditLimitCents,
             card.AvailableCents,
             period.Items,
             period.Payments));
+    }
+
+    /// <summary>
+    /// A situação da fatura fechada. A dívida anterior (RN9) soma o histórico do cartão, por isso só é lida
+    /// quando os pagamentos passam do total.
+    /// </summary>
+    private async Task<Result<InvoicePayment>> PaymentAsync(
+        Guid userId, Guid cardId, Invoice invoice, InvoicePeriod period, CancellationToken cancellationToken)
+    {
+        var previousDebt = 0L;
+        if (InvoicePaymentRules.Exceeds(period.TotalCents, period.PaymentsCents))
+        {
+            var debt = await invoices.GetPreviousDebtAsync(
+                userId, cardId, invoice.PeriodStart, invoice.ClosingDate, cancellationToken);
+            if (!debt.IsSuccess) return Result.Failure<InvoicePayment>(debt.Error!);
+            previousDebt = debt.Value;
+        }
+
+        return Result.Success(InvoicePaymentRules.Status(period.TotalCents, period.PaymentsCents, previousDebt));
     }
 
     /// <summary>

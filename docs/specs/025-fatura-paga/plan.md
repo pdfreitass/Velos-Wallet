@@ -23,8 +23,9 @@ do período seguinte. Continua uma sessão do usuário (RLS e `user_id` em todos
 
 ## Domínio (`Velos.Domain/Cards`)
 
-- `InvoicePaymentRules.Status(totalCents, paidCents)`: a regra pura da RN2 a RN4. Devolve a situação
-  (`Paid`, `Partial`, `Unpaid`, `NothingDue`), o que falta (nunca abaixo de zero) e o que passou.
+- `InvoicePaymentRules.Status(totalCents, paidCents, previousDebtCents)`: a regra pura da RN2 a RN4 e da
+  RN9. Devolve a situação (`Paid`, `Partial`, `Unpaid`, `NothingDue`), o que falta (nunca abaixo de
+  zero), o que cobriu a dívida anterior e o que sobrou.
 
 ## Aplicação (`Velos.Application/Cards/GetInvoice.cs`)
 
@@ -36,6 +37,11 @@ do período seguinte. Continua uma sessão do usuário (RLS e `user_id` em todos
   `RemainingCents` e `OverpaidCents` (acrescentado na T3: o "pagou R$ X a mais" da RN2 vem pronto da
   API, sem conta no front; `null` na aberta e nas futuras, como os outros dois). O `PaymentsCents` muda de sentido: de "pagamentos no período" para "pagamentos
   desta fatura". A chave de acesso (spec 022) lê esta rota: fica escrito no CHANGELOG.
+
+- **Dívida anterior (RN9, 2026-12-12):** `IInvoiceStore.GetPreviousDebtAsync` soma no banco, com a mesma
+  conta do saldo (`account_balances`), o que o cartão devia antes da fatura. Lê o histórico do cartão, por
+  isso só é pedida quando os pagamentos passam do total (`InvoicePaymentRules.Exceeds`), depois da
+  escolha da fatura e nos dois caminhos (com e sem mês). `InvoiceView` ganha `PreviousDebtPaidCents`.
 
 ## API
 
@@ -61,6 +67,9 @@ como hoje.
   pagamento no dia 27/11 fica na de novembro; o pagamento ao cartão de outra pessoa não conta; a soma
   da tela bate com a do Início.
 - Front: os textos da situação e o `payInvoicePath`.
+- RN9: a regra pura (só dívida, dívida e sobra, sem dívida, só estornos); o handler só lê a dívida quando
+  o pago passa do total; a soma do banco com saldo inicial, compras, estornos, pagamentos e saques dos
+  dois lados de cada data, e o isolamento cruzado; os três textos.
 
 ## Riscos
 

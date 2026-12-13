@@ -202,6 +202,46 @@ public class GetInvoiceHandlerTests
             (result.Value.PaymentStatus!.Value, result.Value.RemainingCents!.Value, result.Value.OverpaidCents!.Value));
     }
 
+    /// <summary>RN9: o cartão que entrou no Velos já devendo não pagou nada "a mais".</summary>
+    [Fact]
+    public async Task Rn9_a_payment_above_the_total_covers_what_the_card_already_owed()
+    {
+        var card = ExampleCard(FakeUserContext.DefaultUserId);
+        _invoices.Period = (0, 90_000);
+        _invoices.PreviousDebt = 90_000;
+
+        var result = await Handler.HandleAsync(card.Id, "2026-12", default);
+
+        Assert.Equal((InvoicePaymentStatus.NothingDue, 0L, 90_000L),
+            (result.Value.PaymentStatus, result.Value.OverpaidCents, result.Value.PreviousDebtPaidCents));
+        Assert.Equal((DecemberStart, new DateOnly(2026, 11, 27)), _invoices.LastPreviousDebt);
+    }
+
+    /// <summary>A dívida anterior soma o histórico do cartão: só é lida quando muda a resposta.</summary>
+    [Theory]
+    [InlineData("2026-12", 120_000)] // paga, sem passar do total
+    [InlineData("2026-12", 50_000)] // em parte
+    [InlineData("2027-01", 150_000)] // a aberta não tem situação
+    public async Task Rn9_the_older_debt_is_only_read_when_the_payment_passes_the_total(string month, long paid)
+    {
+        var card = ExampleCard(FakeUserContext.DefaultUserId);
+        _invoices.Period = (120_000, paid);
+
+        Assert.True((await Handler.HandleAsync(card.Id, month, default)).IsSuccess);
+
+        Assert.Null(_invoices.LastPreviousDebt);
+    }
+
+    [Fact]
+    public async Task Rn9_a_failure_reading_the_older_debt_is_returned()
+    {
+        var card = ExampleCard(FakeUserContext.DefaultUserId);
+        _invoices.Period = (0, 10_000);
+        _invoices.PreviousDebtError = CommonErrors.DatabaseUnavailable;
+
+        Assert.Equal(CommonErrors.DatabaseUnavailable, (await Handler.HandleAsync(card.Id, "2026-12", default)).Error);
+    }
+
     /// <summary>RN3: a aberta e as futuras não têm situação de pagamento.</summary>
     [Theory]
     [InlineData("2027-01")]
@@ -213,8 +253,8 @@ public class GetInvoiceHandlerTests
 
         var result = await Handler.HandleAsync(card.Id, month, default);
 
-        Assert.Equal((null, null, null),
-            (result.Value.PaymentStatus, result.Value.RemainingCents, result.Value.OverpaidCents));
+        Assert.Equal((null, null, null, null),
+            (result.Value.PaymentStatus, result.Value.RemainingCents, result.Value.OverpaidCents, result.Value.PreviousDebtPaidCents));
     }
 
     [Theory]
@@ -286,6 +326,19 @@ public class GetInvoiceHandlerTests
         public (DateOnly Start, DateOnly Closing, DateOnly NextClosing)? LastLines { get; private set; }
 
         public AppError? LinesError { get; set; }
+
+        public long PreviousDebt { get; set; }
+
+        public AppError? PreviousDebtError { get; set; }
+
+        public (DateOnly Start, DateOnly Closing)? LastPreviousDebt { get; private set; }
+
+        public Task<Result<long>> GetPreviousDebtAsync(
+            Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, CancellationToken cancellationToken)
+        {
+            LastPreviousDebt = (periodStart, closingDate);
+            return Task.FromResult(PreviousDebtError is { } error ? Result.Failure<long>(error) : Result.Success(PreviousDebt));
+        }
 
         public Task<Result<InvoiceLines>> GetLinesAsync(
             Guid userId, Guid cardId, DateOnly periodStart, DateOnly closingDate, DateOnly nextClosingDate,

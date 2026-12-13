@@ -17,20 +17,29 @@ public enum InvoicePaymentStatus
 }
 
 /// <param name="RemainingCents">O que falta pagar (RN4): total − pago, nunca abaixo de zero.</param>
-/// <param name="OverpaidCents">O que os pagamentos passaram do total; zero se não passaram.</param>
-public sealed record InvoicePayment(InvoicePaymentStatus Status, long RemainingCents, long OverpaidCents);
+/// <param name="OverpaidCents">O que os pagamentos passaram do total e da dívida anterior; zero se não passaram.</param>
+/// <param name="PreviousDebtPaidCents">A parte dos pagamentos que cobriu o que o cartão já devia antes desta fatura (RN9).</param>
+public sealed record InvoicePayment(
+    InvoicePaymentStatus Status, long RemainingCents, long OverpaidCents, long PreviousDebtPaidCents);
 
-/// <summary>Spec 025, RN2 a RN4. Regra pura: total e pago chegam já somados do banco (RN6).</summary>
+/// <summary>Spec 025, RN2 a RN4 e RN9. Regra pura: total, pago e dívida chegam já somados do banco (RN6).</summary>
 public static class InvoicePaymentRules
 {
+    /// <summary>Os pagamentos passam do total? Só então a dívida anterior muda a resposta (RN9).</summary>
+    public static bool Exceeds(long totalCents, long paidCents) => paidCents > Math.Max(totalCents, 0);
+
     /// <param name="totalCents">O total da fatura (spec 016, RN10).</param>
     /// <param name="paidCents">A soma dos pagamentos desta fatura (RN1).</param>
-    public static InvoicePayment Status(long totalCents, long paidCents)
+    /// <param name="previousDebtCents">O que o cartão já devia antes desta fatura (RN9); zero se nada devia.</param>
+    public static InvoicePayment Status(long totalCents, long paidCents, long previousDebtCents)
     {
         var due = Math.Max(totalCents, 0);
         var paid = Math.Max(paidCents, 0);
         var remaining = due - Math.Min(paid, due);
-        var overpaid = paid - Math.Min(paid, due);
+        var excess = paid - Math.Min(paid, due);
+        // Um total negativo (só estornos) já abateu parte da dívida anterior.
+        var previousDebt = Math.Max(previousDebtCents + Math.Min(totalCents, 0), 0);
+        var previousDebtPaid = Math.Min(excess, previousDebt);
 
         var status = (due, paid) switch
         {
@@ -40,6 +49,6 @@ public static class InvoicePaymentRules
             _ => InvoicePaymentStatus.Partial,
         };
 
-        return new InvoicePayment(status, remaining, overpaid);
+        return new InvoicePayment(status, remaining, excess - previousDebtPaid, previousDebtPaid);
     }
 }

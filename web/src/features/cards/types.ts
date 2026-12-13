@@ -26,8 +26,10 @@ export type Invoice = {
   paymentStatus: InvoicePaymentStatus | null;
   /** O que falta pagar (RN4), nunca negativo; null na aberta e nas futuras. */
   remainingCents: number | null;
-  /** O que os pagamentos passaram do total; null na aberta e nas futuras. */
+  /** O que os pagamentos passaram do total e da dívida anterior; null na aberta e nas futuras. */
   overpaidCents: number | null;
+  /** A parte dos pagamentos que cobriu o que o cartão já devia antes desta fatura (RN9); null idem. */
+  previousDebtPaidCents: number | null;
   creditLimitCents: number | null;
   availableCents: number | null;
   items: TransactionListItem[];
