@@ -125,6 +125,15 @@ function Done({
           Importar outro arquivo
         </button>
       </div>
+      {/* Spec 027: o extrato importado é onde o radar mais acha. */}
+      {outcome.imported > 0 ? (
+        <Link
+          to={ROUTES.subscriptions}
+          className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-foreground underline underline-offset-3 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Ver assinaturas que se repetem
+        </Link>
+      ) : null}
     </div>
   );
 }

@@ -6,6 +6,14 @@
 
 ## [Não lançado]
 
+### 2026-12-12 — O radar de assinaturas com extrato importado (spec 027, RN8) — feito, ainda não publicado
+#### Corrigido
+- **A tela "Assinaturas" reconhece a mesma cobrança quando o banco escreve data, hora ou código na descrição.** "COMPRA CARTAO 03/10 14:22 ACADEMIA X" e a de novembro eram nomes diferentes, e quem importava três meses de extrato via a lista vazia. Só a comparação mudou: a descrição guardada e a mostrada são as originais. Parcela importada ("PARC 03/10") continua de fora, e frase de banco sem nome ("BOLETO BANCARIO 8400123") não junta pagamentos.
+#### Adicionado
+- Link **"Ver assinaturas que se repetem"** na conclusão da importação, com teste e2e que importa um arquivo até lá.
+#### Segurança
+- Revisões `qa` e `security`: nada alto. Corrigido: descrições feitas de propósito levavam a consulta a 34 a 52 s com 100 mil lançamentos (agora até 10 s, L78); a consulta do radar tem tempo máximo de 10 s.
+
 ### 2026-12-12 — "Pagou a mais" que era dívida antiga (spec 025, RN9) — feito, ainda não publicado
 #### Corrigido
 - **A fatura fechada não chama mais de "a mais" o pagamento de uma dívida que o cartão já tinha.** Quem cadastrava o cartão já devendo (saldo inicial) e depois pagava essa fatura via "Nada a pagar · Pagou R$ X a mais". Agora lê "Pagou R$ X que o cartão já devia"; só o que passa também da dívida antiga é "a mais". O saldo e o disponível já estavam certos.

@@ -7,6 +7,14 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L78 — Expressão regular sobre texto do usuário se mede com texto hostil
+*2026-12-12 · ajuste da [spec 027](specs/027-radar-de-assinaturas/spec.md) (RN8)*
+
+- **O que aconteceu:** o radar comparava só o texto idêntico, e o extrato importado traz data e hora na descrição: a lista vinha vazia. Na correção, a primeira versão levou 5 a 10 s com 25 mil linhas; a segunda passou com nomes comuns, mas a revisão `security` a levou a 34 a 52 s com 100 mil descrições feitas de propósito. E "BOLETO BANCARIO 8400123" ainda juntava pagamentos de gente diferente.
+- **Por quê:** os testes da spec 027 só usavam nomes digitados à mão. Padrão montado por linha é recompilado a cada linha; uma expressão com 70 alternativas custa por palavra; e o Postgres adianta para antes do `group by` um filtro que só usa a chave do grupo. A lista de palavras de banco é de exclusão: o que faltar nela vira "nome".
+- **Como evitar:** expressão fixa, e lista de palavras comparada uma a uma (`<> all(array)`); filtro caro depois de uma CTE `materialized`; medir com texto hostil (só palavras da lista, só datas, só horas), não só com o comum; dar à consulta um tempo máximo próprio. Recurso que lê lançamentos é testado também com os que vêm da importação.
+- **Regra em:** `ChargeNameSql`, `SubscriptionRadarStore` e `SubscriptionRadarImportTests`.
+
 ## L77 — O saldo inicial do cartão também é dívida paga
 *2026-12-12 · correção da [spec 025](specs/025-fatura-paga/spec.md) (RN9)*
 

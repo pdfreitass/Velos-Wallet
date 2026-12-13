@@ -15,6 +15,12 @@ public static class RecurringExpenseRules
     /// <summary>RN2: o maior valor é no máximo 25 % maior que o menor.</summary>
     public const int MaxVariationPercent = 25;
 
+    /// <summary>RN8: o banco lança a compra até 7 dias depois da data escrita na descrição.</summary>
+    public const int PostingDelayDays = 7;
+
+    /// <summary>RN8: ou na véspera dela.</summary>
+    public const int PostingAdvanceDays = 1;
+
     /// <summary>RN7: no máximo 50 sugestões.</summary>
     public const int MaxItems = 50;
 

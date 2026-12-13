@@ -115,7 +115,8 @@ Ficam de fora (dependem do Pedro ou de terceiros): I2 (CNPJ e gateway), I3 (lice
 
 **Radar de assinaturas** ([spec 027](specs/027-radar-de-assinaturas/spec.md)), 2026-12-12:
 - feitos: a regra no domínio, a consulta, a API, a tela "Assinaturas" e o link no Início, a política v6, os testes (1067 na API com o banco local, 144 no front, 32 no layout) e as revisões `qa` e `security`; **no ar** desde 2026-12-12 (PR #67, sem migration);
-- falta: CA1 a CA5 no navegador.
+- extrato importado (RN8, 2026-12-12): data, hora e código na descrição não separam mais a mesma cobrança, e a conclusão da importação leva à tela. Feito e testado, falta publicar;
+- falta: CA1 a CA9 no navegador.
 
 **Fechamento N dias antes do vencimento** ([spec 026](specs/026-fechamento-antes-do-vencimento/spec.md)), 2026-12-12:
 - feitos: o calendário novo no domínio, a migration `0029`, a API, o seletor no formulário do cartão, os testes (1039+ na API com o banco local, 137+ no front) e as revisões `qa` e `security`; **no ar** desde 2026-12-12 (PR #67, migration `0029`);
