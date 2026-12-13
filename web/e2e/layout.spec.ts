@@ -381,3 +381,60 @@ for (const width of WIDTHS)
       ).toBeLessThanOrEqual(result.width);
     });
   }
+
+// Spec 027: a conclusão da importação só se vê depois de enviar e revisar um arquivo.
+for (const width of WIDTHS)
+  test(`a conclusão da importação leva ao radar e cabe em ${width} px`, async ({
+    page,
+  }) => {
+    const unknown: string[] = [];
+    await page.setViewportSize({ width, height: 812 });
+    await mockApi(page, unknown);
+    await page.route("**/api/imports/preview", (route) =>
+      route.fulfill({
+        json: {
+          format: "csv",
+          lines: [
+            {
+              importId: "csv:1",
+              date: "2026-12-03",
+              amountCents: 9990,
+              type: "expense",
+              description: LONG,
+              suggestedCategoryId: categories[0].id,
+              status: "new",
+              problem: null,
+            },
+          ],
+        },
+      }),
+    );
+    await page.route("**/api/imports", (route) =>
+      route.fulfill({ json: { imported: 1, skipped: 0 } }),
+    );
+
+    await page.goto("/transacoes/importar");
+    await page.locator("#import-account").click();
+    await page.getByRole("option", { name: accounts[0].name }).click();
+    await page.getByLabel("Arquivo do extrato").setInputFiles({
+      name: "extrato.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Data;Valor;Descrição\n"),
+    });
+    await page.locator("form button[type=submit]").click();
+    await page.getByRole("button", { name: "Importar 1 movimento" }).click();
+    await expect(page.getByText("1 movimento importado")).toBeVisible();
+
+    const result = await overflowing(page);
+    expect(result.found).toEqual([]);
+    expect(result.scrollWidth).toBeLessThanOrEqual(result.width);
+    await page.screenshot({ path: `test-results/conclusao-${width}.png` });
+
+    await page
+      .getByRole("link", { name: "Ver assinaturas que se repetem" })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Assinaturas" }),
+    ).toBeVisible();
+    expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
+  });

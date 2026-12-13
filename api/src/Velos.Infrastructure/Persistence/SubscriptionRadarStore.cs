@@ -8,45 +8,78 @@ using Velos.Domain.Subscriptions;
 namespace Velos.Infrastructure.Persistence;
 
 /// <summary>
-/// Spec 027, o radar de assinaturas. Uma consulta: as despesas da janela pelo índice (user_id, date), sem
-/// parcelas e com descrição (RN1); os grupos pela descrição normalizada que passam na RN2; a última
-/// cobrança de cada um (RN3), que já leva os meses do grupo (um segundo join entre CTEs ficava quadrático
-/// com a estatística velha, L76); a contagem e os totais por <c>over ()</c>, antes do <c>limit</c> (RN7).
+/// Spec 027, o radar de assinaturas. Uma consulta: as despesas da janela, sem parcelas e com descrição (RN1),
+/// com o texto normalizado e o nome limpo (RN8, <see cref="ChargeNameSql"/>); quem já passa na RN2 com o texto
+/// idêntico fica assim, e só o resto é agrupado pelo nome limpo. A última cobrança de cada grupo (RN3) volta
+/// pela chave primária. <c>groups</c> é <c>materialized</c> para o filtro do nome rodar só nos grupos que
+/// passaram: sem isso o Postgres o adianta para todas as linhas (L78). A contagem e os totais por
+/// <c>over ()</c>, antes do <c>limit</c> (RN7).
 /// </summary>
 internal sealed class SubscriptionRadarStore(UserDbSession session, ILogger<SubscriptionRadarStore> logger)
     : ISubscriptionRadarStore
 {
+    /// <summary>Uma tela não espera mais que isto; o estouro vira o 503 de sempre. Vale só nesta transação.</summary>
+    private const string MaxQueryTime = "10s";
+
     public Task<Result<RecurringExpenses>> FindRecurringAsync(
         Guid userId, RecurringWindow window, int maxItems, CancellationToken cancellationToken) =>
         StoreGuard.RunAsync(logger, "procurar assinaturas", async () =>
         {
             const int minMonths = RecurringExpenseRules.MinMonths;
             const int maxVariation = RecurringExpenseRules.MaxVariationPercent;
+            const int daysBefore = RecurringExpenseRules.PostingDelayDays;
+            const int daysAfter = RecurringExpenseRules.PostingAdvanceDays;
             var rows = await session.AsUserAsync(
-                (db, ct) => db.Database.SqlQuery<RadarRow>($"""
-                    with charges as (
-                      select t.id, lower(regexp_replace(btrim(t.description), '\s+', ' ', 'g')) as key,
-                             btrim(t.description) as description, t.amount_cents, t.date, t.created_at,
-                             t.category_id, t.account_id, date_trunc('month', t.date) as month
+                async (db, ct) =>
+                {
+                    await db.Database.ExecuteSqlAsync($"select set_config('statement_timeout', {MaxQueryTime}, true)", ct);
+                    return await db.Database.SqlQuery<RadarRow>($"""
+                    with days as (
+                      select d::date as date, array_agg(to_char(d - k * interval '1 day', 'DD/MM')) as near
+                      from generate_series({window.From}::date, {window.Until}::date, interval '1 day') d,
+                           generate_series(-{daysAfter}, {daysBefore}) k
+                      group by d
+                    ),
+                    charges as (
+                      select t.id, t.amount_cents, t.date, t.created_at, n.text,
+                             1 << (extract(month from age(date_trunc('month', t.date), {window.From}::date))::int) as month,
+                             btrim(regexp_replace(
+                               case when substring(c.text from {ChargeNameSql.DayMonth}) = any(days.near)
+                                    then replace(c.text, substring(c.text from {ChargeNameSql.DayMonth}), ' ')
+                                    else c.text end, '\s+', ' ', 'g')) as name
                       from public.transactions t
+                      join days on days.date = t.date
+                      cross join lateral (select lower(regexp_replace(btrim(t.description), '\s+', ' ', 'g')) as text offset 0) n
+                      cross join lateral (select regexp_replace(n.text, {ChargeNameSql.Noise}, ' ', 'g') as text offset 0) c
                       where t.user_id = {userId} and t.type = 'expense' and t.installment_group_id is null
                         and t.description is not null and btrim(t.description) <> ''
                         and t.date between {window.From} and {window.Until}
                     ),
-                    groups as (
-                      select key, count(distinct month)::int as months
+                    judged as (
+                      select *, bit_count((bit_or(month) over same)::bit(6)) >= {minMonths}
+                                and count(*) over same <= bit_count((bit_or(month) over same)::bit(6)) + 1
+                                and max(amount_cents) over same * 100 <= min(amount_cents) over same * (100 + {maxVariation})
+                                and max(date) over same >= {window.ActiveSince} as same_text
                       from charges
-                      group by key
-                      having count(distinct month) >= {minMonths}
-                         and count(*) <= count(distinct month) + 1
+                      window same as (partition by text)
+                    ),
+                    groups as materialized (
+                      select same_text, case when same_text then text else name end as key, bit_count(bit_or(month)::bit(6))::int as months,
+                             (array_agg(id order by date desc, created_at desc, id desc))[1] as last_id
+                      from judged
+                      group by 1, 2
+                      having bit_count(bit_or(month)::bit(6)) >= {minMonths}
+                         and count(*) <= bit_count(bit_or(month)::bit(6)) + 1
                          and max(amount_cents) * 100 <= min(amount_cents) * (100 + {maxVariation})
                          and max(date) >= {window.ActiveSince}
                     ),
                     latest as (
-                      select distinct on (c.key) g.months, c.description, c.amount_cents, c.date, c.category_id, c.account_id
-                      from charges c
-                      join groups g on g.key = c.key
-                      order by c.key, c.date desc, c.created_at desc, c.id desc
+                      select g.months, btrim(t.description) as description, t.amount_cents, t.date, t.category_id, t.account_id
+                      from groups g
+                      join public.transactions t on t.id = g.last_id and t.user_id = {userId}
+                      where g.same_text
+                         or (select sum(length(word)) from regexp_split_to_table(g.key, {ChargeNameSql.NotLetters}) word
+                             where word <> all({ChargeNameSql.BankWords})) >= {ChargeNameSql.MinNameLetters}
                     )
                     select l.description as "Description", cat.name as "CategoryName", a.name as "AccountName",
                            l.amount_cents as "AmountCents", (l.amount_cents * 12)::bigint as "YearlyCents",
@@ -59,7 +92,8 @@ internal sealed class SubscriptionRadarStore(UserDbSession session, ILogger<Subs
                     left join public.accounts a on a.id = l.account_id and a.user_id = {userId}
                     order by l.amount_cents desc, l.description
                     limit {maxItems}
-                    """).ToListAsync(ct),
+                    """).ToListAsync(ct);
+                },
                 cancellationToken);
 
             var items = rows
