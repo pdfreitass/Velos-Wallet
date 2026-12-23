@@ -67,7 +67,7 @@ internal sealed class StatementImportStore(UserDbSession session, ILogger<Statem
         StoreGuard.RunAsync(logger, "sugerir categorias da importação", () =>
             session.AsUserAsync(async (db, ct) =>
             {
-                // Mesma normalização do CategoryHints.Normalize: minúsculas e espaços repetidos viram um.
+                // Mesma normalização do BankDescription.Normalize: minúsculas e espaços repetidos viram um.
                 var byDescription = await db.Database.SqlQuery<HintRow>($"""
                     select type::text as "Type", description as "Description", category_id as "CategoryId"
                     from (
@@ -83,22 +83,7 @@ internal sealed class StatementImportStore(UserDbSession session, ILogger<Statem
                     limit {MaxHints}
                     """).ToListAsync(ct);
 
-                var lastByType = await db.Database.SqlQuery<HintRow>($"""
-                    select distinct on (type) type::text as "Type", null::text as "Description", category_id as "CategoryId"
-                    from public.transactions
-                    where user_id = {userId} and type <> 'transfer' and category_id is not null
-                    order by type, date desc, created_at desc
-                    """).ToListAsync(ct);
-
-                // TryAdd: se o SQL e o C# normalizarem um caractere raro de jeito diferente, duas linhas
-                // podem dar a mesma chave; fica a primeira (a mais recente), sem derrubar a tela.
-                var hints = new Dictionary<(TransactionType, string), Guid>();
-                foreach (var h in byDescription)
-                {
-                    hints.TryAdd((PgEnums.ToTransactionType(h.Type), CategoryHints.Normalize(h.Description)), h.CategoryId);
-                }
-
-                return new CategoryHints(hints, lastByType.ToDictionary(h => PgEnums.ToTransactionType(h.Type), h => h.CategoryId));
+                return new CategoryHints(byDescription.Select(h => new CategoryHint(PgEnums.ToTransactionType(h.Type), h.Description, h.CategoryId)));
             }, cancellationToken));
 
     public Task<Result<int>> ImportAsync(
@@ -133,5 +118,5 @@ internal sealed class StatementImportStore(UserDbSession session, ILogger<Statem
 
     private sealed record MovementRow(DateOnly Date, long AmountCents, string Type);
 
-    private sealed record HintRow(string Type, string? Description, Guid CategoryId);
+    private sealed record HintRow(string Type, string Description, Guid CategoryId);
 }

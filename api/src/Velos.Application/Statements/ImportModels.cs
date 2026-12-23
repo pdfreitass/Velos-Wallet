@@ -19,13 +19,17 @@ public enum ImportLineStatus
     Invalid,
 }
 
-/// <summary>Uma linha da revisão. O valor é positivo; o sentido está em <see cref="Type"/>.</summary>
+/// <summary>
+/// Uma linha da revisão. O valor é positivo; o sentido está em <see cref="Type"/>. O <see cref="NameKey"/>
+/// junta as linhas do mesmo nome (RN9); é nulo quando a descrição só tem palavras de banco.
+/// </summary>
 public sealed record ImportPreviewLine(
     string ImportId,
     DateOnly Date,
     long AmountCents,
     TransactionType Type,
     string? Description,
+    string? NameKey,
     Guid? SuggestedCategoryId,
     ImportLineStatus Status,
     string? Problem);
@@ -42,26 +46,37 @@ public sealed record ImportRow(
 /// <summary>Uma transação que já existe na conta, para a RN5.</summary>
 public sealed record ExistingMovement(DateOnly Date, long AmountCents, TransactionType Type);
 
+/// <summary>Uma descrição já categorizada pela pessoa, para a RN6.</summary>
+public sealed record CategoryHint(TransactionType Type, string Description, Guid CategoryId);
+
 /// <summary>
-/// RN6: categoria mais recente por tipo e descrição normalizada, e a última usada de cada tipo.
+/// RN6: a categoria mais recente da mesma descrição e, se não houver, do mesmo nome limpo. Loja nunca
+/// vista fica sem sugestão: preencher com a última usada gravava a categoria errada sem ninguém ver.
 /// </summary>
-public sealed record CategoryHints(
-    IReadOnlyDictionary<(TransactionType Type, string Description), Guid> ByDescription,
-    IReadOnlyDictionary<TransactionType, Guid> LastByType)
+public sealed class CategoryHints
 {
-    public static readonly CategoryHints None = new(
-        new Dictionary<(TransactionType, string), Guid>(), new Dictionary<TransactionType, Guid>());
+    public static readonly CategoryHints None = new([]);
+
+    private readonly Dictionary<(TransactionType, string), Guid> _byText = [];
+    private readonly Dictionary<(TransactionType, string), Guid> _byName = [];
+
+    /// <param name="recentFirst">O histórico da pessoa, do mais recente para o mais antigo.</param>
+    public CategoryHints(IEnumerable<CategoryHint> recentFirst)
+    {
+        ArgumentNullException.ThrowIfNull(recentFirst);
+        foreach (var hint in recentFirst)
+        {
+            // TryAdd: fica a primeira, que é a mais recente.
+            _byText.TryAdd((hint.Type, BankDescription.Normalize(hint.Description)), hint.CategoryId);
+            if (BankDescription.Name(hint.Description) is { } name) _byName.TryAdd((hint.Type, name), hint.CategoryId);
+        }
+    }
 
     public Guid? Suggest(TransactionType type, string? description)
     {
-        var key = Normalize(description);
-        if (key.Length > 0 && ByDescription.TryGetValue((type, key), out var byDescription)) return byDescription;
-        return LastByType.TryGetValue(type, out var last) ? last : null;
+        if (_byText.TryGetValue((type, BankDescription.Normalize(description)), out var same)) return same;
+        return BankDescription.Name(description) is { } name && _byName.TryGetValue((type, name), out var similar) ? similar : null;
     }
-
-    /// <summary>Igual ao SQL do store: minúsculas, espaços repetidos viram um, pontas sem espaço.</summary>
-    public static string Normalize(string? description) =>
-        description is null ? "" : string.Join(' ', description.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }
 
 /// <summary>RN10 da spec 004 para a importação: a conta e as categorias, só entre as do usuário.</summary>

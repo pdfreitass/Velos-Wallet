@@ -11,7 +11,40 @@ export function toReviewLines(lines: ImportPreviewLine[]): ReviewLine[] {
     ...line,
     selected: line.status === "new",
     categoryId: line.suggestedCategoryId,
+    chosen: false,
   }));
+}
+
+/**
+ * RN9: a categoria escolhida numa linha vale para as outras do mesmo nome e tipo que a pessoa ainda
+ * não mudou. `others` conta as que mudaram de fato, fora a própria.
+ */
+export function chooseCategory(
+  lines: ReviewLine[],
+  importId: string,
+  categoryId: string | null,
+): { lines: ReviewLine[]; others: number } {
+  const source = lines.find((line) => line.importId === importId);
+  if (!source) return { lines, others: 0 };
+
+  const follows = (line: ReviewLine) =>
+    categoryId !== null &&
+    source.nameKey !== null &&
+    line.nameKey === source.nameKey &&
+    line.type === source.type &&
+    line.importId !== importId &&
+    !line.chosen &&
+    canSelect(line) &&
+    line.categoryId !== categoryId;
+
+  return {
+    others: lines.filter(follows).length,
+    lines: lines.map((line) => {
+      if (line.importId === importId)
+        return { ...line, categoryId, chosen: true };
+      return follows(line) ? { ...line, categoryId } : line;
+    }),
+  };
 }
 
 export type ReviewSummary = {

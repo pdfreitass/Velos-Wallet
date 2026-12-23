@@ -6,7 +6,18 @@
 
 ## [Não lançado]
 
-### 2026-12-12 — O radar de assinaturas com extrato importado (spec 027, RN8) — feito, ainda não publicado
+### 2026-12-13 — A categoria certa ao importar o extrato (spec 015, RN6 e RN9) — feito, ainda não publicado
+#### Corrigido
+- **Loja nunca vista vem sem categoria, e não com a última usada.** A importação preenchia com a última categoria, sem aviso: a academia podia entrar em Transporte, e os gráficos e alertas ficavam errados.
+- **A mesma loja é reconhecida com outra data, hora, código ou número de parcela na descrição.**
+#### Adicionado
+- **Escolher uma vez por loja:** a categoria escolhida numa linha vale para as outras do mesmo nome no arquivo, com um aviso; o que a pessoa mudou à mão não é alterado.
+#### Alterado
+- `POST /api/imports/preview`: cada linha traz `nameKey` (ou `null`), e `suggestedCategoryId` vem `null` na loja nunca vista. Sem migration.
+- O radar de assinaturas usa a mesma lista de palavras de banco, agora maior ("liquidação", "estorno", "entre contas"…).
+- O teste e2e de layout usa só nomes e valores inventados.
+
+### 2026-12-12 — O radar de assinaturas com extrato importado (spec 027, RN8) — no ar (PR #70)
 #### Corrigido
 - **A tela "Assinaturas" reconhece a mesma cobrança quando o banco escreve data, hora ou código na descrição.** "COMPRA CARTAO 03/10 14:22 ACADEMIA X" e a de novembro eram nomes diferentes, e quem importava três meses de extrato via a lista vazia. Só a comparação mudou: a descrição guardada e a mostrada são as originais. Parcela importada ("PARC 03/10") continua de fora, e frase de banco sem nome ("BOLETO BANCARIO 8400123") não junta pagamentos.
 #### Adicionado
@@ -14,7 +25,7 @@
 #### Segurança
 - Revisões `qa` e `security`: nada alto. Corrigido: descrições feitas de propósito levavam a consulta a 34 a 52 s com 100 mil lançamentos (agora até 10 s, L78); a consulta do radar tem tempo máximo de 10 s.
 
-### 2026-12-12 — "Pagou a mais" que era dívida antiga (spec 025, RN9) — feito, ainda não publicado
+### 2026-12-12 — "Pagou a mais" que era dívida antiga (spec 025, RN9) — no ar (PRs #69 e #70)
 #### Corrigido
 - **A fatura fechada não chama mais de "a mais" o pagamento de uma dívida que o cartão já tinha.** Quem cadastrava o cartão já devendo (saldo inicial) e depois pagava essa fatura via "Nada a pagar · Pagou R$ X a mais". Agora lê "Pagou R$ X que o cartão já devia"; só o que passa também da dívida antiga é "a mais". O saldo e o disponível já estavam certos.
 #### Alterado

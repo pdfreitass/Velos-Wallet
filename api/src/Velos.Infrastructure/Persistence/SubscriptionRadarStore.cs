@@ -4,6 +4,7 @@ using Velos.Application.Abstractions;
 using Velos.Application.Common;
 using Velos.Application.Subscriptions;
 using Velos.Domain.Subscriptions;
+using Velos.Domain.Transactions;
 
 namespace Velos.Infrastructure.Persistence;
 
@@ -29,6 +30,7 @@ internal sealed class SubscriptionRadarStore(UserDbSession session, ILogger<Subs
             const int maxVariation = RecurringExpenseRules.MaxVariationPercent;
             const int daysBefore = RecurringExpenseRules.PostingDelayDays;
             const int daysAfter = RecurringExpenseRules.PostingAdvanceDays;
+            var bankWords = BankDescription.BankWords.ToArray();
             var rows = await session.AsUserAsync(
                 async (db, ct) =>
                 {
@@ -79,7 +81,7 @@ internal sealed class SubscriptionRadarStore(UserDbSession session, ILogger<Subs
                       join public.transactions t on t.id = g.last_id and t.user_id = {userId}
                       where g.same_text
                          or (select sum(length(word)) from regexp_split_to_table(g.key, {ChargeNameSql.NotLetters}) word
-                             where word <> all({ChargeNameSql.BankWords})) >= {ChargeNameSql.MinNameLetters}
+                             where word <> all({bankWords})) >= {BankDescription.MinNameLetters}
                     )
                     select l.description as "Description", cat.name as "CategoryName", a.name as "AccountName",
                            l.amount_cents as "AmountCents", (l.amount_cents * 12)::bigint as "YearlyCents",

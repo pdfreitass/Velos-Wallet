@@ -17,31 +17,4 @@ internal static class ChargeNameSql
 
     /// <summary>O que separa uma palavra da outra: tudo o que não é letra.</summary>
     public const string NotLetters = "[^a-zà-ÿ]+";
-
-    /// <summary>Sobrou um nome: pelo menos duas letras fora das <see cref="BankWords"/>.</summary>
-    public const int MinNameLetters = 2;
-
-    /// <summary>
-    /// Palavras de banco: sozinhas não são o nome de ninguém. Comparadas uma a uma, e não numa expressão só:
-    /// com 70 alternativas, um texto feito de propósito levava a consulta a 50 s (L78).
-    /// </summary>
-    public static readonly string[] BankWords =
-    [
-        // O movimento.
-        "compra", "compras", "cartao", "cartão", "debito", "débito", "credito", "crédito", "deb", "cred", "pix", "ted", "doc", "tef",
-        "transf", "transferencia", "transferência", "pagamento", "pagto", "pgto", "pag", "boleto", "titulo", "título", "tit",
-        "cobranca", "cobrança", "saque", "fatura", "lancamento", "lançamento", "operacao", "operação", "transacao", "transação",
-        "parc", "parcela", "parcelado", "parcelada", "vista", "avista",
-        // O estado dele.
-        "enviado", "enviada", "recebido", "recebida", "pago", "paga", "efetuado", "efetuada", "realizado", "realizada",
-        "aprovado", "aprovada", "agendado", "agendada", "autorizado", "autorizada", "autorizacao", "autorização",
-        "automatico", "automático", "automatica", "automática", "autom", "aut",
-        // Meio e identificação.
-        "qr", "qrs", "qrcode", "code", "estatico", "estático", "dinamico", "dinâmico", "chave", "eletronico", "eletrônico",
-        "eletronica", "eletrônica", "internet", "online", "visa", "electron", "master", "mastercard", "maestro", "elo",
-        "banco", "bco", "bancario", "bancário", "bancaria", "bancária", "conta", "ag", "agencia", "agência", "mc",
-        "codigo", "código", "cod", "nr", "num", "numero", "número", "ref", "id", "nsu", "cpf", "cnpj", "data", "dia", "hora",
-        // As que ligam.
-        "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas", "para", "por", "pelo", "pela", "com", "via", "ao", "as", "às",
-    ];
 }

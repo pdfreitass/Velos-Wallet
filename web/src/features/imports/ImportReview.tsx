@@ -10,7 +10,13 @@ import { formatDate } from "@/lib/utils/date";
 import { useConfirmImport } from "./api";
 import { ImportCategorySelect } from "./ImportCategorySelect";
 import { importErrorMessage } from "./import-error";
-import { canSelect, summarize, toConfirmLines, toReviewLines } from "./review";
+import {
+  canSelect,
+  chooseCategory,
+  summarize,
+  toConfirmLines,
+  toReviewLines,
+} from "./review";
 import type {
   ImportLineStatus,
   ImportOutcome,
@@ -44,6 +50,10 @@ export function ImportReview({
   const [lines, setLines] = useState<ReviewLine[]>(() =>
     toReviewLines(preview.lines),
   );
+  const [spread, setSpread] = useState<{
+    importId: string;
+    text: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const confirm = useConfirmImport();
   const summary = useMemo(() => summarize(lines), [lines]);
@@ -53,6 +63,17 @@ export function ImportReview({
       current.map((line) =>
         line.importId === importId ? { ...line, ...change } : line,
       ),
+    );
+  }
+
+  function choose(importId: string, categoryId: string | null) {
+    const next = chooseCategory(lines, importId, categoryId);
+    setLines(next.lines);
+    const name = categories.find((c) => c.id === categoryId)?.name;
+    setSpread(
+      next.others > 0 && name
+        ? { importId, text: spreadText(name, next.others) }
+        : null,
     );
   }
 
@@ -116,13 +137,20 @@ export function ImportReview({
         </div>
       </div>
 
+      {/* Sempre na página, para o leitor de tela anunciar quando o texto muda. */}
+      <p role="status" className="sr-only">
+        {spread?.text}
+      </p>
+
       <ul className="space-y-3">
         {lines.map((line) => (
           <ReviewRow
             key={line.importId}
             line={line}
             categories={categories}
-            onChange={(change) => update(line.importId, change)}
+            notice={spread?.importId === line.importId ? spread.text : null}
+            onSelect={(selected) => update(line.importId, { selected })}
+            onChoose={(categoryId) => choose(line.importId, categoryId)}
           />
         ))}
       </ul>
@@ -130,14 +158,24 @@ export function ImportReview({
   );
 }
 
+/** RN9. Com o nome da categoria: trocar de novo muda o texto, e o leitor de tela volta a anunciar. */
+function spreadText(category: string, others: number) {
+  return `${category}: aplicada a mais ${others} ${others === 1 ? "movimento" : "movimentos"} com o mesmo nome.`;
+}
+
 function ReviewRow({
   line,
   categories,
-  onChange,
+  notice,
+  onSelect,
+  onChoose,
 }: {
   line: ReviewLine;
   categories: Category[];
-  onChange: (change: Partial<ReviewLine>) => void;
+  /** O que a última escolha feita aqui mudou nas outras linhas. */
+  notice: string | null;
+  onSelect: (selected: boolean) => void;
+  onChoose: (categoryId: string | null) => void;
 }) {
   const selectable = canSelect(line);
   const isIncome = line.type === "income";
@@ -154,9 +192,7 @@ function ReviewRow({
         <Checkbox
           checked={line.selected}
           disabled={!selectable}
-          onCheckedChange={(checked) =>
-            onChange({ selected: checked === true })
-          }
+          onCheckedChange={(checked) => onSelect(checked === true)}
           aria-labelledby={labelId}
           className="mt-1"
         />
@@ -189,9 +225,14 @@ function ReviewRow({
               type={line.type}
               categories={categories}
               value={line.categoryId}
-              onChange={(categoryId) => onChange({ categoryId })}
+              onChange={onChoose}
               invalid={line.selected && !line.categoryId}
             />
+          ) : null}
+          {notice ? (
+            <p className="text-sm text-muted-foreground" aria-hidden="true">
+              {notice}
+            </p>
           ) : null}
         </div>
       </div>

@@ -67,7 +67,8 @@ public sealed class PreviewImportHandler(IUserContext user, IStatementImportStor
                     : (ImportLineStatus.New, null);
 
         return new ImportPreviewLine(
-            line.ImportId, line.Date, amount, type, description, hints.Suggest(type, description), status, problem);
+            line.ImportId, line.Date, amount, type, description, BankDescription.Name(description),
+            hints.Suggest(type, description), status, problem);
     }
 
     private static Result<byte[]> Decode(string? base64)

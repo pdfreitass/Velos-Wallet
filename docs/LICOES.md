@@ -7,6 +7,14 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L79 — Palpite sem aviso é pior que campo vazio
+*2026-12-13 · ajuste da [spec 015](specs/015-importacao-de-extrato/spec.md) (RN6, RN9)*
+
+- **O que aconteceu:** a importação preenchia a categoria de uma loja desconhecida com a última usada. A tela parecia pronta, e a pessoa gravava errado sem perceber. A descrição do problema também saiu errada na primeira conversa ("vem vazio"), porque foi feita de memória.
+- **Por quê:** o palpite poupava um toque no lançamento manual, em que a pessoa olha o campo; numa lista de 80 linhas, ninguém olha. E o histórico só casava a descrição idêntica, que muda todo mês.
+- **Como evitar:** sugestão só com motivo; sem motivo, campo vazio que pede a escolha. Para a escolha não cansar, ela vale para todos os iguais, com aviso. Provar o comportamento atual com um teste antes de descrever o problema. Lista de palavras de banco se testa com frases de vários bancos e com acento decomposto.
+- **Regra em:** `BankDescription`, `CategoryHints` e `chooseCategory` (`review.ts`).
+
 ## L78 — Expressão regular sobre texto do usuário se mede com texto hostil
 *2026-12-12 · ajuste da [spec 027](specs/027-radar-de-assinaturas/spec.md) (RN8)*
 
