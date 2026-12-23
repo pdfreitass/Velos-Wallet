@@ -9,7 +9,8 @@ namespace Velos.Infrastructure.IntegrationTests;
 /// </summary>
 internal static class DbRules
 {
-    public static async Task InUserTransactionAsync(Func<Sql, Task> body)
+    /// <param name="commit">Só para testes com duas conexões, que limpam os próprios dados.</param>
+    public static async Task InUserTransactionAsync(Func<Sql, Task> body, bool commit = false)
     {
         var userId = TestDatabase.TestUserId!.Value;
         await using var connection = new NpgsqlConnection(TestDatabase.ConnectionString);
@@ -23,13 +24,19 @@ internal static class DbRules
             await setup.ExecuteNonQueryAsync();
         }
 
+        var committed = false;
         try
         {
             await body(new Sql(connection, transaction, userId));
+            if (commit)
+            {
+                await transaction.CommitAsync();
+                committed = true;
+            }
         }
         finally
         {
-            await transaction.RollbackAsync();
+            if (!committed) await transaction.RollbackAsync();
         }
     }
 

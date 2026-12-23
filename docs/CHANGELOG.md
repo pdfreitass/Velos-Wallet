@@ -6,7 +6,17 @@
 
 ## [Não lançado]
 
-### 2026-12-13 — A categoria certa ao importar o extrato (spec 015, RN6 e RN9) — feito, ainda não publicado
+### 2026-12-23 — Limite de gasto por categoria, parte (a) (spec 029, ADR 0032) — falta publicar
+#### Adicionado
+- **Tela "Limites de gasto"** (link em Categorias e no Início): quanto gastar por mês em cada categoria de despesa, quanto já foi e quanto resta. A média dos últimos 3 meses aparece como sugestão e nunca é gravada sozinha.
+- **Bloco "Limites do mês" no Início**, com as 3 categorias mais perto do limite, só no mês corrente.
+- `GET /api/limits`, `PUT` e `DELETE /api/categories/{id}/limit`, fechadas à chave de acesso.
+- Migration `0030`: o limite na categoria, o registro dos avisos enviados e a função que os escolhe. Só acrescenta; os avisos em si vêm na parte (b).
+- Token de cor `--warning` (âmbar), com o contraste medido nos dois temas.
+#### Alterado
+- A exportação de dados traz o limite e os avisos de limite. Política de privacidade, versão 7.
+
+### 2026-12-13 — A categoria certa ao importar o extrato (spec 015, RN6 e RN9) — no ar desde 2026-12-23 (PR #77)
 #### Corrigido
 - **Loja nunca vista vem sem categoria, e não com a última usada.** A importação preenchia com a última categoria, sem aviso: a academia podia entrar em Transporte, e os gráficos e alertas ficavam errados.
 - **A mesma loja é reconhecida com outra data, hora, código ou número de parcela na descrição.**

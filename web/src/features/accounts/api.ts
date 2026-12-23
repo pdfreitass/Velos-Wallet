@@ -75,6 +75,7 @@ export function useDeleteAccount(id: string) {
         queryClient.invalidateQueries({ queryKey: accountsKey, predicate: (query) => query.queryKey[1] !== id }),
         queryClient.invalidateQueries({ queryKey: ["transactions"] }),
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["limits"] }),
       ]);
     },
   });

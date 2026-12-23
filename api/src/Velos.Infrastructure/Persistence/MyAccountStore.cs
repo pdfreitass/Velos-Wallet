@@ -50,6 +50,9 @@ internal sealed class MyAccountStore(UserDbSession session, ILogger<MyAccountSto
                       -- Spec 024 (b): qual aviso saiu de cada meta, e quando (L68).
                       'avisos_de_meta', (select coalesce(jsonb_agg(to_jsonb(n) - 'user_id' order by n.sent_on, n.kind), '[]')
                                          from public.goal_notices n where n.user_id = (select auth.uid())),
+                      -- Spec 029: qual aviso de limite saiu de cada categoria, e quando (L68).
+                      'avisos_de_limite', (select coalesce(jsonb_agg(to_jsonb(l) - 'user_id' order by l.sent_on, l.kind), '[]')
+                                           from public.category_limit_notices l where l.user_id = (select auth.uid())),
                       'notificacoes', (select to_jsonb(r) - 'user_id' from public.reminder_settings r
                                        where r.user_id = (select auth.uid())),
                       'aparelhos_com_notificacao', (select coalesce(jsonb_agg(

@@ -42,7 +42,12 @@ export function useCreateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: NewCategoryRequest) => api<{ id: string }>("/api/categories", { method: "POST", body }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: categoriesKey }),
+    // Uma categoria nova também aparece na tela Limites (spec 029).
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: categoriesKey }),
+        queryClient.invalidateQueries({ queryKey: ["limits"] }),
+      ]),
   });
 }
 

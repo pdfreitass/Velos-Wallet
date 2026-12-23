@@ -80,6 +80,10 @@ public static class DependencyInjection
 
         services.AddScoped<GetSimulationBaseHandler>();
 
+        services.AddScoped<Limits.GetMonthLimitsHandler>();
+        services.AddScoped<Limits.SetCategoryLimitHandler>();
+        services.AddScoped<Limits.RemoveCategoryLimitHandler>();
+
         services.AddScoped<ListGoalsHandler>();
         services.AddScoped<GetGoalHandler>();
         services.AddScoped<CreateGoalHandler>();

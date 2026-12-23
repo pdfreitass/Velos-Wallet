@@ -268,7 +268,7 @@ Firmes e quietos: cor sólida, sem sombra, um leve afundar de 1 px ao clicar.
 ### Barras de progresso (metas e limites)
 A cor de uma barra **não depende da porcentagem**, e sim de o objetivo ser **atingir** ou **limitar**. O mesmo componente segue duas regras:
 - **Atingir** (meta de economia, aportes): `muted` em zero, `primary` em progresso, `income` ao atingir.
-- **Limitar** (teto de gastos, se um dia existir): `income` longe do teto, âmbar ao se aproximar (token ainda não existe: criar e medir o contraste junto), `expense` ao ultrapassar.
+- **Limitar** (limite de gasto por categoria): `income` longe do teto, `warning` (âmbar) a partir de 80%, `expense` ao ultrapassar (spec 029).
 - **Texto, não porcentagem:** o rótulo é `X de Y` (`600,00 de 700,00`), que diz quanto ainda falta; a porcentagem, se aparecer, é secundária.
 - **Nunca só a cor:** toda barra tem texto de estado ("Faltam R$ 100,00", "Meta atingida", "R$ 50,00 acima do limite"); a barra em si é `aria-hidden`.
 - Trilho em `muted`, preenchimento totalmente redondo.

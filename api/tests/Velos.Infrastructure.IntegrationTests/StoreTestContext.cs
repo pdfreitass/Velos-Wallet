@@ -24,12 +24,15 @@ internal sealed class StoreTestContext : IAsyncDisposable
         Dashboard = new DashboardStore(Session, NullLogger<DashboardStore>.Instance);
         Goals = new GoalStore(Session, NullLogger<GoalStore>.Instance);
         Simulation = new SimulationStore(Session, NullLogger<SimulationStore>.Instance);
+        Limits = new CategoryLimitStore(Session, NullLogger<CategoryLimitStore>.Instance);
         Imports = new StatementImportStore(Session, NullLogger<StatementImportStore>.Instance);
         Invoices = new InvoiceStore(Session, NullLogger<InvoiceStore>.Instance);
         Subscriptions = new SubscriptionRadarStore(Session, NullLogger<SubscriptionRadarStore>.Instance);
     }
 
     public ISubscriptionRadarStore Subscriptions { get; }
+
+    public ICategoryLimitStore Limits { get; }
 
     public IInvoiceStore Invoices { get; }
 

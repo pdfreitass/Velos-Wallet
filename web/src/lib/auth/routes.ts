@@ -26,6 +26,8 @@ export const ROUTES = {
   weekSummary: "/resumo/semana",
   /** Spec 027: o radar de assinaturas (só sugere). */
   subscriptions: "/assinaturas",
+  /** Spec 029: limite de gasto por categoria (link em Categorias e no Início). */
+  limits: "/limites",
   /** Spec 012. Aceita `?categoria=<id>` para abrir já numa categoria. */
   simulation: "/simular",
   /** Specs 018 e 020: a página Notificações, sem item no menu (link na tela de Contas). */

@@ -120,6 +120,10 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/pages/SubscriptionsPage").then((m) => ({ Component: m.SubscriptionsPage })),
               },
               {
+                path: "/limites",
+                lazy: () => import("@/pages/LimitsPage").then((m) => ({ Component: m.LimitsPage })),
+              },
+              {
                 path: "/simular",
                 lazy: () => import("@/pages/SimulationPage").then((m) => ({ Component: m.SimulationPage })),
               },
