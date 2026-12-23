@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<ISubscriptionRadarStore, SubscriptionRadarStore>();
         services.AddScoped<IGoalStore, GoalStore>();
         services.AddScoped<ISimulationStore, SimulationStore>();
+        services.AddScoped<ICategoryLimitStore, CategoryLimitStore>();
         services.AddScoped<IStatementImportStore, StatementImportStore>();
         services.AddScoped<IDatabaseHealth, DatabaseHealth>();
         services.AddScoped<IReminderStore, ReminderStore>();

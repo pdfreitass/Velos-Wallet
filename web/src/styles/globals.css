@@ -16,6 +16,7 @@
 @theme inline {
   --color-income: var(--income);
   --color-expense: var(--expense);
+  --color-warning: var(--warning);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   /* Geist servida pelo @fontsource-variable/geist (antes vinha do next/font). */
@@ -104,6 +105,8 @@
      componentes acrescentam sinal e icone. */
   --income: #197A50;                  /* 4.65:1 sobre o fundo */
   --expense: #C1393E;                 /* 4.68:1 sobre o fundo */
+  /* Perto de um limite de gasto (spec 029). Texto e barra, sempre com o texto da situação. */
+  --warning: #8F5A00;                 /* 5.05:1 sobre o fundo, 5.40:1 sobre o card, 4.64:1 sobre o muted */
   /* Categorias do grafico: categoricas e distinguiveis, ancoradas no verde.
      Podem ser afinadas na Etapa 6, quando o grafico existir. */
   --chart-1: #197A50;
@@ -165,6 +168,7 @@
   --ring: #2ED38C;                    /* 7.57:1 sobre o fundo */
   --income: #2ED38C;                  /* 7.57:1 sobre o fundo */
   --expense: #F08084;                 /* 5.69:1 sobre o fundo, 4.68:1 sobre o card (antes #E96368) */
+  --warning: #FBBF24;                 /* 8.80:1 sobre o fundo, 7.24:1 sobre o card, 6.21:1 sobre o muted */
   --chart-1: #2ED38C;
   --chart-2: #22D3EE;
   --chart-3: #FBBF24;

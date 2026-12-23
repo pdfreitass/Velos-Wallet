@@ -39,7 +39,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
           </li>
           <li>
             <strong>O que você digita:</strong> contas (apelido, tipo, saldo inicial e, no cartão, limite e dias de
-            fechamento e vencimento), categorias, movimentações (valor, data, tipo, conta, categoria, descrição e
+            fechamento e vencimento), categorias (e o limite de gasto por mês, se você definir um), movimentações (valor, data, tipo, conta, categoria, descrição e
             parcelas), metas e aportes.
           </li>
           <li>
@@ -59,6 +59,10 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
             <strong>Tela Assinaturas:</strong> quando você a abre, o app procura, nas suas despesas dos últimos 6 meses,
             as que se repetem com o mesmo nome e quase o mesmo valor. A conta é feita na hora, só para mostrar a você, e
             o resultado não é guardado.
+          </li>
+          <li>
+            <strong>Limites de gasto:</strong> o app compara, na hora, as despesas do mês com o limite de cada categoria e
+            mostra a média dos 3 meses anteriores como sugestão. Fica guardado só o limite que você salvar.
           </li>
           <li>
             <strong>Chaves de acesso, se você gerar:</strong> o nome que você deu, os 4 últimos caracteres, a validade e

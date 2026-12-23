@@ -188,6 +188,63 @@ const API: Record<string, unknown> = {
     from: "2026-07-01",
     until: "2026-12-12",
   },
+  // Spec 029: os três estados, com o maior valor possível, e uma categoria sem limite.
+  "/api/limits": {
+    month: MONTH,
+    items: [
+      {
+        categoryId: "c1",
+        name: categories[0].name,
+        color: "#E8833A",
+        icon: categories[0].icon,
+        spentCents: 99999999999,
+        limit: {
+          limitCents: 50000,
+          remainingCents: 0,
+          excessCents: 99999949999,
+          status: "over",
+        },
+        suggestionCents: 123456789,
+      },
+      {
+        categoryId: "c2",
+        name: categories[1].name,
+        color: "#2A75F5",
+        icon: categories[1].icon,
+        spentCents: 99999999998,
+        limit: {
+          limitCents: 99999999999,
+          remainingCents: 1,
+          excessCents: 0,
+          status: "near",
+        },
+        suggestionCents: null,
+      },
+      {
+        categoryId: "c4",
+        name: "Transporte",
+        color: "#7C5CF5",
+        icon: "car",
+        spentCents: 12345,
+        limit: {
+          limitCents: 50000,
+          remainingCents: 37655,
+          excessCents: 0,
+          status: "within",
+        },
+        suggestionCents: 30000,
+      },
+      {
+        categoryId: "c5",
+        name: "Farmácia, exames e consultas",
+        color: "#DD4150",
+        icon: "heart-pulse",
+        spentCents: 99999999999,
+        limit: null,
+        suggestionCents: 45678,
+      },
+    ],
+  },
   "/api/dashboard/week": {
     start: "2026-11-30",
     end: "2026-12-06",
@@ -291,6 +348,7 @@ const PAGES = [
   "/notificacoes",
   "/resumo/semana",
   "/assinaturas",
+  "/limites",
 ];
 
 async function mockApi(page: Page, unknown: string[]) {
@@ -446,5 +504,73 @@ for (const width of WIDTHS)
     await expect(
       page.getByRole("heading", { level: 1, name: "Assinaturas" }),
     ).toBeVisible();
+    expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
+  });
+
+// Spec 029: a média só preenche o campo; grava quem toca em "Salvar limite" (RN5, CA4).
+for (const width of WIDTHS)
+  test(`definir um limite com a média, e tirar outro, cabe em ${width} px`, async ({
+    page,
+  }) => {
+    const unknown: string[] = [];
+    const saved: string[] = [];
+    await page.setViewportSize({ width, height: 812 });
+    await mockApi(page, unknown);
+    await page.route("**/api/categories/*/limit", (route) => {
+      const request = route.request();
+      saved.push(
+        `${request.method()} ${new URL(request.url()).pathname} ${request.postData() ?? ""}`.trim(),
+      );
+      return route.fulfill({ status: 204 });
+    });
+
+    await page.goto("/limites");
+    await expect(
+      page.getByText("Perto do limite · restam R$\u00a00,01"),
+    ).toBeVisible();
+    await page.screenshot({
+      path: `test-results/limites-${width}.png`,
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", {
+        name: "Definir limite de Farmácia, exames e consultas",
+      })
+      .click();
+    const dialog = page.getByRole("dialog");
+    // Fechar devolve o foco ao botão que abriu.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    const define = page.getByRole("button", {
+      name: "Definir limite de Farmácia, exames e consultas",
+    });
+    await expect(define).toBeFocused();
+    await define.click();
+    // Um toque lento: o botão não pode sair do lugar entre apertar e soltar.
+    await dialog
+      .getByRole("button", { name: "Usar a média" })
+      .click({ delay: 300, position: { x: 20, y: 3 } });
+    await expect(dialog.getByLabel("Limite por mês")).toHaveValue("456,78");
+    expect(saved).toEqual([]);
+    expect((await overflowing(page)).found).toEqual([]);
+    await page.screenshot({ path: `test-results/limite-dialogo-${width}.png` });
+    await dialog.getByRole("button", { name: "Salvar limite" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(define).toBeFocused();
+    await expect(
+      page.getByText("Limite de Farmácia, exames e consultas salvo."),
+    ).toBeAttached();
+
+    await page
+      .getByRole("button", { name: "Mudar limite de Transporte" })
+      .click();
+    expect((await overflowing(page)).found).toEqual([]);
+    await dialog.getByRole("button", { name: "Tirar limite" }).click();
+    await expect(dialog).toBeHidden();
+
+    expect(saved).toEqual([
+      'PUT /api/categories/c5/limit {"limitCents":45678}',
+      "DELETE /api/categories/c4/limit",
+    ]);
     expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
   });

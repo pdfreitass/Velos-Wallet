@@ -12,6 +12,7 @@ import { CategorySpending } from "@/features/dashboard/CategorySpending";
 import { DashboardSkeleton, FirstSteps } from "@/features/dashboard/DashboardStates";
 import { GoalsHomeBlock } from "@/features/goals/GoalsHomeBlock";
 import { IndicatorsHomeBlock } from "@/features/indicators/IndicatorsHomeBlock";
+import { LimitsHomeBlock } from "@/features/limits/LimitsHomeBlock";
 import { expenseComparison } from "@/features/dashboard/comparison";
 import { PeriodSummary } from "@/features/dashboard/PeriodSummary";
 import { MonthSwitcher } from "@/features/transactions/MonthSwitcher";
@@ -110,6 +111,8 @@ function DashboardContent({ data, month, isStale, onMonthChange }: DashboardCont
           resultLabel="Resultado do mês"
           comparison={monthComparison(data)}
         />
+        {/* Spec 029: só no mês corrente, porque não há histórico de limites. */}
+        {month === currentMonthKey() ? <LimitsHomeBlock /> : null}
         <Link
           to={ROUTES.weekSummary}
           className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"

@@ -48,6 +48,8 @@ export function invalidateMoney(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: transactionsKey }),
     queryClient.invalidateQueries({ queryKey: ["accounts"] }),
     queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+    // Spec 029: o gasto do mês em cada limite.
+    queryClient.invalidateQueries({ queryKey: ["limits"] }),
   ]);
 }
 

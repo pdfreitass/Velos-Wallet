@@ -7,6 +7,22 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L81 — Um registro com FK pode derrubar o ciclo inteiro do agendador
+*2026-12-23 · revisão `security` da [spec 029](specs/029-limite-por-categoria/spec.md)*
+
+- **O que aconteceu:** a função que marca os avisos de várias pessoas inseria linhas com FK para a categoria. Se alguém excluísse a categoria nesse instante, a instrução falhava, e ninguém era avisado naquele minuto.
+- **Por quê:** `on conflict do nothing` não cobre o erro de FK (23503), e a instrução é uma só para todas as pessoas.
+- **Como evitar:** prender a linha-mãe com `for key share … skip locked` antes de inserir; a que está sendo excluída só sai do resultado.
+- **Regra em:** a `held` da `0030` e `LimitAlertSqlTests`. A `claim_due_goal_alerts` (`0027`) tem o mesmo risco: corrigir numa migration nova, junto com a parte (b).
+
+## L80 — Diálogo desmontado ao fechar perde o foco
+*2026-12-23 · revisão `qa` da [spec 029](specs/029-limite-por-categoria/spec.md)*
+
+- **O que aconteceu:** `{item ? <Dialog open /> : null}` tirava o diálogo da tela ao fechar, e o foco ia para o `body`. E validar ao sair do campo mostrava o erro entre apertar e soltar o botão ao lado, que mudava de lugar e perdia o clique.
+- **Por quê:** quem devolve o foco é o próprio diálogo ao fechar; e o clique só vale se apertar e soltar caem no mesmo botão.
+- **Como evitar:** controlar `open` à parte e passar `finalFocus` quando o botão de origem muda de lugar; num diálogo curto, validar ao enviar. O e2e usa clique com `delay`.
+- **Regra em:** `LimitList`, `LimitDialog` e o teste "definir um limite" do `layout.spec.ts`.
+
 ## L79 — Palpite sem aviso é pior que campo vazio
 *2026-12-13 · ajuste da [spec 015](specs/015-importacao-de-extrato/spec.md) (RN6, RN9)*
 

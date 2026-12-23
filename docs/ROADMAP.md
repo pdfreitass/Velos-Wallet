@@ -110,11 +110,12 @@
 1. [spec 026](specs/026-fechamento-antes-do-vencimento/spec.md), fechamento N dias antes do vencimento (P): **no ar** (PR #67, migration `0029`);
 2. [spec 027](specs/027-radar-de-assinaturas/spec.md), radar de assinaturas (I6, M): **no ar** (PR #67);
 3. spec 028, Velos Score (I4, M/G): em rascunho, **adiada para fevereiro de 2027** (decisão do Pedro, 2026-12-12): a nota pede três meses fechados para ser conferida.
+4. [spec 029](specs/029-limite-por-categoria/spec.md), limite de gasto por categoria (X1, M): aprovada em 2026-12-23. Parte (a), limites na tela, **construída e testada, falta publicar** (migration `0030`; 1166 testes na API, 156 no front, 38 no layout; revisões `qa` e `security`); depois, a parte (b), os avisos.
 
 Ficam de fora (dependem do Pedro ou de terceiros): I2 (CNPJ e gateway), I3 (licença e API de notícias), I7 (chave e custo de IA), o backup no repositório privado, excluir ou arquivar conta (decisão), e o pagamento antecipado (escolha do modelo de dívida).
 
 **Categoria na importação** ([spec 015](specs/015-importacao-de-extrato/spec.md), RN6 e RN9), 2026-12-13:
-- feitos: a mesma loja reconhecida com outra data ou parcela, loja nunca vista sem categoria, e a escolha que vale para o arquivo todo; 1123 testes na API, 147 no front, 34 no layout, revisões `qa` e `security`; sem migration. Falta publicar;
+- feitos: a mesma loja reconhecida com outra data ou parcela, loja nunca vista sem categoria, e a escolha que vale para o arquivo todo; 1123 testes na API, 147 no front, 34 no layout, revisões `qa` e `security`; sem migration. **No ar** desde 2026-12-23 (PR #77);
 - limites: a mesma loja paga de outro jeito ("COMPRA DEBITO X" e "COMPRA CREDITO X") conta como outro nome; o histórico lembra as 2.000 descrições diferentes mais recentes;
 - falta: CA8 a CA11 no navegador.
 

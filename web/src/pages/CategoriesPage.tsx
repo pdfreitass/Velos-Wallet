@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Gauge, Plus } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { cn } from "cn";
 
@@ -24,6 +24,13 @@ export function CategoriesPage() {
           <span className="sr-only"> categoria</span>
         </Link>
       </div>
+      <Link
+        to={ROUTES.limits}
+        className="mb-4 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <Gauge className="size-4" aria-hidden="true" />
+        Limites de gasto
+      </Link>
       <CategoryList />
     </div>
   );
