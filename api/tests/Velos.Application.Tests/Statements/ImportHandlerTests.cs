@@ -67,19 +67,63 @@ public class ImportHandlerTests
         Assert.Equal("Data no futuro", lines[2].Problem);
     }
 
+    private static CategoryHint Hint(string description, Guid category, TransactionType type = TransactionType.Expense) =>
+        new(type, description, category);
+
     [Fact]
-    public async Task Categoria_sugerida_pela_descricao_e_senao_pela_ultima_do_tipo()
+    public async Task Categoria_sugerida_pela_mesma_descricao_e_loja_nunca_vista_vem_sem()
     {
         var market = Guid.NewGuid();
+        _store.Hints = new CategoryHints([Hint("corrida", _food), Hint("ifood *restaurante", market)]);
+
+        var lines = await PreviewOk(Csv("03/11/2026;-30,00;IFOOD   *Restaurante", "04/11/2026;-8,00;Outra coisa", "05/11/2026;100,00;Corrida"));
+
+        Assert.Equal([market, null, null], lines.Select(l => l.SuggestedCategoryId));
+    }
+
+    [Fact]
+    public async Task Ca8_o_mesmo_nome_com_outra_data_hora_ou_parcela_lembra_a_categoria()
+    {
+        var (health, home) = (Guid.NewGuid(), Guid.NewGuid());
         _store.Hints = new CategoryHints(
-            new Dictionary<(TransactionType, string), Guid> { [(TransactionType.Expense, "ifood *restaurante")] = market },
-            new Dictionary<TransactionType, Guid> { [TransactionType.Expense] = _food });
+        [
+            Hint("compra cartao 03/10 14:22 academia x", health),
+            Hint("compra cartao 04/10 10:00 loja v parc 01/10", home),
+            // Mais antiga, outra categoria: vale a mais recente.
+            Hint("compra cartao 03/09 08:00 academia x", _food),
+        ]);
 
-        var lines = await PreviewOk(Csv("03/11/2026;-30,00;IFOOD   *Restaurante", "04/11/2026;-8,00;Outra coisa", "05/11/2026;100,00;Pix"));
+        var lines = await PreviewOk(Csv(
+            "03/11/2026;-99,90;COMPRA CARTAO 03/11 09:10 ACADEMIA X", "04/11/2026;-50,00;COMPRA CARTAO 04/11 10:00 LOJA V PARC 02/10"));
 
-        Assert.Equal(market, lines[0].SuggestedCategoryId);
-        Assert.Equal(_food, lines[1].SuggestedCategoryId);
-        Assert.Null(lines[2].SuggestedCategoryId);
+        Assert.Equal([health, home], lines.Select(l => l.SuggestedCategoryId));
+        Assert.Equal(["compra cartao academia x", "compra cartao loja v parc"], lines.Select(l => l.NameKey));
+    }
+
+    [Fact]
+    public async Task A_descricao_identica_vale_antes_do_nome_mais_recente()
+    {
+        var exact = Guid.NewGuid();
+        _store.Hints = new CategoryHints([Hint("escola mat 2026002", _food), Hint("escola mat 2026001", exact)]);
+
+        var lines = await PreviewOk(Csv("03/11/2026;-1,00;ESCOLA MAT 2026001", "03/11/2026;-1,00;ESCOLA MAT 2026003"));
+
+        Assert.Equal([exact, _food], lines.Select(l => l.SuggestedCategoryId));
+    }
+
+    [Fact]
+    public async Task Ca11_pessoas_diferentes_e_frases_sem_nome_nao_herdam()
+    {
+        _store.Hints = new CategoryHints(
+            [Hint("pix enviado 03/10 joao silva", _food), Hint("pix enviado 05/10", _food), Hint("boleto bancario 8400123", _food)]);
+
+        var lines = await PreviewOk(Csv(
+            "03/11/2026;-1,00;PIX ENVIADO 03/11 JOAO SOUZA", "05/11/2026;-1,00;PIX ENVIADO 05/11",
+            "06/11/2026;-1,00;BOLETO BANCARIO 8400999", "07/11/2026;-1,00;BOLETO BANCARIO 8400123"));
+
+        // A última é idêntica a uma já categorizada: continua a valer.
+        Assert.Equal([null, null, null, _food], lines.Select(l => l.SuggestedCategoryId));
+        Assert.Equal(["pix enviado joao souza", null, null, null], lines.Select(l => l.NameKey));
     }
 
     [Fact]

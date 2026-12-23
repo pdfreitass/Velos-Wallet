@@ -37,8 +37,8 @@ do arquivo por código (regra "a IA explica, o backend calcula").
 - Arquivo **CSV** com linha de cabeçalho que tenha colunas de data, valor e descrição.
 - Escolher **uma conta do Velos** de destino por importação.
 - Tela de **revisão**: cada linha com data, descrição, valor, tipo, categoria e caixa de seleção.
-- **Sugestão de categoria por código**: a categoria que a pessoa já usou para a mesma descrição; senão a
-  última categoria usada daquele tipo.
+- **Sugestão de categoria por código**: a categoria que a pessoa já usou para a mesma descrição ou o mesmo
+  nome (RN6), e a escolha que vale para o arquivo todo (RN9).
 - Não importar de novo o que já foi importado; avisar quando parece já ter sido lançado à mão.
 
 ### Fora (explicitamente)
@@ -63,11 +63,19 @@ do arquivo por código (regra "a IA explica, o backend calcula").
   linha aparece como "já importada" e não pode ser marcada.
 - **RN5 — Parece lançada à mão:** se já existe na conta uma transação com a mesma data, valor e tipo, a
   linha aparece **desmarcada** com o aviso "parece já lançada". A pessoa pode marcá-la.
-- **RN6 — Categoria sugerida:** a mesma categoria da transação mais recente da pessoa com a mesma
-  descrição (sem diferença de maiúsculas e espaços); senão a última usada daquele tipo; senão nenhuma, e
-  a linha não pode ser importada sem escolher.
+- **RN6 — Categoria sugerida** (revista em 2026-12-13, "Sim, aprovo"): a da transação mais recente da
+  pessoa, do mesmo tipo, com a **mesma descrição** (sem diferença de maiúsculas e espaços); senão, com o
+  **mesmo nome limpo**; senão nenhuma, e a linha não pode ser importada sem escolher. Antes, a loja nunca
+  vista recebia a última categoria usada, sem aviso, e a pessoa gravava errado sem perceber.
+  - O nome limpo é a descrição sem data, hora, código de 6 dígitos ou mais e número de parcela. Aqui a
+    parcela sai, ao contrário do radar (spec 027, RN8): "PARC 01/10" e "PARC 02/10" são da mesma loja.
+  - Se só sobrarem palavras de banco ("PIX ENVIADO 05/10"), vale apenas a descrição idêntica.
+  - O meio de pagamento fica no nome: "COMPRA DEBITO LOJA X" e "COMPRA CREDITO LOJA X" não se reconhecem.
 - **RN7 — Tudo ou nada:** a importação grava as linhas marcadas numa única transação do banco. Se uma
   falhar, nenhuma fica.
+- **RN9 — Escolher uma vez por nome** (2026-12-13): a categoria escolhida numa linha vale também para as
+  outras linhas do arquivo com o mesmo nome limpo e o mesmo tipo que a pessoa ainda não mudou à mão. A
+  tela diz quantas mudaram. Linha sem nome (só palavras de banco) não espalha nem recebe.
 - **RN8 — Privado:** o arquivo não é guardado nem registado em log; só as transações confirmadas ficam.
 
 ## Telas e estados
@@ -88,6 +96,10 @@ categoria); no topo, o resumo "N marcadas · R$ X em despesas · R$ Y em receita
 - [ ] **CA5** — Uma descrição que já categorizei antes vem com a mesma categoria.
 - [ ] **CA6** — Depois de importar, os saldos e o dashboard refletem as transações novas.
 - [ ] **CA7** — Arquivo inválido, grande demais ou com mais de 500 movimentos mostra o motivo e não grava nada.
+- [ ] **CA8** (RN6) — Com a Academia em Saúde e a Loja V em Casa no mês anterior, "COMPRA CARTAO 03/11 09:10 ACADEMIA X" e "COMPRA CARTAO 04/11 10:00 LOJA V PARC 02/10" vêm em Saúde e em Casa.
+- [ ] **CA9** (RN6) — Uma loja nunca vista vem sem categoria, e não com a última usada.
+- [ ] **CA10** (RN9) — Três meses de Academia, sem histórico: escolho a categoria uma vez e as três ficam com ela; a linha que mudei à mão não é alterada.
+- [ ] **CA11** (RN6, RN9) — Pix para pessoas diferentes e frases de banco sem nome não herdam a categoria umas das outras.
 - [ ] **CA-seg** — Não é possível importar para a conta de outra pessoa nem usar a categoria de outra pessoa (RLS + verificação na API).
 - [ ] **CA-a11y** — Funciona em 375 px, nos dois temas, e despesa/receita não dependem só da cor.
 - [ ] **CA-build** — Testes, `typecheck`, `lint` e `build` passam.

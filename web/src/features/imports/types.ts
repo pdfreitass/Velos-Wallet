@@ -12,6 +12,9 @@ export type ImportPreviewLine = {
   amountCents: number;
   type: Extract<TransactionType, "expense" | "income">;
   description: string | null;
+  /** O nome sem data, hora e código; igual nas linhas da mesma loja. Nulo quando não há nome. */
+  nameKey: string | null;
+  /** Nulo para uma loja nunca vista (RN6). */
   suggestedCategoryId: string | null;
   status: ImportLineStatus;
   problem: string | null;
@@ -28,6 +31,8 @@ export type ImportOutcome = { imported: number; skipped: number };
 export type ReviewLine = ImportPreviewLine & {
   selected: boolean;
   categoryId: string | null;
+  /** A pessoa escolheu a categoria desta linha: a escolha de outra não a altera (RN9). */
+  chosen: boolean;
 };
 
 export const MAX_FILE_BYTES = 1024 * 1024;

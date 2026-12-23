@@ -71,6 +71,19 @@ pelo `userId`:
 - `GetCategoryHintsAsync(userId)` → descrição normalizada → categoria mais recente; última por tipo
 - `ImportAsync(userId, accountId, linhas)` → `insert … on conflict (account_id, import_id) where import_id is not null do nothing`
 
+## Categoria pelo nome limpo (RN6 e RN9, 2026-12-13)
+
+- `BankDescription` (Domain): `Name(descrição)` devolve o nome limpo, ou nada quando só sobram palavras de
+  banco. A lista dessas palavras sai do radar (`ChargeNameSql`) e fica aqui, uma só para os dois.
+- `CategoryHints` recebe o histórico do mais recente para o mais antigo e guarda dois índices: a descrição
+  idêntica e o nome limpo. A consulta do histórico não muda; a da "última usada por tipo" saiu.
+- `POST /api/imports/preview`: cada linha ganha `nameKey` (o nome limpo, ou `null`), e o
+  `suggestedCategoryId` vem `null` na loja nunca vista.
+- Tela: `chooseCategory` (`review.ts`) espalha a escolha pelas linhas de mesmo `nameKey` e tipo ainda não
+  mudadas à mão, e devolve quantas mudaram, para o aviso.
+- Limite: o histórico lembra as 2.000 descrições diferentes mais recentes, como antes.
+- Sem migration e sem pacote novo.
+
 ## Front
 
 - Rota `/transacoes/importar` (`ImportStatementPage`), botão "Importar extrato" na tela de transações.
@@ -82,6 +95,6 @@ pelo `userId`:
 
 - Leitores: OFX SGML e XML, cartão, charset 1252, CSV com `;` e `,`, decimal com vírgula, aspas,
   inversão de sinal, arquivo vazio, sem cabeçalho reconhecível, mais de 500 linhas.
-- Handlers: RN2–RN6 com store falso.
+- Handlers: RN2–RN6 com store falso; CA8 a CA11 também contra o banco, pela importação de verdade.
 - API: rota exige login e CSRF (`PrivateByDefaultTests` já cobre); corpo grande demais → 400.
 - Front: utilitários de resumo e o fluxo da tela com vitest.

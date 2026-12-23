@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   canSelect,
+  chooseCategory,
   fileToBase64,
   summarize,
   toConfirmLines,
@@ -15,6 +16,7 @@ const base: ImportPreviewLine = {
   amountCents: 4590,
   type: "expense",
   description: "Padaria",
+  nameKey: "padaria",
   suggestedCategoryId: "cat-food",
   status: "new",
   problem: null,
@@ -58,6 +60,45 @@ describe("revisão da importação (spec 015)", () => {
       incomeCents: 350000,
       missingCategory: 1,
     });
+  });
+
+  it("CA10: a escolha vale para o mesmo nome e respeita o que foi mudado à mão", () => {
+    const gym = { ...base, nameKey: "academia x", suggestedCategoryId: null };
+    const lines = toReviewLines([
+      gym,
+      { ...gym, importId: "csv:2" },
+      { ...gym, importId: "csv:3", suggestedCategoryId: "cat-old" },
+      { ...gym, importId: "csv:4", nameKey: "outra" },
+      { ...gym, importId: "csv:5", type: "income" },
+    ]);
+
+    const manual = chooseCategory(lines, "csv:2", "cat-leisure");
+    expect(manual.others).toBe(2);
+
+    const next = chooseCategory(manual.lines, "csv:1", "cat-health");
+    expect(next.others).toBe(1);
+    expect(next.lines.map((l) => l.categoryId)).toEqual([
+      "cat-health",
+      "cat-leisure",
+      "cat-health",
+      null,
+      null,
+    ]);
+    expect(lines[0].categoryId).toBeNull();
+  });
+
+  it("CA11: sem nome a escolha não se espalha, e linhas que não entram não contam", () => {
+    const pix = { ...base, nameKey: null, suggestedCategoryId: null };
+    const nameless = toReviewLines([pix, { ...pix, importId: "csv:2" }]);
+    const alone = chooseCategory(nameless, "csv:1", "cat-food");
+    expect(alone.lines.map((l) => l.categoryId)).toEqual(["cat-food", null]);
+    expect(alone.others).toBe(0);
+
+    const imported = toReviewLines([
+      base,
+      { ...base, importId: "csv:2", status: "alreadyImported" },
+    ]);
+    expect(chooseCategory(imported, "csv:1", "cat-x").others).toBe(0);
   });
 
   it("envia só as marcadas com categoria", () => {

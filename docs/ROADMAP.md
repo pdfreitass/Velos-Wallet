@@ -102,7 +102,7 @@
 - Cobre `public` (dados financeiros) + `auth` (contas) + `supabase_migrations`; schemas gerenciados pela plataforma ficam de fora.
 - **Falha abre issue automaticamente** — é o aviso que faltava.
 - Restauração documentada no ADR: dados no mesmo projeto (`--data-only`) e projeto novo (com ressalvas do `auth`).
-- **Falta o Pedro criar os segredos** `SUPABASE_DB_PASSWORD` e `BACKUP_PASSPHRASE` no GitHub e **disparar o workflow uma vez** para provar o caminho de ponta a ponta.
+- **Funcionando:** os segredos existem e o workflow diário gera o arquivo cifrado (conferido em 2026-12-12). Falta provar uma restauração e passar para o repositório privado `velos-backups`.
 
 ## 🟡 Em andamento
 
@@ -111,11 +111,16 @@
 2. [spec 027](specs/027-radar-de-assinaturas/spec.md), radar de assinaturas (I6, M): **no ar** (PR #67);
 3. spec 028, Velos Score (I4, M/G): em rascunho, **adiada para fevereiro de 2027** (decisão do Pedro, 2026-12-12): a nota pede três meses fechados para ser conferida.
 
-Ficam de fora (dependem do Pedro ou de terceiros): I2 (CNPJ e gateway), I3 (licença e API de notícias), I7 (chave e custo de IA), o backup (segredos), excluir ou arquivar conta (decisão), e o pagamento antecipado (escolha do modelo de dívida).
+Ficam de fora (dependem do Pedro ou de terceiros): I2 (CNPJ e gateway), I3 (licença e API de notícias), I7 (chave e custo de IA), o backup no repositório privado, excluir ou arquivar conta (decisão), e o pagamento antecipado (escolha do modelo de dívida).
+
+**Categoria na importação** ([spec 015](specs/015-importacao-de-extrato/spec.md), RN6 e RN9), 2026-12-13:
+- feitos: a mesma loja reconhecida com outra data ou parcela, loja nunca vista sem categoria, e a escolha que vale para o arquivo todo; 1123 testes na API, 147 no front, 34 no layout, revisões `qa` e `security`; sem migration. Falta publicar;
+- limites: a mesma loja paga de outro jeito ("COMPRA DEBITO X" e "COMPRA CREDITO X") conta como outro nome; o histórico lembra as 2.000 descrições diferentes mais recentes;
+- falta: CA8 a CA11 no navegador.
 
 **Radar de assinaturas** ([spec 027](specs/027-radar-de-assinaturas/spec.md)), 2026-12-12:
 - feitos: a regra no domínio, a consulta, a API, a tela "Assinaturas" e o link no Início, a política v6, os testes (1067 na API com o banco local, 144 no front, 32 no layout) e as revisões `qa` e `security`; **no ar** desde 2026-12-12 (PR #67, sem migration);
-- extrato importado (RN8, 2026-12-12): data, hora e código na descrição não separam mais a mesma cobrança, e a conclusão da importação leva à tela. Feito e testado, falta publicar;
+- extrato importado (RN8, 2026-12-12): data, hora e código na descrição não separam mais a mesma cobrança, e a conclusão da importação leva à tela. **No ar** (PR #70);
 - falta: CA1 a CA9 no navegador.
 
 **Fechamento N dias antes do vencimento** ([spec 026](specs/026-fechamento-antes-do-vencimento/spec.md)), 2026-12-12:
@@ -126,7 +131,7 @@ Ficam de fora (dependem do Pedro ou de terceiros): I2 (CNPJ e gateway), I3 (lice
 - feitos: a regra no domínio, os pagamentos na fatura que pagaram, a escolha da fatura igual à do Início, a situação na tela e o botão só na última fechada; os testes (1012 na API com o banco local, 125 no front) e as revisões `qa` e `security`; **no ar** desde 2026-12-12 (PR #66, sem migration);
 - falta: CA1 a CA5 no navegador, com o Pedro.
 - a limitação do fechamento da Cresol (11 dias antes do vencimento) virou a spec 026.
-- correção da RN9 (2026-12-12): o pagamento de uma dívida que o cartão já tinha não é mais "a mais"; sem migration. Feito e testado, falta publicar.
+- correção da RN9 (2026-12-12): o pagamento de uma dívida que o cartão já tinha não é mais "a mais"; sem migration. **No ar** (PR #69).
 
 **Alertas, metas e resumos** ([spec 024](specs/024-alertas-metas-e-resumos/spec.md), ideia I1), 2026-12-11:
 - parte (a), alerta de gasto: **no ar** (PR #61, migration `0026`); o interruptor conferido no iPhone (CA5). O CA1 só se prova quando o mês passar da média;

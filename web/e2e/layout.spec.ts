@@ -15,7 +15,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 const MONTH = "2026-12";
 const LONG =
-  "Uber para a Clara vir (de madrugada, depois do aniversário da prima)";
+  "Corrida para o centro (de madrugada, depois da festa da empresa toda)";
 
 const category = (
   id: string,
@@ -24,7 +24,7 @@ const category = (
   type = "expense",
 ) => ({ id, name, type, color: "#e11d48", icon });
 const categories = [
-  category("c1", "Namorada vulgo Clara e afins", "heart-pulse"),
+  category("c1", "Presentes, passeios e afins", "heart-pulse"),
   category("c2", "Alimentação fora de casa e mercado", "utensils-crossed"),
   category("c3", "Salário principal da empresa", "briefcase", "income"),
 ];
@@ -32,30 +32,30 @@ const categories = [
 const accounts = [
   {
     id: "a1",
-    name: "Nubank conta principal do dia a dia",
+    name: "Banco conta principal do dia a dia",
     type: "checking",
     initialBalanceCents: 0,
     balanceCents: 123456789,
   },
   {
     id: "a2",
-    name: "Caixinha Viagem para Portugal 2027",
+    name: "Caixinha Viagem de férias em 2027",
     type: "savings",
     initialBalanceCents: 0,
     balanceCents: 999999,
   },
   {
     id: "a3",
-    name: "Cartão Cresol Visa Platinum Internacional",
+    name: "Cartão Banco Visa Platinum Internacional",
     type: "creditCard",
     initialBalanceCents: 0,
-    balanceCents: -549849,
+    balanceCents: -567890,
     creditLimitCents: 1000000,
     closingDay: 3,
     closingDaysBeforeDue: null,
     dueDay: 10,
-    usedCents: 549849,
-    availableCents: 450151,
+    usedCents: 567890,
+    availableCents: 432110,
   },
 ];
 
@@ -95,7 +95,7 @@ const transactions = [
     transferAccount: ref(accounts[1]),
     category: null,
   }),
-  transaction("t4", "income", 545336, {
+  transaction("t4", "income", 543210, {
     category: {
       id: "c3",
       name: categories[2].name,
@@ -121,16 +121,16 @@ const goal = {
 };
 
 const API: Record<string, unknown> = {
-  "/api/me": { name: "Pedro Freitas", email: "pessoa@example.com" },
+  "/api/me": { name: "Pessoa Teste", email: "pessoa@example.com" },
   "/api/dashboard": {
     month: MONTH,
     accountCount: 2,
     creditCardCount: 1,
     totalBalanceCents: 124456788,
-    creditCardDebtCents: 549849,
-    incomeCents: 545336,
-    expenseCents: 100549849,
-    netCents: -100004513,
+    creditCardDebtCents: 567890,
+    incomeCents: 543210,
+    expenseCents: 100567890,
+    netCents: -100024680,
     categories: categories.slice(0, 2).map((c, i) => ({
       categoryId: c.id,
       name: c.name,
@@ -192,9 +192,9 @@ const API: Record<string, unknown> = {
     start: "2026-11-30",
     end: "2026-12-06",
     isCurrentWeek: false,
-    incomeCents: 545336,
-    expenseCents: 100549849,
-    netCents: -100004513,
+    incomeCents: 543210,
+    expenseCents: 100567890,
+    netCents: -100024680,
     hasEntries: true,
     categories: categories.slice(0, 2).map((c, i) => ({
       categoryId: c.id,
@@ -228,7 +228,7 @@ const API: Record<string, unknown> = {
     periodStart: "2026-11-04",
     closingDate: "2026-12-03",
     dueDate: "2026-12-10",
-    totalCents: 549849,
+    totalCents: 567890,
     paymentsCents: 25000,
     // Spec 025: a aberta não tem situação de pagamento (RN3).
     paymentStatus: null,
@@ -236,7 +236,7 @@ const API: Record<string, unknown> = {
     overpaidCents: null,
     previousDebtPaidCents: null,
     creditLimitCents: 1000000,
-    availableCents: 450151,
+    availableCents: 432110,
     items: transactions.slice(0, 2),
     payments: [transactions[2]],
   },
@@ -244,8 +244,8 @@ const API: Record<string, unknown> = {
   "/api/categories/c1": categories[0],
   "/api/transactions": {
     month: MONTH,
-    incomeCents: 545336,
-    expenseCents: 100549849,
+    incomeCents: 543210,
+    expenseCents: 100567890,
     items: transactions,
   },
   "/api/simulation/base": {
@@ -384,7 +384,7 @@ for (const width of WIDTHS)
 
 // Spec 027: a conclusão da importação só se vê depois de enviar e revisar um arquivo.
 for (const width of WIDTHS)
-  test(`a conclusão da importação leva ao radar e cabe em ${width} px`, async ({
+  test(`importar escolhe a categoria uma vez por loja, leva ao radar e cabe em ${width} px`, async ({
     page,
   }) => {
     const unknown: string[] = [];
@@ -394,23 +394,23 @@ for (const width of WIDTHS)
       route.fulfill({
         json: {
           format: "csv",
-          lines: [
-            {
-              importId: "csv:1",
-              date: "2026-12-03",
-              amountCents: 9990,
-              type: "expense",
-              description: LONG,
-              suggestedCategoryId: categories[0].id,
-              status: "new",
-              problem: null,
-            },
-          ],
+          // Spec 015, RN9: a mesma loja em dois meses, nunca vista, sem categoria sugerida.
+          lines: ["2026-11-03", "2026-12-03"].map((date, index) => ({
+            importId: `csv:${index}`,
+            date,
+            amountCents: 9990,
+            type: "expense",
+            description: LONG,
+            nameKey: "mesma loja",
+            suggestedCategoryId: null,
+            status: "new",
+            problem: null,
+          })),
         },
       }),
     );
     await page.route("**/api/imports", (route) =>
-      route.fulfill({ json: { imported: 1, skipped: 0 } }),
+      route.fulfill({ json: { imported: 2, skipped: 0 } }),
     );
 
     await page.goto("/transacoes/importar");
@@ -422,8 +422,18 @@ for (const width of WIDTHS)
       buffer: Buffer.from("Data;Valor;Descrição\n"),
     });
     await page.locator("form button[type=submit]").click();
-    await page.getByRole("button", { name: "Importar 1 movimento" }).click();
-    await expect(page.getByText("1 movimento importado")).toBeVisible();
+
+    const confirm = page.getByRole("button", { name: "Importar 2 movimentos" });
+    await expect(confirm).toBeDisabled();
+    await page.getByRole("combobox", { name: "Categoria" }).first().click();
+    await page.getByRole("option", { name: categories[0].name }).click();
+    await expect(page.getByRole("status")).toHaveText(
+      `${categories[0].name}: aplicada a mais 1 movimento com o mesmo nome.`,
+    );
+    expect((await overflowing(page)).found).toEqual([]);
+    await page.screenshot({ path: `test-results/revisao-${width}.png` });
+    await confirm.click();
+    await expect(page.getByText("2 movimentos importados")).toBeVisible();
 
     const result = await overflowing(page);
     expect(result.found).toEqual([]);
