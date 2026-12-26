@@ -4,7 +4,7 @@ import { useReminderSettings } from "@/features/reminders/api";
 import { ReminderDeviceCard } from "@/features/reminders/ReminderDeviceCard";
 import { ReminderPreferencesForm } from "@/features/reminders/ReminderPreferencesForm";
 
-/** /notificacoes (specs 018 e 020): o aparelho e os três avisos. Chega-se pelo link na tela de Contas. */
+/** /notificacoes (specs 018, 020, 024 e 029): o aparelho e os avisos. Chega-se pelo link na tela de Contas. */
 export function RemindersPage() {
   const settings = useReminderSettings();
 
@@ -14,7 +14,7 @@ export function RemindersPage() {
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Notificações</h1>
         <p className="text-muted-foreground">
-          Até três avisos por dia: o mercado de manhã, os gastos do mês à tarde e o lembrete de anotar os gastos à noite.
+          Cada aviso tem o seu horário. Deixe ligados só os que ajudam você.
         </p>
       </div>
 

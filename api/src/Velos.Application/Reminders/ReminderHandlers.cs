@@ -24,6 +24,7 @@ public sealed class GetReminderSettingsHandler(IUserContext user, IReminderStore
             settings.GoalEnabled,
             settings.WeekSummaryEnabled,
             settings.MonthSummaryEnabled,
+            settings.LimitEnabled,
             state.Value.Devices,
             sender.IsConfigured ? sender.PublicKey : null));
     }
@@ -54,7 +55,8 @@ public sealed class SaveReminderSettingsHandler(
             input.SpendingEnabled ?? current.Value?.SpendingEnabled ?? true,
             input.GoalEnabled ?? current.Value?.GoalEnabled ?? true,
             input.WeekSummaryEnabled ?? current.Value?.WeekSummaryEnabled ?? true,
-            input.MonthSummaryEnabled ?? current.Value?.MonthSummaryEnabled ?? true);
+            input.MonthSummaryEnabled ?? current.Value?.MonthSummaryEnabled ?? true,
+            input.LimitEnabled ?? current.Value?.LimitEnabled ?? true);
         return await store.SaveSettingsAsync(user.UserId, settings, cancellationToken);
     }
 
@@ -64,7 +66,7 @@ public sealed class SaveReminderSettingsHandler(
         if (input is
             {
                 MonthEnabled: not null, MarketEnabled: not null, SpendingEnabled: not null, GoalEnabled: not null,
-                WeekSummaryEnabled: not null, MonthSummaryEnabled: not null,
+                WeekSummaryEnabled: not null, MonthSummaryEnabled: not null, LimitEnabled: not null,
             })
         {
             return Result.Success<ReminderSettings?>(null);

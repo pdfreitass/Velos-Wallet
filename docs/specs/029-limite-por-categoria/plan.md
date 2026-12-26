@@ -41,6 +41,7 @@ exclusão em cascata já valem. Se um dia existir limite por mês, aí nasce a t
   `LimitsHomeBlock`; página `LimitsPage` e rota `/limites`.
 - Entradas: o bloco no Início e um link na tela Categorias. O menu principal não muda.
 - `["limits"]` entra em `invalidateMoney`, para um lançamento novo atualizar o resto.
+- `public/sw.js`: o aviso de limite com etiqueta (`tag`) própria.
 - Interruptor novo na página Notificações; política de privacidade, versão 7 (os limites) na parte (a) e 8 (os avisos) na (b): o texto só diz o que já acontece.
 
 ## Testes
@@ -63,4 +64,6 @@ exclusão em cascata já valem. Se um dia existir limite por mês, aí nasce a t
 1. **(a) Limites na tela:** migration inteira, API, tela Limites, bloco no Início e política de privacidade.
 2. **(b) Avisos:** o tipo novo no agendador e o interruptor, com a parte (a) já no ar.
 
-A migration é uma só e entra na parte (a). `db push`, commit, PR e deploy só com autorização do Pedro.
+A migration dos limites é uma só e entra na parte (a). A parte (b) traz a `0031`, que corrige nos avisos de
+metas o risco que a revisão da parte (a) encontrou (L81), e a `0032`, que faz o aviso de limite prender a
+categoria antes de marcar a pessoa (L84). `db push`, commit, PR e deploy só com autorização do Pedro.

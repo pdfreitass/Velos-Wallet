@@ -4,7 +4,7 @@ using Velos.Domain.Reminders;
 namespace Velos.Application.Abstractions;
 
 /// <summary>
-/// O agendador (ADR 0025), pelo papel <c>velos_jobs</c>: só as funções da 0017 e da 0019, nunca as tabelas.
+/// O agendador (ADR 0025), pelo papel <c>velos_jobs</c>: só as funções que decidem e marcam cada aviso, nunca as tabelas.
 /// Falha de banco lança: o ciclo é registado e o seguinte tenta de novo.
 /// </summary>
 public interface IReminderJobStore

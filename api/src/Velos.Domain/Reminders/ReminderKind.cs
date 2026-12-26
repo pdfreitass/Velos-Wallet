@@ -1,6 +1,6 @@
 namespace Velos.Domain.Reminders;
 
-/// <summary>Os avisos (specs 020 e 024), na ordem em que o ciclo os tenta.</summary>
+/// <summary>Os avisos (specs 020, 024 e 029), na ordem em que o ciclo os tenta.</summary>
 public enum ReminderKind
 {
     /// <summary>10:00 a 11:59, segunda a sexta: o mercado (spec 019).</summary>
@@ -23,6 +23,9 @@ public enum ReminderKind
 
     /// <summary>Dia 1, 08:00 a 09:59: o resumo do mês que fechou (spec 024, RN5).</summary>
     MonthSummary,
+
+    /// <summary>18:00 a 19:59, no máximo um por dia: os limites por categoria (spec 029, RN6).</summary>
+    Limit,
 
     /// <summary>Da hora escolhida até 21:59: lançar o dia (spec 018).</summary>
     Day,

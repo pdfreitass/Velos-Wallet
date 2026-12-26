@@ -53,7 +53,10 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
             guardada a data em que o alerta saiu. Os resumos da semana e do mês só conferem, na hora, se houve receita ou
             despesa no período; fica guardada só a data em que cada um saiu. Os avisos de metas olham, na hora, o progresso, o prazo e a data do
             último aporte das suas metas; fica guardado só qual aviso saiu para cada meta e em que dia. Isso vai na
-            exportação dos seus dados e é apagado junto com a meta.
+            exportação dos seus dados e é apagado junto com a meta. Os avisos de limite comparam, na hora, as despesas do
+            mês com o limite de cada categoria; fica guardado só qual aviso saiu para cada categoria, em que mês e em que
+            dia. Isso também vai na exportação e é apagado junto com a categoria; o dos meses passados é apagado quando
+            sai um aviso novo.
           </li>
           <li>
             <strong>Tela Assinaturas:</strong> quando você a abre, o app procura, nas suas despesas dos últimos 6 meses,
@@ -62,7 +65,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
           </li>
           <li>
             <strong>Limites de gasto:</strong> o app compara, na hora, as despesas do mês com o limite de cada categoria e
-            mostra a média dos 3 meses anteriores como sugestão. Fica guardado só o limite que você salvar.
+            mostra a média dos 3 meses anteriores como sugestão. Dessa conta, fica guardado só o limite que você salvar.
           </li>
           <li>
             <strong>Chaves de acesso, se você gerar:</strong> o nome que você deu, os 4 últimos caracteres, a validade e

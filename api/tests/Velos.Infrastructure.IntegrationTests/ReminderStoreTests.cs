@@ -23,11 +23,11 @@ public class ReminderStoreTests
         await CleanUpAsync(me);
         try
         {
-            Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false, SpendingEnabled: false, GoalEnabled: false, WeekSummaryEnabled: false, MonthSummaryEnabled: false), default)).IsSuccess);
+            Assert.True((await store.SaveSettingsAsync(me.UserId, new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false, SpendingEnabled: false, GoalEnabled: false, WeekSummaryEnabled: false, MonthSummaryEnabled: false, LimitEnabled: false), default)).IsSuccess);
             Assert.True((await store.SaveDeviceAsync(me.UserId, new PushDevice(endpoint, P256dh, Auth), default)).IsSuccess);
 
             // Gravar o aparelho não religa o lembrete nem muda a hora.
-            Assert.Equal(new ReminderState(new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false, SpendingEnabled: false, GoalEnabled: false, WeekSummaryEnabled: false, MonthSummaryEnabled: false), 1), (await store.GetAsync(me.UserId, default)).Value);
+            Assert.Equal(new ReminderState(new ReminderSettings(false, new TimeOnly(19, 30), MonthEnabled: false, MarketEnabled: false, SpendingEnabled: false, GoalEnabled: false, WeekSummaryEnabled: false, MonthSummaryEnabled: false, LimitEnabled: false), 1), (await store.GetAsync(me.UserId, default)).Value);
             var device = Assert.Single((await store.ListDevicesAsync(me.UserId, default)).Value);
             Assert.Equal(endpoint, device.Endpoint);
 
@@ -42,6 +42,35 @@ public class ReminderStoreTests
         finally
         {
             await CleanUpAsync(me);
+        }
+    }
+
+    /// <summary>
+    /// Cada interruptor na sua coluna, também quando a linha já existe. Com todos iguais, uma coluna trocada, ou
+    /// esquecida no <c>do update</c>, passava: a pessoa desligava o aviso, lia "salvo" e continuava a recebê-lo.
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task Each_switch_is_saved_in_its_own_column()
+    {
+        await using var me = StoreTestContext.Me();
+        var store = new ReminderStore(me.Session, NullLogger<ReminderStore>.Instance);
+        var allOn = new ReminderSettings(true, new TimeOnly(21, 0));
+        ReminderSettings[] oneOff =
+        [
+            allOn with { Enabled = false },
+            allOn with { MonthEnabled = false },
+            allOn with { MarketEnabled = false },
+            allOn with { SpendingEnabled = false },
+            allOn with { GoalEnabled = false },
+            allOn with { WeekSummaryEnabled = false },
+            allOn with { MonthSummaryEnabled = false },
+            allOn with { LimitEnabled = false },
+        ];
+
+        foreach (var settings in oneOff)
+        {
+            Assert.True((await store.SaveSettingsAsync(me.UserId, settings, default)).IsSuccess);
+            Assert.Equal(settings, (await store.GetAsync(me.UserId, default)).Value.Settings);
         }
     }
 

@@ -65,6 +65,21 @@ public static class ReminderRules
         return time >= LunchFrom && time < LunchUntil;
     }
 
+    /// <summary>Spec 029, RN6: a janela dos avisos de limite, das 18:00 às 19:59; no máximo um por dia.</summary>
+    public static readonly TimeOnly EveningFrom = new(18, 0);
+
+    public static readonly TimeOnly EveningUntil = new(20, 0);
+
+    /// <summary>
+    /// A mesma janela de <c>claim_due_limit_alerts</c> (0030). Quem decide é o banco; isto só evita a
+    /// chamada (e a soma dos gastos do mês) nas outras 22 horas do dia.
+    /// </summary>
+    public static bool IsEveningWindow(DateTime localNow)
+    {
+        var time = TimeOnly.FromDateTime(localNow);
+        return time >= EveningFrom && time < EveningUntil;
+    }
+
     /// <summary>Spec 024: os resumos, das 08:00 às 09:59; o da semana na segunda, o do mês no dia 1 (RN4, RN5).</summary>
     public static readonly TimeOnly MorningFrom = new(8, 0);
 

@@ -62,6 +62,15 @@ public class ReminderRulesTests
     public void Lunch_window_is_noon_to_two_every_day(string local, bool expected) =>
         Assert.Equal(expected, ReminderRules.IsLunchWindow(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture)));
 
+    /// <summary>Spec 029, RN6: a mesma janela da 0030.</summary>
+    [Theory]
+    [InlineData("2026-12-14 18:00", true)]
+    [InlineData("2026-12-20 19:59", true)]   // domingo também
+    [InlineData("2026-12-14 17:59", false)]
+    [InlineData("2026-12-14 20:00", false)]
+    public void Evening_window_is_six_to_eight_every_day(string local, bool expected) =>
+        Assert.Equal(expected, ReminderRules.IsEveningWindow(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture)));
+
     [Theory]
     [InlineData("2026-12-14 08:00", true)]    // segunda
     [InlineData("2026-12-14 09:59", true)]

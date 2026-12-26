@@ -7,13 +7,38 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L84 — Prender a linha-mãe antes de marcar, e levar as colunas adiante
+*2026-12-26 · revisão `security` da parte (b) da [spec 029](specs/029-limite-por-categoria/spec.md), antes de publicar*
+
+- **O que aconteceu:** a `0030` marcava a pessoa e só depois prendia as categorias. Uma categoria sendo renomeada naquele instante ficava sem registro, e o mesmo aviso saía de novo no dia seguinte. A correção da L81 nos avisos de metas também juntava dois CTEs outra vez. Medido no banco descartável: 8 000 pessoas a avisar no mesmo minuto levavam 19,8 s nas metas, e 2 000 com 10 categorias levavam 29 a 36 s nos limites, perto ou acima dos 30 s de um comando da API. Agora: 1,7 s, e entre 3 e 10 s.
+- **Por quê:** o que é saltado depois da marca não tem como voltar atrás. E o Postgres estima 1 linha por CTE e junta CTE com CTE linha a linha (a L76 de novo).
+- **Como evitar:** a ordem é escolher, prender, marcar, anotar, e cada passo lê só o anterior: as colunas seguem pelo `returning`, sem voltar a juntar. Medir com milhares de pessoas a avisar no mesmo minuto, com e sem `analyze`.
+- **Ainda vale saber:** com a estatística de `goal_notices` muito atrasada, a função de metas (a antiga também) fica lenta com milhares de pessoas. Em produção o autovacuum atualiza a estatística sozinho.
+- **Regra em:** as migrations `0031` e `0032`; `LimitAlertSqlTests` (renomear e excluir durante o ciclo) e `GoalAlertSqlTests`.
+
+## L83 — Gravar tudo igual não testa as colunas
+*2026-12-26 · revisão `qa` da parte (b) da [spec 029](specs/029-limite-por-categoria/spec.md)*
+
+- **O que aconteceu:** o teste das preferências de aviso gravava os oito interruptores desligados e lia de volta. Sem o campo novo no `on conflict do update`, continuava a passar: a pessoa desligaria o aviso, leria "Preferências salvas" e continuaria a recebê-lo. O código estava certo; faltava a proteção.
+- **Por quê:** com todos os valores iguais, coluna trocada e coluna esquecida dão o mesmo resultado que a certa.
+- **Como evitar:** com vários campos do mesmo tipo, um caso por campo, em que só ele é diferente; e gravar também por cima de uma linha que já existe.
+- **Regra em:** `ReminderStoreTests.Each_switch_is_saved_in_its_own_column`, `RemindersApiTests` e o teste "desligar um aviso" do `layout.spec.ts`: banco, API e tela.
+
+## L82 — Notificações com a mesma etiqueta apagam-se umas às outras
+*2026-12-26 · parte (b) da [spec 029](specs/029-limite-por-categoria/spec.md), visto antes de publicar*
+
+- **O que aconteceu:** todos os avisos usavam a mesma `tag` no `sw.js`, e cada um substitui o anterior na tela do aparelho. O de limite sai entre 18h e 20h, no máximo duas vezes por mês em cada categoria; o lembrete diário das 21h o apagaria sem ter sido lido, e ele não volta a sair.
+- **Por quê:** a etiqueta única vinha da spec 018, quando só havia um aviso, e só um comentário dizia isso. Cada aviso novo entrou sem rever com quem dividia o lugar.
+- **Como evitar:** a cada aviso novo, perguntar qual pode apagar qual. O que não se repete tem etiqueta própria; os do dia a dia continuam a substituir-se. Os avisos de metas, o alerta de gastos e os resumos ainda dividem o mesmo lugar: a decidir.
+- **Regra em:** `web/public/sw.js` e `serviceWorker.test.ts`, que corre o `sw.js` com um `self` de mentira.
+
 ## L81 — Um registro com FK pode derrubar o ciclo inteiro do agendador
 *2026-12-23 · revisão `security` da [spec 029](specs/029-limite-por-categoria/spec.md)*
 
 - **O que aconteceu:** a função que marca os avisos de várias pessoas inseria linhas com FK para a categoria. Se alguém excluísse a categoria nesse instante, a instrução falhava, e ninguém era avisado naquele minuto.
 - **Por quê:** `on conflict do nothing` não cobre o erro de FK (23503), e a instrução é uma só para todas as pessoas.
 - **Como evitar:** prender a linha-mãe com `for key share … skip locked` antes de inserir; a que está sendo excluída só sai do resultado.
-- **Regra em:** a `held` da `0030` e `LimitAlertSqlTests`. A `claim_due_goal_alerts` (`0027`) tem o mesmo risco: corrigir numa migration nova, junto com a parte (b).
+- **Regra em:** a `held` da `0032` (a da `0030` vinha tarde demais, L84) e a da `0031`, que corrige o mesmo risco na `claim_due_goal_alerts` (`0027`); `LimitAlertSqlTests` e `GoalAlertSqlTests`, com a exclusão aberta noutra conexão.
 
 ## L80 — Diálogo desmontado ao fechar perde o foco
 *2026-12-23 · revisão `qa` da [spec 029](specs/029-limite-por-categoria/spec.md)*

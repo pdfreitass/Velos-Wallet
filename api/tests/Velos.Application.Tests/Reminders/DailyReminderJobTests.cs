@@ -261,6 +261,54 @@ public class DailyReminderJobTests
         Assert.Equal(Other, target.UserId);
     }
 
+    /// <summary>Spec 029, RN6 e RN7: às 18h, o aviso com a situação que o banco escolheu; o toque abre Limites.</summary>
+    [Theory]
+    [InlineData(LimitNotice.Near, "perto")]
+    [InlineData(LimitNotice.Over, "passou")]
+    public async Task Limit_notice_goes_in_the_evening_with_the_text_of_its_kind(LimitNotice notice, string word)
+    {
+        var mondayEvening = new DateTimeOffset(2026, 12, 14, 21, 0, 0, TimeSpan.Zero);   // 18h em SP
+        _store.LimitDue.Add(new DueReminder(Me, Monday, 0, Limit: notice));
+        _store.Targets.Add(PushSamples.Target(Me));
+
+        var summary = await JobAt(mondayEvening).RunOnceAsync(default);
+
+        Assert.Equal(new ReminderRunSummary(1, Delivered: 1, Gone: 0, Failed: 0), summary);
+        Assert.Equal([ReminderKind.Month, ReminderKind.Limit, ReminderKind.Day], _store.ClaimedKinds);
+        var (_, message) = Assert.Single(_sender.Sent);
+        Assert.Equal("Limites de gasto", message.Title);
+        Assert.Contains(word, message.Body, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("/limites", message.Url);
+    }
+
+    /// <summary>Fora das 18h–20h o claim, que soma os gastos do mês, nem é chamado.</summary>
+    [Theory]
+    [InlineData("2026-12-14T20:59:00Z")]   // 17h59 em SP
+    [InlineData("2026-12-14T23:00:00Z")]   // 20h em SP
+    public async Task Outside_the_evening_the_limit_claim_is_not_run(string utc)
+    {
+        await JobAt(DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture)).RunOnceAsync(default);
+
+        Assert.DoesNotContain(ReminderKind.Limit, _store.ClaimedKinds);
+    }
+
+    /// <summary>Um aviso de limite sem a situação é um erro, nunca um texto trocado; o "lançar o dia" sai.</summary>
+    [Fact]
+    public async Task A_limit_due_without_its_kind_fails_alone_and_sends_nothing_wrong()
+    {
+        var mondayEvening = new DateTimeOffset(2026, 12, 14, 21, 0, 0, TimeSpan.Zero);
+        _store.LimitDue.Add(new DueReminder(Me, Monday, 0));
+        _store.Due.Add(new DueReminder(Other, Monday, 0));
+        _store.Targets.Add(PushSamples.Target(Me));
+        _store.Targets.Add(PushSamples.Target(Other, "https://web.push.apple.com/outro"));
+
+        var error = await Assert.ThrowsAsync<AggregateException>(() => JobAt(mondayEvening).RunOnceAsync(default));
+
+        Assert.Single(error.InnerExceptions);
+        var (target, _) = Assert.Single(_sender.Sent);
+        Assert.Equal(Other, target.UserId);
+    }
+
     [Fact]
     public async Task A_failing_spending_alert_does_not_stop_the_three_pm_notice()
     {

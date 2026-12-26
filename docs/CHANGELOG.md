@@ -6,7 +6,19 @@
 
 ## [Não lançado]
 
-### 2026-12-23 — Limite de gasto por categoria, parte (a) (spec 029, ADR 0032) — falta publicar
+### 2026-12-26 — Avisos de limite no celular, parte (b) (spec 029) — falta publicar
+#### Adicionado
+- **Um aviso no celular quando uma categoria chega perto do limite do mês e outro quando passa dele.** Entre 18:00 e 20:00, no máximo um por dia; cada categoria gera um de cada por mês. Não diz a categoria nem o valor: o toque abre a tela Limites.
+- Interruptor **"Limites de gasto"** em Notificações, ligado por padrão. `PUT /api/reminders` aceita `limitEnabled`; sem ele, a preferência fica como estava.
+#### Corrigido
+- **Excluir uma meta no minuto do aviso não prende mais o envio nem cancela o aviso de metas das outras pessoas** (migration `0031`, L81).
+- Renomear uma categoria no minuto do aviso não o faz sair de novo no dia seguinte, e a função aguenta milhares de pessoas no mesmo minuto (migration `0032`, L84).
+#### Alterado
+- O aviso de limite tem lugar próprio na tela do aparelho: o lembrete da noite, que chega pouco depois, não o apaga (L82).
+- O texto do topo de Notificações não fala mais em "até três avisos por dia", e o convite do Início diz que também há avisos de metas, limites e resumos.
+- Política de privacidade, versão 8.
+
+### 2026-12-23 — Limite de gasto por categoria, parte (a) (spec 029, ADR 0032) — no ar desde 2026-12-23 (PR #78)
 #### Adicionado
 - **Tela "Limites de gasto"** (link em Categorias e no Início): quanto gastar por mês em cada categoria de despesa, quanto já foi e quanto resta. A média dos últimos 3 meses aparece como sugestão e nunca é gravada sozinha.
 - **Bloco "Limites do mês" no Início**, com as 3 categorias mais perto do limite, só no mês corrente.

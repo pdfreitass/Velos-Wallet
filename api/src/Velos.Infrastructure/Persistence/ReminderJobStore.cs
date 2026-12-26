@@ -5,7 +5,7 @@ using Velos.Domain.Reminders;
 
 namespace Velos.Infrastructure.Persistence;
 
-/// <summary>O agendador, pelo papel <c>velos_jobs</c> (ADR 0025): só as funções da 0017, 0019, 0026, 0027 e 0028.</summary>
+/// <summary>O agendador, pelo papel <c>velos_jobs</c> (ADR 0025): só funções do banco, nunca as tabelas.</summary>
 internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
 {
     public async Task<IReadOnlyList<DueReminder>> ClaimDueAsync(
@@ -15,8 +15,19 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         var rows = await session.RunAsync(
             (db, ct) => db.Database.SqlQuery<DueRow>(ClaimQuery(kind, at)).ToListAsync(ct),
             cancellationToken);
-        return rows.Select(row => new DueReminder(row.UserId, row.LocalDate, row.EntriesToday, ToGoalNotice(row.Notice))).ToList();
+        return rows.Select(row => ToDue(kind, row)).ToList();
     }
+
+    /// <summary>
+    /// O tipo lê-se conforme o aviso: "near" existe nas metas (0027) e nos limites (0030), com textos
+    /// diferentes.
+    /// </summary>
+    private static DueReminder ToDue(ReminderKind kind, DueRow row) => kind switch
+    {
+        ReminderKind.Goal => new DueReminder(row.UserId, row.LocalDate, row.EntriesToday, Goal: ToGoalNotice(row.Notice)),
+        ReminderKind.Limit => new DueReminder(row.UserId, row.LocalDate, row.EntriesToday, Limit: ToLimitNotice(row.Notice)),
+        _ => new DueReminder(row.UserId, row.LocalDate, row.EntriesToday),
+    };
 
     /// <summary>
     /// O tipo do aviso de meta que a 0027 devolve. Um valor desconhecido é erro (o ciclo regista e segue),
@@ -31,7 +42,16 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         _ => throw new InvalidOperationException($"Aviso de meta desconhecido: {notice}"),
     };
 
-    /// <summary>Uma função por aviso (0017, 0019, 0026, 0027 e 0028); o nome da função nunca vem de fora.</summary>
+    /// <summary>O tipo do aviso de limite que a 0030 devolve.</summary>
+    private static LimitNotice? ToLimitNotice(string? notice) => notice switch
+    {
+        null => null,
+        "near" => LimitNotice.Near,
+        "over" => LimitNotice.Over,
+        _ => throw new InvalidOperationException($"Aviso de limite desconhecido: {notice}"),
+    };
+
+    /// <summary>Uma função por aviso; o nome da função nunca vem de fora.</summary>
     private static FormattableString ClaimQuery(ReminderKind kind, DateTimeOffset at) => kind switch
     {
         ReminderKind.Day => $"""
@@ -57,6 +77,10 @@ internal sealed class ReminderJobStore(JobDbSession session) : IReminderJobStore
         ReminderKind.MonthSummary => $"""
             select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", null::text as "Notice"
             from public.claim_due_month_summaries({at})
+            """,
+        ReminderKind.Limit => $"""
+            select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", notice as "Notice"
+            from public.claim_due_limit_alerts({at})
             """,
         ReminderKind.Market => $"""
             select user_id as "UserId", local_date as "LocalDate", 0 as "EntriesToday", null::text as "Notice"

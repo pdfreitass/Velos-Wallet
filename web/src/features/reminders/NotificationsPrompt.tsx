@@ -126,7 +126,8 @@ export function NotificationsPrompt() {
               </h2>
               <p className="text-sm text-muted-foreground">
                 Às 10h, o mercado (em dias úteis); às 15h, seus gastos do mês; às 21h, um lembrete para anotar
-                os gastos do dia. Seus valores nunca aparecem na tela de bloqueio.
+                os gastos do dia. Há outros, como os de metas, de limites e os resumos: você escolhe quais em
+                Notificações, na tela Contas. Seus valores nunca aparecem na tela de bloqueio.
               </p>
             </div>
           </div>

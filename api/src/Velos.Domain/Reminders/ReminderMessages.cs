@@ -23,6 +23,7 @@ public static class ReminderMessages
     public const string GoalTitle = "Metas";
     public const string WeekSummaryTitle = "Resumo da semana";
     public const string MonthSummaryTitle = "Resumo do mês";
+    public const string LimitTitle = "Limites de gasto";
     public const string TestTitle = "Teste de notificação";
 
     public const string NewTransactionUrl = "/transacoes/nova";
@@ -34,6 +35,8 @@ public static class ReminderMessages
     public const string GoalsUrl = "/metas";
 
     public const string WeekSummaryUrl = "/resumo/semana";
+
+    public const string LimitsUrl = "/limites";
 
     private static readonly string[] MonthNames =
     [
@@ -109,6 +112,24 @@ public static class ReminderMessages
         "Como foi {0}? Entradas, saídas e o resultado já estão no seu painel.",
     ];
 
+    /// <summary>
+    /// Spec 029, RN7: os avisos de limite. Nunca o valor nem a categoria. Pode ser mais de uma no mesmo dia, e
+    /// a frase continua certa.
+    /// </summary>
+    private static readonly string[] NearLimitBodies =
+    [
+        "Uma categoria está perto do limite deste mês. Toque para ver quanto resta.",
+        "Você está perto de um limite de gasto deste mês. Ainda dá tempo de frear.",
+        "Tem categoria perto do limite do mês. Que tal conferir antes da próxima compra?",
+    ];
+
+    private static readonly string[] OverLimitBodies =
+    [
+        "Uma categoria passou do limite deste mês. Toque para ver qual.",
+        "Você passou de um limite de gasto deste mês. Toque para ver quanto a mais.",
+        "Tem categoria que já passou do limite do mês. Que tal conferir os gastos?",
+    ];
+
     private const string SundayBody = "Domingo é um bom dia para rever a semana. Toque para ver suas transações.";
 
     private const string TestBody = "Tudo certo: é assim que o lembrete diário vai aparecer.";
@@ -160,6 +181,21 @@ public static class ReminderMessages
             _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, null),
         };
         return new ReminderMessage(GoalTitle, Pick(bodies, day), GoalsUrl);
+    }
+
+    /// <summary>
+    /// Spec 029, RN7: perto do limite ou passou, como o banco escolheu (0030). Não diz a categoria nem o
+    /// valor; o toque abre Limites, onde a pessoa vê qual é.
+    /// </summary>
+    public static ReminderMessage Limit(LimitNotice notice, DateOnly day)
+    {
+        var bodies = notice switch
+        {
+            LimitNotice.Near => NearLimitBodies,
+            LimitNotice.Over => OverLimitBodies,
+            _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, null),
+        };
+        return new ReminderMessage(LimitTitle, Pick(bodies, day), LimitsUrl);
     }
 
     /// <summary>
@@ -233,6 +269,7 @@ public static class ReminderMessages
         NothingYet.Concat(SomeEntries).Concat(MonthBodies).Concat(SpendingBodies)
             .Concat(NearlyThereBodies).Concat(DeadlineSoonBodies).Concat(StalledBodies)
             .Concat(WeekSummaryBodies).Concat(MonthSummaryBodies)
+            .Concat(NearLimitBodies).Concat(OverLimitBodies)
             .Append(SundayBody).Append(TestBody);
 
     private static string Entries(int count) =>

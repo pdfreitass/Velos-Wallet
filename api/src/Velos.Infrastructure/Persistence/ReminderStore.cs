@@ -24,7 +24,8 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
                     select enabled as "Enabled", remind_at as "RemindAt",
                            month_enabled as "MonthEnabled", market_enabled as "MarketEnabled",
                            spending_enabled as "SpendingEnabled", goal_enabled as "GoalEnabled",
-                           week_summary_enabled as "WeekSummaryEnabled", month_summary_enabled as "MonthSummaryEnabled"
+                           week_summary_enabled as "WeekSummaryEnabled", month_summary_enabled as "MonthSummaryEnabled",
+                           limit_enabled as "LimitEnabled"
                     from public.reminder_settings where user_id = {userId}
                     """).SingleOrDefaultAsync(ct);
                 var devices = await db.Database.SqlQuery<int>($"""
@@ -41,15 +42,16 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
                 (db, ct) => db.Database.ExecuteSqlAsync($"""
                     insert into public.reminder_settings
                       (user_id, enabled, remind_at, month_enabled, market_enabled, spending_enabled, goal_enabled,
-                       week_summary_enabled, month_summary_enabled)
+                       week_summary_enabled, month_summary_enabled, limit_enabled)
                     values ({userId}, {settings.Enabled}, {settings.Time}, {settings.MonthEnabled}, {settings.MarketEnabled},
                             {settings.SpendingEnabled}, {settings.GoalEnabled}, {settings.WeekSummaryEnabled},
-                            {settings.MonthSummaryEnabled})
+                            {settings.MonthSummaryEnabled}, {settings.LimitEnabled})
                     on conflict (user_id) do update set enabled = excluded.enabled, remind_at = excluded.remind_at,
                       month_enabled = excluded.month_enabled, market_enabled = excluded.market_enabled,
                       spending_enabled = excluded.spending_enabled, goal_enabled = excluded.goal_enabled,
                       week_summary_enabled = excluded.week_summary_enabled,
-                      month_summary_enabled = excluded.month_summary_enabled
+                      month_summary_enabled = excluded.month_summary_enabled,
+                      limit_enabled = excluded.limit_enabled
                     """, ct),
                 cancellationToken);
             return Unit.Value;
@@ -114,8 +116,11 @@ internal sealed class ReminderStore(UserDbSession session, ILogger<ReminderStore
 
         public bool MonthSummaryEnabled { get; init; }
 
+        public bool LimitEnabled { get; init; }
+
         public ReminderSettings ToSettings() => new(
-            Enabled, RemindAt, MonthEnabled, MarketEnabled, SpendingEnabled, GoalEnabled, WeekSummaryEnabled, MonthSummaryEnabled);
+            Enabled, RemindAt, MonthEnabled, MarketEnabled, SpendingEnabled, GoalEnabled, WeekSummaryEnabled, MonthSummaryEnabled,
+            LimitEnabled);
     }
 }
 

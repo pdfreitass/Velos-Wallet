@@ -325,6 +325,7 @@ const API: Record<string, unknown> = {
     goalEnabled: true,
     weekSummaryEnabled: true,
     monthSummaryEnabled: true,
+    limitEnabled: true,
     devices: 1,
     publicKey: "BPUBLICA",
   },
@@ -574,3 +575,50 @@ for (const width of WIDTHS)
     ]);
     expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
   });
+
+// Spec 029, CA7: os interruptores são iguais por dentro; cada um tem de mudar só o seu campo.
+test("desligar um aviso em Notificações desliga só esse", async ({ page }) => {
+  const unknown: string[] = [];
+  const saved: unknown[] = [];
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockApi(page, unknown);
+  await page.route("**/api/reminders", (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    saved.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+  const allOn = {
+    enabled: true,
+    time: "21:00",
+    monthEnabled: true,
+    marketEnabled: true,
+    spendingEnabled: true,
+    goalEnabled: true,
+    weekSummaryEnabled: true,
+    monthSummaryEnabled: true,
+    limitEnabled: true,
+  };
+  const switches: [label: string, field: keyof typeof allOn][] = [
+    ["Resumo da semana", "weekSummaryEnabled"],
+    ["Resumo do mês", "monthSummaryEnabled"],
+    ["Mercado", "marketEnabled"],
+    ["Avisos de metas", "goalEnabled"],
+    ["Alerta de gastos", "spendingEnabled"],
+    ["Gastos do mês", "monthEnabled"],
+    ["Limites de gasto", "limitEnabled"],
+    ["Anotar os gastos do dia", "enabled"],
+  ];
+
+  await page.goto("/notificacoes");
+  await expect(page.getByRole("switch")).toHaveCount(switches.length);
+  for (const [index, [label, field]] of switches.entries()) {
+    const notice = page.getByRole("switch", { name: label, exact: true });
+    await notice.click();
+    await expect(notice).not.toBeChecked();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect.poll(() => saved.length).toBe(index + 1);
+    expect(saved.at(-1)).toEqual({ ...allOn, [field]: false });
+    await notice.click();
+  }
+  expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
+});
