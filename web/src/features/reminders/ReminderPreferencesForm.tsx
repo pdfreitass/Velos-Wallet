@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
-import { REMINDER_TIMES, reminderSettingsSchema } from "@/lib/validations/reminders";
+import { REMINDER_TIMES, reminderSettingsSchema, type ReminderSettingsValues } from "@/lib/validations/reminders";
 
 import { useSaveReminderSettings, type ReminderSettings } from "./api";
+import { NOTICES } from "./notices";
 import { NoticeSwitch } from "./NoticeSwitch";
 
 function devicesText(devices: number): string {
@@ -17,35 +18,19 @@ function devicesText(devices: number): string {
 }
 
 /**
- * Os avisos (spec 020; o alerta de gasto, os avisos de meta e os resumos da spec 024), cada um com o seu interruptor,
- * e a hora do "lançar o dia" (spec 018, RN3). Vale para todos os aparelhos da pessoa. O estado local nasce
- * da primeira leitura e não é recriado quando a lista é recarregada depois de salvar (senão a confirmação
- * "Preferências salvas" sumiria).
+ * Os avisos, cada um com o seu interruptor ({@link NOTICES}), e a hora do "lançar o dia" (spec 018, RN3).
+ * Vale para todos os aparelhos da pessoa. O estado local nasce da primeira leitura e não é recriado quando
+ * a lista é recarregada depois de salvar (senão a confirmação "Preferências salvas" sumiria).
  */
 export function ReminderPreferencesForm({ settings }: { settings: ReminderSettings }) {
-  const [weekSummaryEnabled, setWeekSummaryEnabled] = useState(settings.weekSummaryEnabled);
-  const [monthSummaryEnabled, setMonthSummaryEnabled] = useState(settings.monthSummaryEnabled);
-  const [marketEnabled, setMarketEnabled] = useState(settings.marketEnabled);
-  const [goalEnabled, setGoalEnabled] = useState(settings.goalEnabled);
-  const [spendingEnabled, setSpendingEnabled] = useState(settings.spendingEnabled);
-  const [monthEnabled, setMonthEnabled] = useState(settings.monthEnabled);
-  const [enabled, setEnabled] = useState(settings.enabled);
-  const [time, setTime] = useState(settings.time);
+  const [values, setValues] = useState<ReminderSettingsValues>(settings);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const save = useSaveReminderSettings();
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = reminderSettingsSchema.safeParse({
-      enabled,
-      time,
-      monthEnabled,
-      marketEnabled,
-      spendingEnabled,
-      goalEnabled,
-      weekSummaryEnabled,
-      monthSummaryEnabled,
-    });
+    // O schema deixa passar só as preferências: `settings` traz também os aparelhos e a chave pública.
+    const parsed = reminderSettingsSchema.safeParse(values);
     if (!parsed.success) {
       setFieldError(parsed.error.issues[0]?.message ?? null);
       return;
@@ -73,61 +58,26 @@ export function ReminderPreferencesForm({ settings }: { settings: ReminderSettin
         <p className="text-sm text-muted-foreground">{devicesText(settings.devices)}</p>
       </div>
 
-      <NoticeSwitch
-        id="aviso-resumo-semana"
-        label="Resumo da semana"
-        description="Às segundas, entre 8:00 e 10:00, quando a semana passada teve lançamentos."
-        checked={weekSummaryEnabled}
-        onChange={setWeekSummaryEnabled}
-      />
-      <NoticeSwitch
-        id="aviso-resumo-mes"
-        label="Resumo do mês"
-        description="No dia 1, entre 8:00 e 10:00, sobre o mês que fechou."
-        checked={monthSummaryEnabled}
-        onChange={setMonthSummaryEnabled}
-      />
-      <NoticeSwitch
-        id="aviso-mercado"
-        label="Mercado"
-        description="Às 10:00, em dias úteis: dólar, Selic e inflação."
-        checked={marketEnabled}
-        onChange={setMarketEnabled}
-      />
-      <NoticeSwitch
-        id="aviso-meta"
-        label="Avisos de metas"
-        description="Entre 12:00 e 14:00, no máximo uma vez por semana: quando uma meta estiver quase lá, com o prazo chegando ou parada."
-        checked={goalEnabled}
-        onChange={setGoalEnabled}
-      />
-      <NoticeSwitch
-        id="aviso-gasto"
-        label="Alerta de gastos"
-        description="Entre 15:00 e 18:00, uma vez por mês: quando o mês passar da sua média mensal. Nesse dia, ele substitui o aviso das 15:00."
-        checked={spendingEnabled}
-        onChange={setSpendingEnabled}
-      />
-      <NoticeSwitch
-        id="aviso-mes"
-        label="Gastos do mês"
-        description="Às 15:00: um convite para ver como está o mês."
-        checked={monthEnabled}
-        onChange={setMonthEnabled}
-      />
-      <NoticeSwitch
-        id="aviso-dia"
-        label="Anotar os gastos do dia"
-        description="Na hora escolhida: já anotou os gastos de hoje?"
-        checked={enabled}
-        onChange={setEnabled}
-      />
+      {NOTICES.map(({ field, id, label, description }) => (
+        <NoticeSwitch
+          key={field}
+          id={id}
+          label={label}
+          description={description}
+          checked={values[field]}
+          onChange={(checked) => setValues((current) => ({ ...current, [field]: checked }))}
+        />
+      ))}
 
       <div className="space-y-2">
         <Label htmlFor="lembrete-hora">Hora do aviso para anotar os gastos</Label>
-        <Select value={time} onValueChange={(next) => typeof next === "string" && setTime(next)} disabled={!enabled}>
+        <Select
+          value={values.time}
+          onValueChange={(next) => typeof next === "string" && setValues((current) => ({ ...current, time: next }))}
+          disabled={!values.enabled}
+        >
           <SelectTrigger id="lembrete-hora" aria-invalid={fieldError ? true : undefined} className="h-11 w-full sm:w-48">
-            <SelectValue>{(selected: string | null) => selected ?? time}</SelectValue>
+            <SelectValue>{(selected: string | null) => selected ?? values.time}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {REMINDER_TIMES.map((option) => (

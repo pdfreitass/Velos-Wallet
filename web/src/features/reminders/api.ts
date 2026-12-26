@@ -20,6 +20,8 @@ export type ReminderSettings = {
   /** Spec 024: os resumos da semana (segunda) e do mês (dia 1), às 8h. */
   weekSummaryEnabled: boolean;
   monthSummaryEnabled: boolean;
+  /** Spec 029: os avisos de limite por categoria, das 18h às 20h. */
+  limitEnabled: boolean;
   devices: number;
   publicKey: string | null;
 };

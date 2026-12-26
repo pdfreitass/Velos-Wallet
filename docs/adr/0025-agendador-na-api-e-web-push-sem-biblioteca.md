@@ -70,3 +70,6 @@ Três perguntas: **onde corre o agendador**, **como não enviar duas vezes**, **
   alternativa recusada: só mandar o alerta com o aviso das 15h ligado (o interruptor dele dependeria do outro).
   Cada aviso novo (metas, resumos) deve responder à mesma pergunta: num dia em que ele sai, haveria um push
   naquele horário de qualquer forma?
+- **Risco aceito (Pedro, 2026-12-26, spec 029): o horário revela o aviso de limite.** Entre 18h e 20h não
+  há outro aviso fixo, salvo para quem pôs o lembrete diário nessa janela: um push ali só pode ser o de limite.
+  O serviço de push fica sabendo que a pessoa chegou perto ou passou de um limite, sem a categoria nem o valor.

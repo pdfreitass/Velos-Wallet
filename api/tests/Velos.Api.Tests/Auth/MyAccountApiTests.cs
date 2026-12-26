@@ -1,16 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
 using Velos.Application.Abstractions;
 using Velos.Application.Auth;
 using Velos.Application.Common;
@@ -26,7 +21,6 @@ public sealed class MyAccountApiTests : IDisposable
 {
     private const string AccessToken = "__Host-velos_at";
     private const string RefreshToken = "__Secure-velos_rt";
-    private static readonly SymmetricSecurityKey TestKey = new(Encoding.UTF8.GetBytes("chave-de-teste-com-32-bytes-ou-mais!!"));
 
     private readonly AuthApiFactory _auth = new();
     private readonly WebApplicationFactory<Program> _app;
@@ -38,13 +32,7 @@ public sealed class MyAccountApiTests : IDisposable
     {
         _app = _auth.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-            {
-                options.Authority = null;
-                options.Configuration = new OpenIdConnectConfiguration();
-                options.TokenValidationParameters.IssuerSigningKey = TestKey;
-                options.TokenValidationParameters.ValidateIssuer = false;
-            });
+            TestSession.Accept(services);
             services.RemoveAll<IMyAccountStore>();
             services.AddScoped<IMyAccountStore>(_ => _store);
             services.RemoveAll<ILoginLockout>();
@@ -91,7 +79,7 @@ public sealed class MyAccountApiTests : IDisposable
     {
         // Navegação de topo leva o cookie (SameSite=Lax), mas não o header do app: o arquivo não sai.
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me/exportar?formato=csv");
-        request.Headers.Add("Cookie", $"{AccessToken}={SignedJwt()}; {RefreshToken}=rt");
+        request.Headers.Add("Cookie", $"{AccessToken}={TestSession.AccessToken()}; {RefreshToken}=rt");
         using var response = await _client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -154,22 +142,9 @@ public sealed class MyAccountApiTests : IDisposable
         }
 
         request.Headers.Add(AuthTestApp.CsrfHeader, "1");
-        request.Headers.Add("Cookie", $"{AccessToken}={SignedJwt()}; {RefreshToken}=rt");
+        request.Headers.Add("Cookie", $"{AccessToken}={TestSession.AccessToken()}; {RefreshToken}=rt");
         return await _client.SendAsync(request);
     }
-
-    private static string SignedJwt() => new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
-    {
-        Subject = new ClaimsIdentity(
-        [
-            new Claim("sub", FakeIdentityProvider.Session.User.Id.ToString()),
-            new Claim("email", "pedro@example.com"),
-            new Claim("role", "authenticated"),
-        ]),
-        Audience = "authenticated",
-        Expires = DateTime.UtcNow.AddHours(1),
-        SigningCredentials = new SigningCredentials(TestKey, SecurityAlgorithms.HmacSha256),
-    });
 
     public void Dispose()
     {

@@ -1,3 +1,5 @@
+using Npgsql;
+
 namespace Velos.Infrastructure.IntegrationTests;
 
 /// <summary>
@@ -328,6 +330,56 @@ public class GoalAlertSqlTests
             Assert.Equal(0L, await sql.ScalarAsync<long>("select count(*) from public.goal_notices"));
             await AsMeAgainAsync(sql);
         });
+    }
+
+    /// <summary>
+    /// 0031 (L81): a meta do aviso está a ser excluída no instante do ciclo. O agendador não espera por ela nem
+    /// falha (a FK do registro cancelaria o aviso de todas as pessoas), e a pessoa não gasta o aviso da semana
+    /// com uma meta que está a sumir. Precisa de dados gravados de verdade: corre uma semana depois do último
+    /// aviso da conta de teste, a partir de 2001, e limpa tudo no fim.
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public async Task A_goal_being_deleted_neither_blocks_the_cycle_nor_spends_the_notice()
+    {
+        var goal = Guid.Empty;
+        var day = "";
+        await DbRules.InUserTransactionAsync(async sql =>
+        {
+            await ArrangeAsync(sql);
+            goal = await GoalAsync(sql, 10_000);
+            await ContributeAsync(sql, goal, 9_000);
+            day = await sql.ScalarAsync<string>(
+                "select (coalesce(goal_last_sent_on, date '2001-01-01') + 7)::text from public.reminder_settings where user_id = @u");
+        }, commit: true);
+        try
+        {
+            await using var scheduler = await DbRules.OpenSchedulerAsync();
+            await DbRules.InUserTransactionAsync(async sql =>
+            {
+                await sql.SucceedsAsync($"delete from public.goals where id = '{goal}'");
+                Assert.Equal(0L, await ClaimCountAsync(scheduler, day));
+            });
+
+            // A exclusão foi desfeita: a pessoa não ficou marcada, e o aviso ainda sai no mesmo dia.
+            Assert.Equal(1L, await ClaimCountAsync(scheduler, day));
+        }
+        finally
+        {
+            await DbRules.InUserTransactionAsync(async sql =>
+            {
+                await sql.SucceedsAsync($"delete from public.goals where id = '{goal}'");
+                await sql.SucceedsAsync("delete from public.push_subscriptions where user_id = @u");
+            }, commit: true);
+        }
+    }
+
+    private static async Task<long> ClaimCountAsync(NpgsqlConnection scheduler, string day)
+    {
+        await using var command = new NpgsqlCommand(
+            $"select count(*) from public.claim_due_goal_alerts(timestamp '{day} 12:00' at time zone 'America/Sao_Paulo', @u)",
+            scheduler);
+        command.Parameters.AddWithValue("u", TestDatabase.TestUserId!.Value);
+        return (long)(await command.ExecuteScalarAsync())!;
     }
 
     private static Task<bool> AsOtherAsync(DbRules.Sql sql, Guid other) =>

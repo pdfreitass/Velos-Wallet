@@ -9,6 +9,7 @@
  * quem recebe um sem mostrar nada.
  */
 const FALLBACK_URL = "/transacoes/nova";
+const LIMITS_URL = "/limites";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -26,14 +27,16 @@ self.addEventListener("push", (event) => {
   }
 
   const title = typeof data.title === "string" && data.title ? data.title : "Velos Wallet";
+  const url = safePath(data.url);
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-      // Um lembrete novo substitui o anterior, em vez de empilhar.
-      tag: "velos-lembrete",
-      data: { url: safePath(data.url) },
+      // Um aviso novo substitui o anterior, em vez de empilhar. O de limite tem lugar próprio (spec 029): sai
+      // poucas vezes, e o lembrete da noite, pouco depois, apagava-o da tela antes de ser lido.
+      tag: url === LIMITS_URL ? "velos-limite" : "velos-lembrete",
+      data: { url },
     }),
   );
 });

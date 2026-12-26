@@ -1,6 +1,9 @@
 using System.Globalization;
 using Npgsql;
+using Velos.Application.Reminders;
 using Velos.Domain.Categories;
+using Velos.Domain.Reminders;
+using Velos.Infrastructure.Persistence;
 
 namespace Velos.Infrastructure.IntegrationTests;
 
@@ -246,67 +249,170 @@ public class LimitAlertSqlTests
 
     /// <summary>
     /// Dois agendadores ao mesmo tempo (um deploy com o contentor antigo ainda de pé): o segundo salta a
-    /// pessoa enquanto o primeiro não confirma, e depois já a encontra marcada. Precisa de dados gravados
-    /// de verdade, por isso fica em 2001 (antes de qualquer outra data) e limpa tudo no fim.
+    /// pessoa enquanto o primeiro não confirma, e depois já a encontra marcada.
     /// </summary>
     [DatabaseFact(RequiresTestUser = true)]
-    public async Task Two_schedulers_or_a_deletion_at_the_same_time_do_no_harm()
+    public Task Two_schedulers_or_a_deletion_at_the_same_time_do_no_harm() =>
+        WithSavedSpendingAsync(9_000, async saved =>
+        {
+            await using var first = await DbRules.OpenSchedulerAsync();
+            await using var second = await DbRules.OpenSchedulerAsync();
+            await using var running = await first.BeginTransactionAsync();
+            Assert.Equal(1L, await ClaimCountAsync(first, saved.Day(10)));
+            Assert.Equal(0L, await ClaimCountAsync(second, saved.Day(10)));
+            await running.CommitAsync();
+            Assert.Equal(0L, await ClaimCountAsync(second, saved.Day(10)));
+
+            // No dia seguinte a categoria passa do limite e está a ser excluída no instante do ciclo: o
+            // agendador não espera por ela nem falha (a FK do registro cancelaria o aviso de todos), e a pessoa
+            // não gasta o aviso do dia com uma categoria que está a sumir.
+            await CommittedAsync(sql => SpendAsync(sql, saved.Account, saved.Category, 9_000, saved.Day(5)));
+            await DbRules.InUserTransactionAsync(async sql =>
+            {
+                await sql.SucceedsAsync($"delete from public.categories where id = '{saved.Category}'");
+                Assert.Equal("", await ClaimNoticesAsync(second, saved.Day(11)));
+            });
+
+            // A exclusão foi desfeita: a pessoa não ficou marcada, e o aviso ainda sai no mesmo dia.
+            Assert.Equal("over", await ClaimNoticesAsync(second, saved.Day(11)));
+        });
+
+    /// <summary>
+    /// A categoria está a ser renomeada no instante do ciclo (o nome é chave de um índice único, e a linha fica
+    /// presa). Marcar a pessoa sem registrar o aviso repetia-o no dia seguinte, contra a RN6: o aviso espera
+    /// pelo minuto seguinte e sai uma vez só.
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public Task A_category_being_renamed_is_noticed_a_minute_later_and_only_once() =>
+        WithSavedSpendingAsync(9_000, async saved =>
+        {
+            await using var scheduler = await DbRules.OpenSchedulerAsync();
+            await DbRules.InUserTransactionAsync(async sql =>
+            {
+                await sql.SucceedsAsync($"update public.categories set name = 'L renomeada' where id = '{saved.Category}'");
+                Assert.Equal("", await ClaimNoticesAsync(scheduler, saved.Day(10)));
+            });
+
+            Assert.Equal("near", await ClaimNoticesAsync(scheduler, saved.Day(10)));
+            Assert.Equal("", await ClaimNoticesAsync(scheduler, saved.Day(11)));
+        });
+
+    /// <summary>
+    /// Duas categorias no mesmo dia, e a mais grave está a ser excluída: o aviso fala só da que fica. Dizer
+    /// "passou" por uma categoria que já não existe mandaria a pessoa procurar o que não vai achar.
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public Task The_notice_does_not_count_a_category_that_is_being_deleted() =>
+        WithSavedSpendingAsync(9_000, async saved =>
+        {
+            var leaving = Guid.Empty;
+            await CommittedAsync(async sql =>
+            {
+                leaving = await CategoryAsync(sql, 10_000);
+                await SpendAsync(sql, saved.Account, leaving, 15_000, saved.Day(5));
+            });
+            try
+            {
+                await using var scheduler = await DbRules.OpenSchedulerAsync();
+                await DbRules.InUserTransactionAsync(async sql =>
+                {
+                    await sql.SucceedsAsync($"delete from public.categories where id = '{leaving}'");
+                    Assert.Equal("near", await ClaimNoticesAsync(scheduler, saved.Day(10)));
+                });
+            }
+            finally
+            {
+                await CommittedAsync(sql => sql.SucceedsAsync($"delete from public.categories where id = '{leaving}'"));
+            }
+        });
+
+    /// <summary>
+    /// O caminho do agendador até o texto: o <see cref="ReminderJobStore"/> lê "near" e "over" como avisos de
+    /// limite. Lido como aviso de meta, o "near" sairia com o texto das metas, e o "over" daria erro depois de
+    /// a pessoa já estar marcada.
+    /// </summary>
+    [DatabaseFact(RequiresTestUser = true)]
+    public Task The_scheduler_reads_near_and_over_as_limit_notices() =>
+        WithSavedSpendingAsync(9_000, async saved =>
+        {
+            await using var db = TestDatabase.CreateContext();
+            var store = new ReminderJobStore(new JobDbSession(db));
+            var me = TestDatabase.TestUserId!.Value;
+
+            Assert.Equal(
+                [new DueReminder(me, new DateOnly(saved.Month.Year, saved.Month.Month, 10), 0, Limit: LimitNotice.Near)],
+                await store.ClaimDueAsync(ReminderKind.Limit, await SixPmAsync(saved.Day(10)), default));
+
+            await CommittedAsync(sql => SpendAsync(sql, saved.Account, saved.Category, 2_000, saved.Day(5)));
+            Assert.Equal(
+                [new DueReminder(me, new DateOnly(saved.Month.Year, saved.Month.Month, 11), 0, Limit: LimitNotice.Over)],
+                await store.ClaimDueAsync(ReminderKind.Limit, await SixPmAsync(saved.Day(11)), default));
+        });
+
+    private sealed record Saved(DateOnly Month, Guid Account, Guid Category)
     {
-        var category = Guid.Empty;
-        var account = Guid.Empty;
+        public string Day(int day) => $"{Month:yyyy-MM}-{day:00}";
+    }
+
+    /// <summary>
+    /// Dados gravados de verdade, para os testes com mais de uma conexão: uma categoria com limite de R$ 100 e
+    /// um gasto, num mês só deste teste (o seguinte ao do último aviso, a partir de 2001: a data de envio não
+    /// se apaga). Limpa tudo no fim.
+    /// </summary>
+    private static async Task WithSavedSpendingAsync(long spentCents, Func<Saved, Task> body)
+    {
+        var saved = new Saved(default, Guid.Empty, Guid.Empty);
         await CommittedAsync(async sql =>
         {
-            account = await ArrangeAsync(sql);
-            category = await CategoryAsync(sql, 10_000);
-            await SpendAsync(sql, account, category, 9_000, "2001-03-05");
+            var account = await ArrangeAsync(sql);
+            var month = await sql.ScalarAsync<string>("""
+                select (date_trunc('month', coalesce(limit_last_sent_on, date '2001-01-01')) + interval '1 month')::date::text
+                from public.reminder_settings where user_id = @u
+                """);
+            saved = new Saved(DateOnly.Parse(month, CultureInfo.InvariantCulture), account, await CategoryAsync(sql, 10_000));
+            await SpendAsync(sql, account, saved.Category, spentCents, saved.Day(5));
         });
         try
         {
-            await using var first = await SchedulerAsync();
-            await using var second = await SchedulerAsync();
-            await using var running = await first.BeginTransactionAsync();
-            Assert.Equal(1L, await ClaimCountAsync(first));
-            Assert.Equal(0L, await ClaimCountAsync(second));
-            await running.CommitAsync();
-            Assert.Equal(0L, await ClaimCountAsync(second));
-
-            // No dia seguinte a categoria passa do limite e está a ser excluída no instante do ciclo: o
-            // agendador não espera por ela nem falha (a FK do registro cancelaria o aviso de todos).
-            await CommittedAsync(sql => SpendAsync(sql, account, category, 9_000, "2001-03-05"));
-            await using (var timeout = new NpgsqlCommand("set statement_timeout = '5s'", second)) await timeout.ExecuteNonQueryAsync();
-            await DbRules.InUserTransactionAsync(async sql =>
-            {
-                await sql.SucceedsAsync($"delete from public.categories where id = '{category}'");
-                Assert.Equal(1L, await ClaimCountAsync(second, 11));
-            });
+            await body(saved);
         }
         finally
         {
             await CommittedAsync(async sql =>
             {
-                await sql.SucceedsAsync($"delete from public.accounts where id = '{account}'");
-                await sql.SucceedsAsync($"delete from public.categories where id = '{category}'");
+                await sql.SucceedsAsync($"delete from public.accounts where id = '{saved.Account}'");
+                await sql.SucceedsAsync($"delete from public.categories where id = '{saved.Category}'");
                 await sql.SucceedsAsync("delete from public.push_subscriptions where user_id = @u");
             });
         }
     }
 
-    private static async Task<NpgsqlConnection> SchedulerAsync()
-    {
-        var connection = new NpgsqlConnection(TestDatabase.ConnectionString);
-        await connection.OpenAsync();
-        await using var role = new NpgsqlCommand("set role velos_jobs", connection);
-        await role.ExecuteNonQueryAsync();
-        return connection;
-    }
-
-    private static async Task<long> ClaimCountAsync(NpgsqlConnection connection, int day = 10)
+    private static async Task<long> ClaimCountAsync(NpgsqlConnection scheduler, string day)
     {
         await using var command = new NpgsqlCommand(
-            $"select count(*) from public.claim_due_limit_alerts(timestamp '2001-03-{day} 18:00' at time zone 'America/Sao_Paulo', @u)",
-            connection);
+            $"select count(*) from public.claim_due_limit_alerts(timestamp '{day} 18:00' at time zone 'America/Sao_Paulo', @u)",
+            scheduler);
         command.Parameters.AddWithValue("u", TestDatabase.TestUserId!.Value);
         return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    /// <summary>O que o agendador avisaria à conta de teste: "near", "over" ou vazio.</summary>
+    private static async Task<string> ClaimNoticesAsync(NpgsqlConnection scheduler, string day)
+    {
+        await using var command = new NpgsqlCommand(
+            $"select coalesce(string_agg(notice, ','), '') from public.claim_due_limit_alerts(timestamp '{day} 18:00' at time zone 'America/Sao_Paulo', @u)",
+            scheduler);
+        command.Parameters.AddWithValue("u", TestDatabase.TestUserId!.Value);
+        return (string)(await command.ExecuteScalarAsync())!;
+    }
+
+    /// <summary>18h de Brasília nesse dia, contadas pelo banco: o Windows não conhece o horário de verão de 2001.</summary>
+    private static async Task<DateTimeOffset> SixPmAsync(string day)
+    {
+        var at = default(DateTime);
+        await DbRules.InUserTransactionAsync(async sql =>
+            at = await sql.ScalarAsync<DateTime>($"select timestamp '{day} 18:00' at time zone 'America/Sao_Paulo'"));
+        return new DateTimeOffset(at);
     }
 
     private static Task CommittedAsync(Func<DbRules.Sql, Task> body) => DbRules.InUserTransactionAsync(body, commit: true);

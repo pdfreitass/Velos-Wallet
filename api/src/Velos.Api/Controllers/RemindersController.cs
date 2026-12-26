@@ -8,15 +8,16 @@ namespace Velos.Api.Controllers;
 
 /// <summary>
 /// "Lançar o dia" ligado e a hora em <c>HH:mm</c> (horário de Brasília, spec 018), os avisos das 15h e
-/// das 10h (spec 020), o alerta de gasto e os avisos de meta (spec 024). Os quatro últimos, se não vierem,
-/// ficam como estavam.
+/// das 10h (spec 020), o alerta de gasto, os avisos de meta e os resumos (spec 024) e os avisos de limite
+/// (spec 029). Todos menos o primeiro, se não vierem, ficam como estavam.
 /// </summary>
 public sealed record SaveReminderSettingsRequest(
     bool Enabled, string? Time, bool? MonthEnabled = null, bool? MarketEnabled = null, bool? SpendingEnabled = null,
-    bool? GoalEnabled = null, bool? WeekSummaryEnabled = null, bool? MonthSummaryEnabled = null)
+    bool? GoalEnabled = null, bool? WeekSummaryEnabled = null, bool? MonthSummaryEnabled = null, bool? LimitEnabled = null)
 {
     internal ReminderSettingsInput ToInput() =>
-        new(Enabled, Time, MonthEnabled, MarketEnabled, SpendingEnabled, GoalEnabled, WeekSummaryEnabled, MonthSummaryEnabled);
+        new(Enabled, Time, MonthEnabled, MarketEnabled, SpendingEnabled, GoalEnabled, WeekSummaryEnabled, MonthSummaryEnabled,
+            LimitEnabled);
 }
 
 /// <summary>A inscrição do navegador (<c>PushSubscription</c>): endereço e as chaves em base64url.</summary>

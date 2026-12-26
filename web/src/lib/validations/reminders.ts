@@ -22,6 +22,8 @@ export const reminderSettingsSchema = z.object({
   /** Spec 024: os resumos da semana e do mês, às 8h. */
   weekSummaryEnabled: z.boolean(),
   monthSummaryEnabled: z.boolean(),
+  /** Spec 029: os avisos de limite por categoria, das 18h às 20h. */
+  limitEnabled: z.boolean(),
   time: z.string().refine((value) => REMINDER_TIMES.includes(value), "Escolha um horário entre 08:00 e 21:30"),
 });
 

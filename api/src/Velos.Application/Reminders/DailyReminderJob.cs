@@ -5,34 +5,45 @@ using Velos.Domain.Transactions;
 namespace Velos.Application.Reminders;
 
 /// <summary>
-/// Um ciclo do agendador (ADR 0025): para cada aviso (spec 020: mercado, mês, lançar o dia; spec 024: o
-/// alerta de gasto, antes do aviso do mês, os de meta, ao meio-dia, e os resumos da semana e do mês, às
-/// 8h), o banco marca e devolve quem deve
-/// recebê-lo agora (RN1, RN2), e cada aparelho dessas pessoas recebe o texto (RN4–RN6). Um aparelho que falha
-/// não para os outros; um que o serviço deu como expirado é apagado (RN8). Se algum deu erro, o ciclo termina
-/// com todos tentados e lança um <see cref="AggregateException"/> com os erros.
+/// Um ciclo do agendador (ADR 0025): para cada aviso (o do mercado e os de <see cref="Notices"/>), o banco
+/// marca e devolve quem deve recebê-lo agora (RN1, RN2), e cada aparelho dessas pessoas recebe o texto
+/// (RN4–RN6). Um aparelho que falha não para os outros; um que o serviço deu como expirado é apagado (RN8).
+/// Se algum deu erro, o ciclo termina com todos tentados e lança um <see cref="AggregateException"/> com os
+/// erros.
 /// </summary>
 public sealed class DailyReminderJob(
     IReminderJobStore store, IPushSender sender, IIndicatorsProvider indicators, TimeProvider time)
 {
+    /// <summary>
+    /// Os avisos que só dependem do banco, na ordem em que são tentados. O alerta de gasto vem antes do das
+    /// 15h: quem o recebe sai marcado também para o das 15h (0026).
+    /// </summary>
+    private static readonly Notice[] Notices =
+    [
+        new(ReminderKind.Spending, ReminderRules.IsAfternoonWindow, due => ReminderMessages.Spending(due.LocalDate)),
+        new(ReminderKind.Month, AnyTime, due => ReminderMessages.Month(due.LocalDate)),
+        new(ReminderKind.Goal, ReminderRules.IsLunchWindow, GoalMessage),
+        new(ReminderKind.WeekSummary, ReminderRules.IsWeekSummaryTime, due => ReminderMessages.WeekSummary(due.LocalDate)),
+        new(ReminderKind.MonthSummary, ReminderRules.IsMonthSummaryTime, due => ReminderMessages.MonthSummary(due.LocalDate)),
+        new(ReminderKind.Limit, ReminderRules.IsEveningWindow, LimitMessage),
+        new(ReminderKind.Day, AnyTime, due => ReminderMessages.Daily(due.LocalDate, due.EntriesToday)),
+    ];
+
     public async Task<ReminderRunSummary> RunOnceAsync(CancellationToken cancellationToken)
     {
         if (!sender.IsConfigured) return ReminderRunSummary.Empty;
 
         var now = time.GetUtcNow();
+        var local = TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime;
         var cycle = new Cycle();
         // Cada aviso à parte: um erro no do mercado (Banco Central, função do banco) não pode deixar
         // ninguém sem o das 15h nem o da noite.
-        await IsolatedAsync(() => RunMarketAsync(now, cycle, cancellationToken), cycle);
-        // Spec 024, RN2: antes do das 15h. Quem recebe o alerta sai marcado também para o das 15h (0026).
-        await IsolatedAsync(() => RunSpendingAsync(now, cycle, cancellationToken), cycle);
-        await IsolatedAsync(() => RunAsync(
-            ReminderKind.Month, now, due => ReminderMessages.Month(due.LocalDate), cycle, cancellationToken), cycle);
-        await IsolatedAsync(() => RunGoalAsync(now, cycle, cancellationToken), cycle);
-        await IsolatedAsync(() => RunWeekSummaryAsync(now, cycle, cancellationToken), cycle);
-        await IsolatedAsync(() => RunMonthSummaryAsync(now, cycle, cancellationToken), cycle);
-        await IsolatedAsync(() => RunAsync(
-            ReminderKind.Day, now, due => ReminderMessages.Daily(due.LocalDate, due.EntriesToday), cycle, cancellationToken), cycle);
+        await IsolatedAsync(() => RunMarketAsync(now, local, cycle, cancellationToken), cycle);
+        foreach (var notice in Notices.Where(notice => notice.IsOpen(local)))
+        {
+            await IsolatedAsync(() => RunAsync(notice.Kind, now, notice.MessageFor, cycle, cancellationToken), cycle);
+        }
+
         return cycle.Finish();
     }
 
@@ -52,44 +63,28 @@ public sealed class DailyReminderJob(
     /// RN3 da spec 020: sem indicadores, ninguém é marcado (o aviso pode sair no minuto seguinte, se o
     /// Banco Central voltar). Fora da janela, nem se vai ao Banco Central.
     /// </summary>
-    private async Task RunMarketAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken)
+    private async Task RunMarketAsync(DateTimeOffset now, DateTime local, Cycle cycle, CancellationToken cancellationToken)
     {
-        if (!ReminderRules.IsMarketWindow(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)) return;
+        if (!ReminderRules.IsMarketWindow(local)) return;
 
         var message = ReminderMessages.Market(await indicators.GetAsync(cancellationToken));
         if (message is null) return;
         await RunAsync(ReminderKind.Market, now, _ => message, cycle, cancellationToken);
     }
 
-    /// <summary>Fora das 15h–18h nem vai ao banco: o claim soma as despesas de quem pode receber.</summary>
-    private Task RunSpendingAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken) =>
-        ReminderRules.IsAfternoonWindow(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)
-            ? RunAsync(ReminderKind.Spending, now, due => ReminderMessages.Spending(due.LocalDate), cycle, cancellationToken)
-            : Task.CompletedTask;
-
-    /// <summary>Spec 024, RN3: fora das 12h–14h nem vai ao banco (o claim soma os aportes).</summary>
-    private Task RunGoalAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken) =>
-        ReminderRules.IsLunchWindow(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)
-            ? RunAsync(ReminderKind.Goal, now, GoalMessage, cycle, cancellationToken)
-            : Task.CompletedTask;
-
-    /// <summary>Spec 024, RN4: só na segunda, das 8h às 10h; nos outros minutos nem vai ao banco.</summary>
-    private Task RunWeekSummaryAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken) =>
-        ReminderRules.IsWeekSummaryTime(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)
-            ? RunAsync(ReminderKind.WeekSummary, now, due => ReminderMessages.WeekSummary(due.LocalDate), cycle, cancellationToken)
-            : Task.CompletedTask;
-
-    /// <summary>Spec 024, RN5: só no dia 1, das 8h às 10h.</summary>
-    private Task RunMonthSummaryAsync(DateTimeOffset now, Cycle cycle, CancellationToken cancellationToken) =>
-        ReminderRules.IsMonthSummaryTime(TimeZoneInfo.ConvertTime(now, TransactionRules.SaoPaulo).DateTime)
-            ? RunAsync(ReminderKind.MonthSummary, now, due => ReminderMessages.MonthSummary(due.LocalDate), cycle, cancellationToken)
-            : Task.CompletedTask;
+    /// <summary>A janela destes está só na função do banco: a pergunta é barata.</summary>
+    private static bool AnyTime(DateTime local) => true;
 
     /// <summary>O texto do tipo que o banco escolheu; sem o tipo é um erro, nunca um texto trocado.</summary>
     private static ReminderMessage GoalMessage(DueReminder due) =>
         due.Goal is { } notice
             ? ReminderMessages.Goal(notice, due.LocalDate)
             : throw new InvalidOperationException("Aviso de meta sem o tipo.");
+
+    private static ReminderMessage LimitMessage(DueReminder due) =>
+        due.Limit is { } notice
+            ? ReminderMessages.Limit(notice, due.LocalDate)
+            : throw new InvalidOperationException("Aviso de limite sem o tipo.");
 
     private async Task RunAsync(
         ReminderKind kind, DateTimeOffset now, Func<DueReminder, ReminderMessage> messageFor, Cycle cycle,
@@ -137,7 +132,13 @@ public sealed class DailyReminderJob(
         }
     }
 
-    /// <summary>As contas de um ciclo, somadas pelos três avisos.</summary>
+    /// <summary>
+    /// <see cref="IsOpen"/> repete a janela da função do banco. Quem decide é o banco; isto só evita a chamada
+    /// (e as somas) no resto do dia.
+    /// </summary>
+    private sealed record Notice(ReminderKind Kind, Func<DateTime, bool> IsOpen, Func<DueReminder, ReminderMessage> MessageFor);
+
+    /// <summary>As contas de um ciclo, somadas por todos os avisos.</summary>
     private sealed class Cycle
     {
         public int Users { get; set; }

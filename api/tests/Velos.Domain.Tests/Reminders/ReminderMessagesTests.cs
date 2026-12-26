@@ -4,7 +4,7 @@ using Velos.Domain.Reminders;
 
 namespace Velos.Domain.Tests.Reminders;
 
-/// <summary>RN4–RN6 e CA-priv da spec 018; RN3, RN4 e CA3–CA4 da spec 020; RN1 e CA1 da spec 024.</summary>
+/// <summary>RN4–RN6 e CA-priv da spec 018; RN3, RN4 e CA3–CA4 da spec 020; RN1 e CA1 da spec 024; RN7 da spec 029.</summary>
 public partial class ReminderMessagesTests
 {
     private static readonly DateOnly Thursday = new(2026, 12, 10);
@@ -43,6 +43,8 @@ public partial class ReminderMessagesTests
             ("Metas", ReminderMessages.Goal(GoalNotice.Stalled, Thursday).Title),
             ("Resumo da semana", ReminderMessages.WeekSummary(Monday).Title),
             ("Resumo do mês", ReminderMessages.MonthSummary(FirstOfDecember).Title),
+            ("Limites de gasto", ReminderMessages.Limit(LimitNotice.Near, Thursday).Title),
+            ("Limites de gasto", ReminderMessages.Limit(LimitNotice.Over, Thursday).Title),
             ("Mercado", ReminderMessages.Market([new Indicator(IndicatorKind.Selic, 13.75m, Thursday)])!.Title),
             ("Teste de notificação", ReminderMessages.Test().Title),
         ];
@@ -162,6 +164,29 @@ public partial class ReminderMessagesTests
 
         Assert.Equal(9, bodies.Distinct().Count());
         Assert.All(bodies, body => Assert.Contains(body, ReminderMessages.AllTemplates));
+    }
+
+    /// <summary>
+    /// Spec 029, RN7: em qualquer dia, o texto diz se está perto ou se passou, sem valor nem categoria, e o
+    /// toque abre Limites, onde se vê qual é.
+    /// </summary>
+    [Theory]
+    [InlineData(LimitNotice.Near, "perto", "passou")]
+    [InlineData(LimitNotice.Over, "passou", "perto")]
+    public void Limit_notice_says_near_or_over_without_values_and_opens_limits(LimitNotice notice, string says, string neverSays)
+    {
+        var messages = Enumerable.Range(0, 3).Select(offset => ReminderMessages.Limit(notice, Thursday.AddDays(offset))).ToList();
+
+        Assert.Equal(3, messages.Select(message => message.Body).Distinct().Count());
+        Assert.All(messages, message =>
+        {
+            Assert.Contains(says, message.Body, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(neverSays, message.Body, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("limite", message.Body, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("/limites", message.Url);
+            // Os textos passam pelo teste de privacidade (No_text_ever_carries_money_or_digits).
+            Assert.Contains(message.Body, ReminderMessages.AllTemplates);
+        });
     }
 
     /// <summary>Spec 024, RN4 e RN1: na segunda, o resumo da semana anterior, sem valor; o toque abre a semana.</summary>

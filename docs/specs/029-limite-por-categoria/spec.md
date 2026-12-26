@@ -3,7 +3,7 @@
 > **O QUE** fazer e **como saber que está pronto.** O como está no [plan.md](plan.md).
 
 - **Etapa do roadmap:** pós-MVP. É o [X1 da auditoria](../../audit/08-implementation-roadmap.md) (orçamentos por categoria), que a [spec 024](../024-alertas-metas-e-resumos/spec.md) deixou de fora.
-- **Status:** Aprovada pelo Pedro em 2026-12-23 ("Sim, aprovo"), com as três decisões. Parte (a) construída, à espera de publicação; falta a parte (b).
+- **Status:** Aprovada pelo Pedro em 2026-12-23 ("Sim, aprovo"), com as três decisões. Parte (a) no ar desde 2026-12-23 (PR #78). Parte (b) construída, à espera de publicação.
 - **Data:** 2026-12-23
 
 ## Problema
@@ -56,7 +56,8 @@ spec 024 olha o mês inteiro contra a média, e não diz qual categoria passou n
   várias categorias no mesmo dia, sai uma notificação só, com o caso mais grave. Mudar o limite no meio do
   mês não repete um aviso que já saiu.
 - **RN7 — Privacidade:** a notificação **não diz a categoria nem o valor** (spec 024, RN1). O toque abre a
-  tela Limites, onde a pessoa vê qual é.
+  tela Limites, onde a pessoa vê qual é. Tem lugar próprio na tela do aparelho: o lembrete da noite não a
+  substitui antes de ser lida; um aviso de limite novo substitui o anterior.
 - **RN8 — Interruptor** próprio na página Notificações, ligado por padrão. Quem não tem limite não recebe nada.
 
 ## Telas e estados
