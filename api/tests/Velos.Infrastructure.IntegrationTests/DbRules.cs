@@ -40,6 +40,19 @@ internal static class DbRules
         }
     }
 
+    /// <summary>
+    /// Outra conexão, no papel do agendador, para os testes com duas ao mesmo tempo. O tempo máximo faz uma
+    /// espera por uma linha presa virar falha, em vez de travar os testes.
+    /// </summary>
+    public static async Task<NpgsqlConnection> OpenSchedulerAsync()
+    {
+        var connection = new NpgsqlConnection(TestDatabase.ConnectionString);
+        await connection.OpenAsync();
+        await using var setup = new NpgsqlCommand("set role velos_jobs; set statement_timeout = '5s'", connection);
+        await setup.ExecuteNonQueryAsync();
+        return connection;
+    }
+
     /// <summary>Cada comando roda num savepoint: um erro esperado não aborta a transação inteira.</summary>
     internal sealed class Sql(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId)
     {
