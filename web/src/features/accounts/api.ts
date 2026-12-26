@@ -76,6 +76,7 @@ export function useDeleteAccount(id: string) {
         queryClient.invalidateQueries({ queryKey: ["transactions"] }),
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
         queryClient.invalidateQueries({ queryKey: ["limits"] }),
+        queryClient.invalidateQueries({ queryKey: ["fixed-items"] }),
       ]);
     },
   });

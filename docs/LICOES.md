@@ -7,6 +7,23 @@ Formato de cada lição: **o que aconteceu → por que → como evitar → onde 
 
 ---
 
+## L86 — Tabela com cota por janela e chave única sem a pessoa
+*2026-12-26 · revisão `security` da [spec 030](specs/030-contas-fixas/spec.md), antes de publicar*
+
+- **O que aconteceu:** na primeira versão da `0033`, (1) a pessoa podia alterar o `created_at` das próprias linhas e zerar a cota de 24 horas; (2) a chave primária sem `user_id` respondia um erro se outra pessoa já tinha marcado o mês e outro se não tinha; (3) o limite do nome media o texto aparado, e milhões de espaços passavam (a L55 de novo).
+- **Por quê:** a RLS decide quem vê a linha, mas não protege a cota, nem o tamanho, nem o que a mensagem de erro conta.
+- **Como evitar:** cota por janela pede tabela sem UPDATE para `authenticated`, ou `created_at` que não muda; chave única em tabela com dono inclui o `user_id`; o tamanho máximo mede o texto como foi gravado.
+- **Ainda vale saber:** conferir uma linha e depois ligá-la, sem `for share`, deixa outra gravação mudar a linha no meio.
+- **Regra em:** a migration `0033` e `FixedItemStoreTests` (`Rn12…`, `Ca_seg…` e `Rn6_linking_waits…`).
+
+## L85 — Texto de leitor de tela dentro de um nome cortado alarga a página
+*2026-12-26 · teste de tela da [spec 030](specs/030-contas-fixas/spec.md), antes de publicar*
+
+- **O que aconteceu:** em 320 px a tela Contas fixas rolava 6 px para o lado. Nenhum elemento visível passava da borda.
+- **Por quê:** o `sr-only` é `position: absolute`. Dentro de um link com `truncate`, ele fica no fim do texto inteiro, depois do corte; e `overflow: hidden` só corta o absoluto se o próprio link for a referência de posição.
+- **Como evitar:** `relative` no elemento com `truncate` que leva um `sr-only` dentro.
+- **Regra em:** `FixedItemRow` e o teste "/contas-fixas cabe em 320 px" do `layout.spec.ts`.
+
 ## L84 — Prender a linha-mãe antes de marcar, e levar as colunas adiante
 *2026-12-26 · revisão `security` da parte (b) da [spec 029](specs/029-limite-por-categoria/spec.md), antes de publicar*
 

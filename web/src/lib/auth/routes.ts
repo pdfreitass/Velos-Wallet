@@ -28,6 +28,9 @@ export const ROUTES = {
   subscriptions: "/assinaturas",
   /** Spec 029: limite de gasto por categoria (link em Categorias e no Início). */
   limits: "/limites",
+  /** Spec 030: o que se repete todo mês (link no Início e em Contas). */
+  fixedItems: "/contas-fixas",
+  newFixedItem: "/contas-fixas/nova",
   /** Spec 012. Aceita `?categoria=<id>` para abrir já numa categoria. */
   simulation: "/simular",
   /** Specs 018 e 020: a página Notificações, sem item no menu (link na tela de Contas). */
@@ -45,5 +48,6 @@ export const invoicePath = (id: string, month?: string) =>
   `${ROUTES.accounts}/${id}/fatura${month ? `?mes=${month}` : ""}`;
 export const categoryPath = (id: string) => `${ROUTES.categories}/${id}`;
 export const transactionPath = (id: string) => `${ROUTES.transactions}/${id}`;
+export const fixedItemPath = (id: string) => `${ROUTES.fixedItems}/${id}`;
 export const goalPath = (id: string) => `${ROUTES.goals}/${id}`;
 export const editGoalPath = (id: string) => `${ROUTES.goals}/${id}/editar`;

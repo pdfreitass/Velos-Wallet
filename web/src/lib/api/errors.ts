@@ -49,6 +49,10 @@ const OWN_MESSAGES = new Set([
   "import_too_many_lines",
   "import_invalid_line",
   "import_nothing_selected",
+  // Contas fixas (spec 030): outro toque ou outro aparelho mudou antes.
+  "fixed_item_already_settled",
+  "fixed_item_not_due",
+  "fixed_item_transaction_unavailable",
 ]);
 
 export type ErrorAlert = {

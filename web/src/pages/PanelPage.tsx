@@ -10,6 +10,7 @@ import { useDashboard, type Dashboard } from "@/features/dashboard/api";
 import { BalanceCards } from "@/features/dashboard/BalanceCards";
 import { CategorySpending } from "@/features/dashboard/CategorySpending";
 import { DashboardSkeleton, FirstSteps } from "@/features/dashboard/DashboardStates";
+import { FixedHomeBlock } from "@/features/fixed-items/FixedHomeBlock";
 import { GoalsHomeBlock } from "@/features/goals/GoalsHomeBlock";
 import { IndicatorsHomeBlock } from "@/features/indicators/IndicatorsHomeBlock";
 import { LimitsHomeBlock } from "@/features/limits/LimitsHomeBlock";
@@ -111,6 +112,8 @@ function DashboardContent({ data, month, isStale, onMonthChange }: DashboardCont
           resultLabel="Resultado do mês"
           comparison={monthComparison(data)}
         />
+        {/* Spec 030: o que ainda falta pagar; só no mês corrente. */}
+        {month === currentMonthKey() ? <FixedHomeBlock /> : null}
         {/* Spec 029: só no mês corrente, porque não há histórico de limites. */}
         {month === currentMonthKey() ? <LimitsHomeBlock /> : null}
         <Link

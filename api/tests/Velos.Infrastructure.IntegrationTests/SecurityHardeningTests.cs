@@ -323,7 +323,7 @@ public class SecurityHardeningTests
                 select string_agg(c.relname || '.' || a.attname, ',' order by c.relname, a.attnum)
                 from pg_attribute a join pg_class c on c.oid = a.attrelid
                 where c.relnamespace = 'public'::regnamespace and a.attnum > 0 and not a.attisdropped
-                  and c.relname in ('profiles', 'accounts', 'categories', 'category_limit_notices', 'transactions', 'goals', 'goal_contributions', 'goal_notices', 'reminder_settings')
+                  and c.relname in ('profiles', 'accounts', 'categories', 'category_limit_notices', 'fixed_items', 'fixed_item_months', 'transactions', 'goals', 'goal_contributions', 'goal_notices', 'reminder_settings')
                 """));
         });
     }
@@ -348,12 +348,14 @@ public class SecurityHardeningTests
 
     /// <summary>Todas na exportação (MyAccountStore.ExportJsonAsync); dos aparelhos e das chaves, sem os segredos.</summary>
     private const string TablesWithUserId =
-        "accounts,categories,category_limit_notices,goal_contributions,goal_notices,goals,personal_access_tokens,push_subscriptions,reminder_settings,transactions";
+        "accounts,categories,category_limit_notices,fixed_item_months,fixed_items,goal_contributions,goal_notices,goals,personal_access_tokens,push_subscriptions,reminder_settings,transactions";
 
     private const string ExportedColumns =
         "accounts.id,accounts.user_id,accounts.name,accounts.type,accounts.initial_balance_cents,accounts.created_at,accounts.updated_at,accounts.credit_limit_cents,accounts.closing_day,accounts.due_day,accounts.closing_days_before_due,"
         + "categories.id,categories.user_id,categories.name,categories.type,categories.color,categories.icon,categories.created_at,categories.updated_at,categories.monthly_limit_cents,"
         + "category_limit_notices.category_id,category_limit_notices.user_id,category_limit_notices.month,category_limit_notices.kind,category_limit_notices.sent_on,"
+        + "fixed_item_months.item_id,fixed_item_months.user_id,fixed_item_months.month,fixed_item_months.transaction_id,fixed_item_months.created_at,"
+        + "fixed_items.id,fixed_items.user_id,fixed_items.type,fixed_items.name,fixed_items.amount_cents,fixed_items.due_day,fixed_items.account_id,fixed_items.category_id,fixed_items.starts_on,fixed_items.paused_at,fixed_items.created_at,fixed_items.updated_at,"
         + "goal_contributions.id,goal_contributions.user_id,goal_contributions.goal_id,goal_contributions.amount_cents,goal_contributions.date,goal_contributions.created_at,goal_contributions.updated_at,"
         + "goal_notices.goal_id,goal_notices.user_id,goal_notices.kind,goal_notices.sent_on,"
         + "goals.id,goals.user_id,goals.name,goals.target_cents,goals.deadline,goals.created_at,goals.updated_at,"

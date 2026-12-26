@@ -46,6 +46,8 @@ internal static partial class StoreGuard
         ["accounts"] = "Você chegou ao limite de contas. Exclua uma conta que não usa para criar outra.",
         ["categories"] = "Você chegou ao limite de categorias. Exclua uma que não usa para criar outra.",
         ["goals"] = "Você chegou ao limite de metas. Exclua uma meta que não usa para criar outra.",
+        ["fixed_items"] = "Você chegou ao limite de contas fixas. Exclua uma que não usa para criar outra.",
+        ["fixed_item_months"] = "Você marcou contas fixas demais hoje. Tente de novo amanhã.",
         ["transactions"] = "Você chegou ao limite de lançamentos por dia. Tente de novo amanhã.",
         ["goal_contributions"] = "Você chegou ao limite de aportes por dia. Tente de novo amanhã.",
         // Spec 022, RN9: as duas cotas da create_personal_access_token (migration 0025).

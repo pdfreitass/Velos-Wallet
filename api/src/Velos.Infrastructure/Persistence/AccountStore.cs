@@ -110,11 +110,16 @@ internal sealed class AccountStore(UserDbSession session, ILogger<AccountStore> 
                       and (t.account_id = {accountId} or t.transfer_account_id = {accountId})
                     """).ToListAsync(ct);
 
+                var fixedItems = await db.Database.SqlQuery<int>($"""
+                    select count(*)::int as "Value" from public.fixed_items where user_id = {userId} and account_id = {accountId}
+                    """).SingleAsync(ct);
+
                 return new AccountDeletionImpact(
                     counts.IncomeCount,
                     counts.ExpenseCount,
                     counts.TransferCount,
-                    affected.Select(row => new AffectedAccount(row.Id, row.Name)).OrderBy(a => a.Name, PgEnums.PtBr).ToList());
+                    affected.Select(row => new AffectedAccount(row.Id, row.Name)).OrderBy(a => a.Name, PgEnums.PtBr).ToList(),
+                    fixedItems);
             }, cancellationToken));
 
     public Task<Result<bool>> DeleteAsync(Guid userId, Guid accountId, CancellationToken cancellationToken) =>

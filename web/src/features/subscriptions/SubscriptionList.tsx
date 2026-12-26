@@ -1,3 +1,6 @@
+import { Link } from "react-router";
+
+import { ROUTES } from "@/lib/auth/routes";
 import { formatCurrency, formatSignedCurrency } from "@/lib/utils/currency";
 
 import { monthsText, nextChargeText, originText, totalsTitle } from "./recurring-text";
@@ -25,17 +28,28 @@ export function SubscriptionList({ items, windowMonths }: { items: SubscriptionI
       {items.map((item, index) => {
         const origin = originText(item);
         return (
-          <li key={`${item.description}-${index}`} className="flex items-start justify-between gap-3 p-4">
-            <div className="min-w-0 space-y-0.5">
-              <p className="truncate font-medium">{item.description}</p>
-              {origin ? <p className="truncate text-sm text-muted-foreground">{origin}</p> : null}
-              <p className="text-sm text-muted-foreground">{monthsText(item, windowMonths)}</p>
-              <p className={item.isLate ? "text-sm font-medium" : "text-sm text-muted-foreground"}>{nextChargeText(item)}</p>
+          <li key={`${item.description}-${index}`} className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-0.5">
+                <p className="truncate font-medium">{item.description}</p>
+                {origin ? <p className="truncate text-sm text-muted-foreground">{origin}</p> : null}
+                <p className="text-sm text-muted-foreground">{monthsText(item, windowMonths)}</p>
+                <p className={item.isLate ? "text-sm font-medium" : "text-sm text-muted-foreground"}>{nextChargeText(item)}</p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-semibold tabular-nums text-expense">{formatSignedCurrency(item.amountCents, "out")}</p>
+                <p className="text-xs tabular-nums text-muted-foreground">{formatCurrency(item.yearlyCents)} por ano</p>
+              </div>
             </div>
-            <div className="shrink-0 text-right">
-              <p className="font-semibold tabular-nums text-expense">{formatSignedCurrency(item.amountCents, "out")}</p>
-              <p className="text-xs tabular-nums text-muted-foreground">{formatCurrency(item.yearlyCents)} por ano</p>
-            </div>
+            {/* Spec 030: pelo state, e não pelo endereço, para o nome não ficar no histórico nem em registros. */}
+            <Link
+              to={ROUTES.newFixedItem}
+              state={{ subscription: item }}
+              className="mt-1 -ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium underline underline-offset-3 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              Cadastrar como conta fixa
+              <span className="sr-only">: {item.description}</span>
+            </Link>
           </li>
         );
       })}

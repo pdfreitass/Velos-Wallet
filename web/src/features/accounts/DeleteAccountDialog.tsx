@@ -23,7 +23,8 @@ import { DeletionFacts } from "./DeletionFacts";
 import { movementCount, type Account } from "./types";
 
 /**
- * RN6: excluir apaga a conta e as movimentações. Sem movimentações, confirmação curta; com elas,
+ * RN6: excluir apaga a conta e as movimentações. Sem nada dentro, confirmação curta; com
+ * movimentações ou contas fixas (spec 030),
  * os fatos em detalhe e o botão só ativa depois de "Entendi que isso não pode ser desfeito".
  * "Cancelar" recebe o foco ao abrir; Esc fecha (Base UI).
  */
@@ -35,7 +36,7 @@ export function DeleteAccountDialog({ account }: { account: Account }) {
   const remove = useDeleteAccount(account.id);
 
   const total = impact.data ? movementCount(impact.data) : 0;
-  const needsConfirmation = total > 0;
+  const needsConfirmation = total > 0 || (impact.data?.fixedItemCount ?? 0) > 0;
   const canDelete = impact.isSuccess && (!needsConfirmation || understood) && !remove.isPending;
 
   function handleOpenChange(next: boolean) {
@@ -52,7 +53,7 @@ export function DeleteAccountDialog({ account }: { account: Account }) {
     remove.mutate(undefined, { onSuccess: () => navigate(ROUTES.accounts, { replace: true }) });
   }
 
-  const actionLabel = needsConfirmation
+  const actionLabel = total > 0
     ? `Excluir conta e ${total} ${total === 1 ? "movimentação" : "movimentações"}`
     : "Excluir conta";
 

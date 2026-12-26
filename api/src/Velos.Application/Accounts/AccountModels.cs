@@ -40,12 +40,13 @@ public sealed record AccountChanges(
     int? DueDay = null,
     int? ClosingDaysBeforeDue = null);
 
-/// <summary>RN6: o que vai junto ao excluir a conta.</summary>
+/// <summary>RN6: o que vai junto ao excluir a conta. As contas fixas são da spec 030 (RN10).</summary>
 public sealed record AccountDeletionImpact(
     int IncomeCount,
     int ExpenseCount,
     int TransferCount,
-    IReadOnlyList<AffectedAccount> AffectedAccounts);
+    IReadOnlyList<AffectedAccount> AffectedAccounts,
+    int FixedItemCount = 0);
 
 /// <summary>Outra conta cujo saldo muda porque uma transferência com ela vai sumir.</summary>
 public sealed record AffectedAccount(Guid Id, string Name);

@@ -84,6 +84,15 @@ public static class DependencyInjection
         services.AddScoped<Limits.SetCategoryLimitHandler>();
         services.AddScoped<Limits.RemoveCategoryLimitHandler>();
 
+        services.AddScoped<FixedItems.GetFixedMonthHandler>();
+        services.AddScoped<FixedItems.GetFixedItemHandler>();
+        services.AddScoped<FixedItems.CreateFixedItemHandler>();
+        services.AddScoped<FixedItems.UpdateFixedItemHandler>();
+        services.AddScoped<FixedItems.PauseFixedItemHandler>();
+        services.AddScoped<FixedItems.DeleteFixedItemHandler>();
+        services.AddScoped<FixedItems.ListFixedItemCandidatesHandler>();
+        services.AddScoped<FixedItems.ChangeFixedMonthHandler>();
+
         services.AddScoped<ListGoalsHandler>();
         services.AddScoped<GetGoalHandler>();
         services.AddScoped<CreateGoalHandler>();

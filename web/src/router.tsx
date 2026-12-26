@@ -124,6 +124,18 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/pages/LimitsPage").then((m) => ({ Component: m.LimitsPage })),
               },
               {
+                path: "/contas-fixas",
+                lazy: () => import("@/pages/FixedItemsPage").then((m) => ({ Component: m.FixedItemsPage })),
+              },
+              {
+                path: "/contas-fixas/nova",
+                lazy: () => import("@/pages/FixedItemFormPage").then((m) => ({ Component: m.NewFixedItemPage })),
+              },
+              {
+                path: "/contas-fixas/:id",
+                lazy: () => import("@/pages/FixedItemFormPage").then((m) => ({ Component: m.EditFixedItemPage })),
+              },
+              {
                 path: "/simular",
                 lazy: () => import("@/pages/SimulationPage").then((m) => ({ Component: m.SimulationPage })),
               },

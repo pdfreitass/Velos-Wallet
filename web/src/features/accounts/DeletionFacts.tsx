@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowLeftRight, Goal, TriangleAlert } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, CalendarClock, Goal, TriangleAlert } from "lucide-react";
 
 import type { AccountDeletionImpact } from "./types";
 
@@ -11,7 +11,7 @@ function joinNames(names: string[]): string {
 
 /** RN6: o que some junto com a conta, em frases curtas com ícone (não só cor). */
 export function DeletionFacts({ impact }: { impact: AccountDeletionImpact }) {
-  const { incomeCount, expenseCount, transferCount, affectedAccounts } = impact;
+  const { incomeCount, expenseCount, transferCount, affectedAccounts, fixedItemCount } = impact;
   const others = joinNames(affectedAccounts.map((a) => a.name));
   const entries = [
     incomeCount > 0 ? plural(incomeCount, "receita", "receitas") : null,
@@ -20,7 +20,7 @@ export function DeletionFacts({ impact }: { impact: AccountDeletionImpact }) {
 
   return (
     <div className="space-y-3 text-left">
-      <p>A conta e todas as movimentações dela serão apagadas:</p>
+      <p>A conta e tudo o que é dela serão apagados:</p>
       <ul className="space-y-2.5 text-foreground">
         {entries.length > 0 ? (
           <li className="flex gap-2.5">
@@ -40,6 +40,12 @@ export function DeletionFacts({ impact }: { impact: AccountDeletionImpact }) {
                 </>
               ) : null}
             </span>
+          </li>
+        ) : null}
+        {fixedItemCount > 0 ? (
+          <li className="flex gap-2.5">
+            <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span className="font-semibold">{plural(fixedItemCount, "conta fixa", "contas fixas")}</span>
           </li>
         ) : null}
         <li className="flex gap-2.5">
