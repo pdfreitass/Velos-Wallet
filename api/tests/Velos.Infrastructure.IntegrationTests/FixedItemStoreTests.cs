@@ -281,7 +281,8 @@ public class FixedItemStoreTests
         {
             await sql.SucceedsAsync($"update public.transactions set type = 'income' where id = '{launch}'");
             linking = LinkAsync(me, gym, launch);
-            await Task.WhenAny(linking, Task.Delay(TimeSpan.FromSeconds(1)));
+            // Fica à espera de quem está mudando o tipo, em vez de ligar com o que leu antes.
+            await Assert.ThrowsAsync<TimeoutException>(() => linking.WaitAsync(TimeSpan.FromSeconds(1)));
         }, commit: true);
 
         Assert.Equal(FixedMonthChange.TransactionUnavailable, await linking!);
