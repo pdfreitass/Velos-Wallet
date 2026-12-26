@@ -19,7 +19,7 @@
 | [I3](#i3--central-de-notícias-financeiras) | Central de notícias financeiras | G | API externa, IA, licenciamento |
 | [I4](#i4--velos-score) | Velos Score (0 a 100) | M | histórico de uso real; spec 028 em rascunho, adiada para fevereiro de 2027 |
 | [I5](#i5--e-se-você-não-tivesse-gastado) | "E se você não tivesse gastado?" | M | nada novo — ✅ **virou a [spec 012](specs/012-simulacao-de-corte/spec.md)** |
-| [I6](#i6--radar-de-assinaturas-do-usuário) | Radar de assinaturas do usuário | M | 🟡 **a parte "sugere a partir das repetições" está na [spec 027](specs/027-radar-de-assinaturas/spec.md), no ar desde 2026-12-12 (PR #67)**; cadastro e avisos dependem de recorrência (fora do escopo) |
+| [I6](#i6--radar-de-assinaturas-do-usuário) | Radar de assinaturas do usuário | M | 🟡 **a parte "sugere a partir das repetições" está na [spec 027](specs/027-radar-de-assinaturas/spec.md), no ar desde 2026-12-12 (PR #67)**; o cadastro está na [spec 030](specs/030-contas-fixas/spec.md) (contas fixas) |
 | [I7](#i7--velos-ai-atendimento) | Velos AI (atendimento) | G | painel admin, IA, base de conhecimento |
 | [I8](#i8--próxima-fatura-no-início) | Próxima fatura no Início | P | ✅ **virou a [spec 023](specs/023-proxima-fatura-no-inicio/spec.md)** (fora da 017) |
 | [I9](#i9--marcar-a-fatura-como-paga) | Marcar a fatura como paga | M | spec 016 (feita); ✅ **[spec 025](specs/025-fatura-paga/spec.md) no ar desde 2026-12-12 (PR #66)** |

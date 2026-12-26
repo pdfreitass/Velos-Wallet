@@ -68,7 +68,7 @@ Um dashboard simples e visual que mostra saldo, receitas × despesas do mês, ga
 
 Não reintroduzir no meio de outra etapa:
 
-- Transações recorrentes
+- Transações recorrentes (depois do MVP, as contas fixas entraram pela [spec 030](specs/030-contas-fixas/spec.md), sem lançar nada sozinhas)
 - PWA offline-first (o PWA do MVP é apenas instalável)
 - App nativo (só depois do MVP validado)
 - Multimoeda (o campo `currency` existe em `profiles`, mas o app trata tudo como BRL)

@@ -34,6 +34,8 @@ export type AccountDeletionImpact = {
   expenseCount: number;
   transferCount: number;
   affectedAccounts: { id: string; name: string }[];
+  /** Spec 030: as contas fixas desta conta, que também são excluídas. */
+  fixedItemCount: number;
 };
 
 /** Quantas movimentações somem junto com a conta (RN6). */

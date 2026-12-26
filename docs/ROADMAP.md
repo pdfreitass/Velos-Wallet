@@ -110,7 +110,8 @@
 1. [spec 026](specs/026-fechamento-antes-do-vencimento/spec.md), fechamento N dias antes do vencimento (P): **no ar** (PR #67, migration `0029`);
 2. [spec 027](specs/027-radar-de-assinaturas/spec.md), radar de assinaturas (I6, M): **no ar** (PR #67);
 3. spec 028, Velos Score (I4, M/G): em rascunho, **adiada para fevereiro de 2027** (decisão do Pedro, 2026-12-12): a nota pede três meses fechados para ser conferida.
-4. [spec 029](specs/029-limite-por-categoria/spec.md), limite de gasto por categoria (X1, M): aprovada em 2026-12-23. Parte (a), limites na tela, **no ar** desde 2026-12-23 (PR #78, migration `0030`; 1166 testes na API, 156 no front, 38 no layout; revisões `qa` e `security`). Parte (b), os avisos no celular, **construída e testada, falta publicar** (migrations `0031` e `0032`; 1192 testes na API, 160 no front, 39 no layout).
+4. [spec 029](specs/029-limite-por-categoria/spec.md), limite de gasto por categoria (X1, M): aprovada em 2026-12-23. Parte (a), limites na tela, **no ar** desde 2026-12-23 (PR #78, migration `0030`; 1166 testes na API, 156 no front, 38 no layout; revisões `qa` e `security`). Parte (b), os avisos no celular, **no ar** desde 2026-12-26 (PR #81, migrations `0031` e `0032`; 1192 testes na API, 160 no front, 39 no layout).
+5. [spec 030](specs/030-contas-fixas/spec.md), contas fixas (X6, G): aprovada em 2026-12-26. Parte (a), cadastro e tela, **construída e testada, falta publicar** (migration `0033`; 1298 testes na API, 191 no front, 49 no layout; revisões `qa` e `security`). Falta a parte (b), o lembrete. Depois dela, a previsão do fim do mês.
 
 Ficam de fora (dependem do Pedro ou de terceiros): I2 (CNPJ e gateway), I3 (licença e API de notícias), I7 (chave e custo de IA), o backup no repositório privado, excluir ou arquivar conta (decisão), e o pagamento antecipado (escolha do modelo de dívida).
 

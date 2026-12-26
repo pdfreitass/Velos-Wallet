@@ -9,7 +9,7 @@ import { ROUTES } from "@/lib/auth/routes";
 
 /**
  * Radar de assinaturas (spec 027): as despesas que se repetem todo mês nos últimos 6 meses, com o
- * total por mês e por ano. Só sugere; nada é cadastrado (RN5).
+ * total por mês e por ano. Só sugere (RN5); o atalho para as contas fixas é da spec 030.
  */
 export function SubscriptionsPage() {
   const radar = useSubscriptionRadar();
@@ -27,7 +27,7 @@ export function SubscriptionsPage() {
       <h1 className="text-3xl font-semibold tracking-tight">Assinaturas</h1>
       <p className="text-muted-foreground">
         O Velos procura despesas que se repetem todo mês com o mesmo nome e quase o mesmo valor. É só uma
-        sugestão: nada é cadastrado.
+        sugestão: só vira conta fixa se você cadastrar.
       </p>
 
       {radar.isPending ? (

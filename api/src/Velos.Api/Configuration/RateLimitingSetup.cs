@@ -67,6 +67,13 @@ public static class RateLimitingSetup
     /// </summary>
     public const string Radar = "radar";
 
+    /// <summary>
+    /// Contas fixas (spec 030, revisão de segurança): um pedido por vez por pessoa, e até 5 na fila. Cada um compara
+    /// os nomes das contas fixas com os lançamentos recentes. A fila é maior que a do radar porque o Início também
+    /// pede, e cada marcação pede de novo.
+    /// </summary>
+    public const string FixedItems = "fixed-items";
+
     /// <summary>Teto geral de qualquer rota /api: 300 por minuto por pessoa (ou por IP, sem sessão).</summary>
     public const int GlobalPermitsPerMinute = 300;
 
@@ -107,6 +114,12 @@ public static class RateLimitingSetup
                 _ => new ConcurrencyLimiterOptions
                 {
                     PermitLimit = 1, QueueLimit = 2, QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                }));
+            options.AddPolicy(FixedItems, context => RateLimitPartition.GetConcurrencyLimiter(
+                context.User.FindFirst("sub")?.Value ?? ClientPartitionKey(context.Connection.RemoteIpAddress),
+                _ => new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = 1, QueueLimit = 5, QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 }));
             options.AddPolicy(PushTest, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirst("sub")?.Value ?? ClientPartitionKey(context.Connection.RemoteIpAddress),

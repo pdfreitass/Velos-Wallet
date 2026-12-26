@@ -25,6 +25,7 @@ internal sealed class StoreTestContext : IAsyncDisposable
         Goals = new GoalStore(Session, NullLogger<GoalStore>.Instance);
         Simulation = new SimulationStore(Session, NullLogger<SimulationStore>.Instance);
         Limits = new CategoryLimitStore(Session, NullLogger<CategoryLimitStore>.Instance);
+        FixedItems = new FixedItemStore(Session, NullLogger<FixedItemStore>.Instance);
         Imports = new StatementImportStore(Session, NullLogger<StatementImportStore>.Instance);
         Invoices = new InvoiceStore(Session, NullLogger<InvoiceStore>.Instance);
         Subscriptions = new SubscriptionRadarStore(Session, NullLogger<SubscriptionRadarStore>.Instance);
@@ -33,6 +34,8 @@ internal sealed class StoreTestContext : IAsyncDisposable
     public ISubscriptionRadarStore Subscriptions { get; }
 
     public ICategoryLimitStore Limits { get; }
+
+    public IFixedItemStore FixedItems { get; }
 
     public IInvoiceStore Invoices { get; }
 

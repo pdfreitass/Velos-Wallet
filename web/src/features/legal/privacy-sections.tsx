@@ -68,6 +68,13 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
             mostra a média dos 3 meses anteriores como sugestão. Dessa conta, fica guardado só o limite que você salvar.
           </li>
           <li>
+            <strong>Contas fixas, se você cadastrar:</strong> nome, tipo, valor, dia do mês, conta, categoria, o mês em que
+            começa e se está pausada. Em cada mês, fica guardado se você a pulou ou qual movimentação é a dela. Para
+            perguntar “É este?”, o app compara, na hora, o nome e o valor com as suas movimentações recentes; dessa conta
+            só fica guardada a ligação que você confirmar. Tudo isso vai na exportação dos seus dados e é apagado quando
+            você exclui a conta fixa, a conta bancária dela ou o seu cadastro.
+          </li>
+          <li>
             <strong>Chaves de acesso, se você gerar:</strong> o nome que você deu, os 4 últimos caracteres, a validade e
             as datas de criação, de revogação e do último uso. Da chave em si guardamos só um resumo criptográfico
             (hash), que não serve para entrar. Quem tiver a chave lê suas contas, categorias e movimentações e lança

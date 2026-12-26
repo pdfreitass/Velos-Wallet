@@ -1,15 +1,18 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Velos.Api.Configuration;
-using Velos.Application.AccessKeys;
+using Velos.Api.Controllers;
 using Velos.Application.Abstractions;
+using Velos.Application.AccessKeys;
 using Velos.Application.Auth;
 using Velos.Application.Common;
 using Velos.Application.Subscriptions;
@@ -122,6 +125,17 @@ public sealed class AccessKeyApiTests : IDisposable
     [InlineData("GET", "/api/limits")]
     [InlineData("PUT", "/api/categories/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001/limit")]
     [InlineData("DELETE", "/api/categories/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001/limit")]
+    [InlineData("GET", "/api/fixed-items")]
+    [InlineData("POST", "/api/fixed-items")]
+    [InlineData("GET", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001")]
+    [InlineData("PUT", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001")]
+    [InlineData("DELETE", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001")]
+    [InlineData("PUT", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001/paused")]
+    [InlineData("GET", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001/months/2026-12/candidates")]
+    [InlineData("POST", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001/months/2026-12/payment")]
+    [InlineData("PUT", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001/months/2026-12/transaction")]
+    [InlineData("PUT", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001/months/2026-12/skipped")]
+    [InlineData("DELETE", "/api/fixed-items/7d0b8b6e-9f55-4c0c-9a0e-6f1f6b6f0001/months/2026-12")]
     [InlineData("POST", "/api/imports/preview")]
     [InlineData("PUT", "/api/reminders")]
     [InlineData("POST", "/api/accounts")]
@@ -243,6 +257,17 @@ public sealed class AccessKeyApiTests : IDisposable
             using var response = await _client.SendAsync(request);
             return response.StatusCode;
         }
+    }
+
+    /// <summary>Spec 030: comparar nomes gasta processador; as duas rotas dividem a fila da pessoa.</summary>
+    [Theory]
+    [InlineData("Month")]
+    [InlineData("Candidates")]
+    public void Matching_fixed_items_runs_one_request_at_a_time_per_person(string action)
+    {
+        var policy = typeof(FixedItemsController).GetMethod(action)!.GetCustomAttribute<EnableRateLimitingAttribute>();
+
+        Assert.Equal("fixed-items", policy?.PolicyName);
     }
 
     [Fact]

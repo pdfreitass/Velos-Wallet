@@ -50,6 +50,8 @@ export function invalidateMoney(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
     // Spec 029: o gasto do mês em cada limite.
     queryClient.invalidateQueries({ queryKey: ["limits"] }),
+    // Spec 030: apagar o lançamento ligado faz a conta fixa voltar a faltar.
+    queryClient.invalidateQueries({ queryKey: ["fixed-items"] }),
   ]);
 }
 

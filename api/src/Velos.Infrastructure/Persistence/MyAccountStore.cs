@@ -53,6 +53,11 @@ internal sealed class MyAccountStore(UserDbSession session, ILogger<MyAccountSto
                       -- Spec 029: qual aviso de limite saiu de cada categoria, e quando (L68).
                       'avisos_de_limite', (select coalesce(jsonb_agg(to_jsonb(l) - 'user_id' order by l.sent_on, l.kind), '[]')
                                            from public.category_limit_notices l where l.user_id = (select auth.uid())),
+                      -- Spec 030: as contas fixas e o que aconteceu em cada mês (sem lançamento = pulada).
+                      'contas_fixas', (select coalesce(jsonb_agg(to_jsonb(f) - 'user_id' order by f.created_at), '[]')
+                                       from public.fixed_items f where f.user_id = (select auth.uid())),
+                      'meses_das_contas_fixas', (select coalesce(jsonb_agg(to_jsonb(m) - 'user_id' order by m.month, m.created_at), '[]')
+                                                 from public.fixed_item_months m where m.user_id = (select auth.uid())),
                       'notificacoes', (select to_jsonb(r) - 'user_id' from public.reminder_settings r
                                        where r.user_id = (select auth.uid())),
                       'aparelhos_com_notificacao', (select coalesce(jsonb_agg(

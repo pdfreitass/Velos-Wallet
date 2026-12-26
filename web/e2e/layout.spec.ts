@@ -120,6 +120,43 @@ const goal = {
   deadlinePassed: false,
 };
 
+// Spec 030: valores e nomes compridos também nas contas fixas.
+const fixedItem = (id: string, change: Record<string, unknown>) => ({
+  id,
+  type: "expense",
+  name: `Academia ${id} do bairro com plano anual`,
+  amountCents: 99999999999,
+  accountName: "Cartão Banco Visa Platinum Internacional",
+  category: { name: "Presentes, passeios e afins", color: "#e11d48", icon: "heart-pulse" },
+  month: MONTH,
+  dueDate: "2026-12-10",
+  status: "upcoming",
+  suggestedDate: "2026-12-10",
+  payment: null,
+  suggestion: null,
+  ...change,
+});
+const fixedCandidates = [
+  {
+    transactionId: "t1",
+    amountCents: 9990,
+    date: "2026-12-09",
+    description: "COMPRA CARTAO ACADEMIA DO BAIRRO UNIDADE CENTRO 0001",
+    accountName: "Cartão Banco Visa Platinum Internacional",
+    categoryName: null,
+    isLikely: true,
+  },
+  {
+    transactionId: "t2",
+    amountCents: 99999999999,
+    date: "2026-12-01",
+    description: null,
+    accountName: "Banco conta principal do dia a dia",
+    categoryName: "Presentes, passeios e afins",
+    isLikely: false,
+  },
+];
+
 const API: Record<string, unknown> = {
   "/api/me": { name: "Pessoa Teste", email: "pessoa@example.com" },
   "/api/dashboard": {
@@ -316,6 +353,34 @@ const API: Record<string, unknown> = {
       averageCents: 123456,
     })),
   },
+  "/api/fixed-items": {
+    month: MONTH,
+    toPayCents: 99999999999,
+    toReceiveCents: 99999999999,
+    previous: [fixedItem("f0", { month: "2026-11", dueDate: "2026-11-30", status: "late" })],
+    items: [
+      fixedItem("f1", { status: "late", suggestion: fixedCandidates[0] }),
+      fixedItem("f2", { status: "today", type: "income", name: "Salário", category: null }),
+      fixedItem("f3", { status: "done", payment: { transactionId: "t1", amountCents: 11000, date: "2026-12-09" } }),
+      fixedItem("f4", { status: "skipped" }),
+    ],
+    inactive: [
+      { id: "f5", type: "expense", name: LONG, amountCents: 99999999999, dueDay: 31, isPaused: false, startsOn: "2027-01" },
+      { id: "f6", type: "expense", name: "Clube", amountCents: 5000, dueDay: 5, isPaused: true, startsOn: MONTH },
+    ],
+  },
+  "/api/fixed-items/f1": {
+    id: "f1",
+    type: "expense",
+    name: "Academia",
+    amountCents: 9990,
+    dueDay: 10,
+    accountId: "a1",
+    categoryId: "c1",
+    startsOn: "2026-12-01",
+    isPaused: false,
+  },
+  "/api/fixed-items/f1/months/2026-12/candidates": fixedCandidates,
   "/api/reminders": {
     enabled: true,
     time: "21:00",
@@ -350,6 +415,9 @@ const PAGES = [
   "/resumo/semana",
   "/assinaturas",
   "/limites",
+  "/contas-fixas",
+  "/contas-fixas/nova",
+  "/contas-fixas/f1",
 ];
 
 async function mockApi(page: Page, unknown: string[]) {
@@ -620,5 +688,136 @@ test("desligar um aviso em Notificações desliga só esse", async ({ page }) =>
     expect(saved.at(-1)).toEqual({ ...allOn, [field]: false });
     await notice.click();
   }
+  expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
+});
+
+// Spec 030: "Paguei", "Já lancei", "É este?" e pular mandam só o que a pessoa confirmou (RN5 a RN7).
+for (const width of WIDTHS)
+  test(`marcar as contas fixas do mês cabe em ${width} px`, async ({ page }) => {
+    const unknown: string[] = [];
+    const saved: string[] = [];
+    await page.setViewportSize({ width, height: 812 });
+    await mockApi(page, unknown);
+    await page.route("**/api/fixed-items/*/months/**", (route) => {
+      const request = route.request();
+      if (request.method() === "GET") return route.fallback();
+      saved.push(`${request.method()} ${new URL(request.url()).pathname} ${request.postData() ?? ""}`.trim());
+      return route.fulfill({ status: 204 });
+    });
+
+    await page.goto("/contas-fixas");
+    const rowOf = (id: string) =>
+      page.getByRole("listitem").filter({ has: page.locator(`#fixa-${id}-2026-12`) });
+    const row = rowOf("f1");
+    const name = page.locator("#fixa-f1-2026-12");
+    await expect(row.getByText("Venceu dia 10")).toBeVisible();
+    await page.screenshot({ path: `test-results/contas-fixas-${width}.png`, fullPage: true });
+
+    const dialog = page.getByRole("dialog");
+    await row.getByRole("button", { name: "Paguei" }).click();
+    await expect(dialog.getByText("Vira uma despesa em")).toBeVisible();
+    await dialog.getByLabel("Valor").fill("110,00");
+    expect((await overflowing(page)).found).toEqual([]);
+    await page.screenshot({ path: `test-results/contas-fixas-paguei-${width}.png` });
+    expect(saved).toEqual([]);
+    await dialog.getByRole("button", { name: "Confirmar e lançar" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(name).toBeFocused();
+
+    await row.getByRole("button", { name: "Já lancei" }).click();
+    await expect(dialog.getByText("Bem parecido")).toBeVisible();
+    expect((await overflowing(page)).found).toEqual([]);
+    await page.screenshot({ path: `test-results/contas-fixas-ja-lancei-${width}.png` });
+    await dialog.getByRole("button", { name: /Presentes, passeios/ }).click();
+    await expect(dialog).toBeHidden();
+
+    await row.getByRole("button", { name: "Sim, é este" }).click();
+    await expect.poll(() => saved.length).toBe(3);
+    await expect(name).toBeFocused();
+    await row.getByRole("button", { name: "Pular" }).click();
+    await rowOf("f3").getByRole("button", { name: "Desfazer" }).click();
+    await expect.poll(() => saved.length).toBe(5);
+
+    expect(saved).toEqual([
+      'POST /api/fixed-items/f1/months/2026-12/payment {"amountCents":11000,"date":"2026-12-10"}',
+      'PUT /api/fixed-items/f1/months/2026-12/transaction {"transactionId":"t2"}',
+      'PUT /api/fixed-items/f1/months/2026-12/transaction {"transactionId":"t1"}',
+      "PUT /api/fixed-items/f1/months/2026-12/skipped",
+      "DELETE /api/fixed-items/f3/months/2026-12",
+    ]);
+    expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
+  });
+
+// Spec 030: o atalho da tela Assinaturas preenche o cadastro; nada é salvo sem confirmar.
+test("cadastrar uma conta fixa a partir de Assinaturas", async ({ page }) => {
+  const unknown: string[] = [];
+  const saved: unknown[] = [];
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockApi(page, unknown);
+  await page.route("**/api/fixed-items", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    saved.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { id: "f9" } });
+  });
+
+  await page.goto("/assinaturas");
+  await page.getByRole("link", { name: /Cadastrar como conta fixa/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Nova conta fixa" })).toBeVisible();
+  await expect(page.getByLabel("Nome")).not.toHaveValue("");
+  await page.getByLabel("Dia do mês").fill("");
+  await page.getByRole("button", { name: "Cadastrar", exact: true }).click();
+  await expect(page.getByText("Escolha um dia de 1 a 31")).toBeVisible();
+  expect(saved).toEqual([]);
+
+  await page.getByLabel("Nome").fill("Academia");
+  // O campo leva o cursor ao fim ao receber o foco: sem o clique antes, o fill corre contra isso.
+  await page.getByLabel("Valor por mês").click();
+  await page.getByLabel("Valor por mês").fill("99,90");
+  await page.getByLabel("Dia do mês").fill("10");
+  await page.getByRole("combobox", { name: "Conta ou cartão" }).click();
+  await page.getByRole("option", { name: /Banco conta principal/ }).click();
+  await page.screenshot({ path: "test-results/contas-fixas-cadastro-375.png", fullPage: true });
+  await page.getByRole("button", { name: "Cadastrar", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Contas fixas" })).toBeVisible();
+  expect(saved).toEqual([
+    expect.objectContaining({ type: "expense", name: "Academia", amountCents: 9990, dueDay: 10, accountId: "a1" }),
+  ]);
+  expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
+});
+
+// Spec 030: a do mês passado sai da lista ao ser marcada, e o foco não pode cair no vazio.
+test("marcar a conta fixa do mês passado leva o foco ao título", async ({ page }) => {
+  const unknown: string[] = [];
+  let settled = false;
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockApi(page, unknown);
+  await page.route("**/api/fixed-items", (route) =>
+    route.fulfill({
+      json: { ...(API["/api/fixed-items"] as object), ...(settled ? { previous: [] } : {}) },
+    }),
+  );
+  await page.route("**/api/fixed-items/*/months/**", (route) => {
+    settled = true;
+    return route.fulfill({ status: 204 });
+  });
+  const title = page.getByRole("heading", { level: 1, name: "Contas fixas" });
+  const name = page.locator("#fixa-f0-2026-11");
+  const row = page.getByRole("listitem").filter({ has: name });
+
+  await page.goto("/contas-fixas");
+  // Cancelar devolve o foco à linha.
+  await row.getByRole("button", { name: "Paguei" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+  await expect(name).toBeFocused();
+  await row.getByRole("button", { name: "Paguei" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar e lançar" }).click();
+  await expect(row).toBeHidden();
+  await expect(title).toBeFocused();
+
+  settled = false;
+  await page.reload();
+  await row.getByRole("button", { name: "Pular" }).click();
+  await expect(row).toBeHidden();
+  await expect(title).toBeFocused();
   expect(unknown, "rotas da API sem resposta simulada").toEqual([]);
 });

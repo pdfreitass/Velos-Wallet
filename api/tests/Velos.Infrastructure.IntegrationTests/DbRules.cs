@@ -9,15 +9,16 @@ namespace Velos.Infrastructure.IntegrationTests;
 /// </summary>
 internal static class DbRules
 {
+    /// <param name="userId">Outra pessoa; sem valor, a conta de teste.</param>
     /// <param name="commit">Só para testes com duas conexões, que limpam os próprios dados.</param>
-    public static async Task InUserTransactionAsync(Func<Sql, Task> body, bool commit = false)
+    public static async Task InUserTransactionAsync(Func<Sql, Task> body, bool commit = false, Guid? userId = null)
     {
-        var userId = TestDatabase.TestUserId!.Value;
+        var actor = userId ?? TestDatabase.TestUserId!.Value;
         await using var connection = new NpgsqlConnection(TestDatabase.ConnectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
 
-        var claims = JsonSerializer.Serialize(new Dictionary<string, string> { ["sub"] = userId.ToString(), ["role"] = "authenticated" });
+        var claims = JsonSerializer.Serialize(new Dictionary<string, string> { ["sub"] = actor.ToString(), ["role"] = "authenticated" });
         await using (var setup = new NpgsqlCommand("select set_config('role', 'authenticated', true), set_config('request.jwt.claims', @c, true)", connection, transaction))
         {
             setup.Parameters.AddWithValue("c", claims);
@@ -27,7 +28,7 @@ internal static class DbRules
         var committed = false;
         try
         {
-            await body(new Sql(connection, transaction, userId));
+            await body(new Sql(connection, transaction, actor));
             if (commit)
             {
                 await transaction.CommitAsync();

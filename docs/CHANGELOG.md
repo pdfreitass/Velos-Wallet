@@ -6,7 +6,18 @@
 
 ## [Não lançado]
 
-### 2026-12-26 — Avisos de limite no celular, parte (b) (spec 029) — falta publicar
+### 2026-12-26 — Contas fixas, parte (a): cadastro e tela (spec 030) — falta publicar
+#### Adicionado
+- **Tela Contas fixas** (`/contas-fixas`): o que se repete todo mês, a pagar ou a receber, com quanto falta de cada um. Cadastrar, editar, pausar e excluir.
+- **"Paguei" e "Recebi"** criam o lançamento, com valor e data que a pessoa pode mudar. **"Já lancei"** liga um que existe, sem lançar de novo; se houver um bem parecido, a tela pergunta "É este?". Dá para pular um mês e desfazer.
+- A que ficou em aberto no mês passado aparece no alto, fora da soma deste mês.
+- Bloco no Início, link em Contas e atalho "Cadastrar como conta fixa" em Assinaturas.
+- Migration `0033`: tabelas `fixed_items` e `fixed_item_months`, com RLS e cotas ([ADR 0033](adr/0033-conta-fixa-nao-e-lancamento.md)).
+#### Alterado
+- Excluir uma conta avisa quantas contas fixas vão junto.
+- A exportação dos dados inclui as contas fixas. Política de privacidade na versão 9.
+
+### 2026-12-26 — Avisos de limite no celular, parte (b) (spec 029) — no ar
 #### Adicionado
 - **Um aviso no celular quando uma categoria chega perto do limite do mês e outro quando passa dele.** Entre 18:00 e 20:00, no máximo um por dia; cada categoria gera um de cada por mês. Não diz a categoria nem o valor: o toque abre a tela Limites.
 - Interruptor **"Limites de gasto"** em Notificações, ligado por padrão. `PUT /api/reminders` aceita `limitEnabled`; sem ele, a preferência fica como estava.
