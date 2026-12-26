@@ -1,18 +1,12 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
 using Velos.Api.Configuration;
 using Velos.Application.AccessKeys;
 using Velos.Application.Abstractions;
@@ -36,7 +30,6 @@ namespace Velos.Api.Tests.Auth;
 public sealed class AccessKeyApiTests : IDisposable
 {
     private const string AccessTokenCookie = "__Host-velos_at";
-    private static readonly SymmetricSecurityKey TestKey = new(Encoding.UTF8.GetBytes("chave-de-teste-com-32-bytes-ou-mais!!"));
     private static readonly Guid Owner = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
     private readonly string _validKey = AccessKeyFormat.Generate();
@@ -53,13 +46,7 @@ public sealed class AccessKeyApiTests : IDisposable
         _resolver.Known[Convert.ToHexString(AccessKeyFormat.Hash(_validKey))] = new AccessKeyOwner(Owner, "assistente@example.com", Guid.NewGuid());
         _app = _auth.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-            {
-                options.Authority = null;
-                options.Configuration = new OpenIdConnectConfiguration();
-                options.TokenValidationParameters.IssuerSigningKey = TestKey;
-                options.TokenValidationParameters.ValidateIssuer = false;
-            });
+            TestSession.Accept(services);
             services.RemoveAll<IAccessKeyResolver>();
             services.AddScoped<IAccessKeyResolver>(_ => _resolver);
             services.RemoveAll<IAccessKeyStore>();
@@ -174,7 +161,7 @@ public sealed class AccessKeyApiTests : IDisposable
     public async Task With_a_session_an_invalid_week_is_refused_with_400(string start)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/dashboard/week?start=" + Uri.EscapeDataString(start));
-        request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt()}");
+        request.Headers.Add("Cookie", $"{AccessTokenCookie}={TestSession.AccessToken()}");
 
         using var response = await _client.SendAsync(request);
 
@@ -186,7 +173,7 @@ public sealed class AccessKeyApiTests : IDisposable
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/transactions/" + Guid.NewGuid());
         request.Headers.Add("Authorization", "Bearer vw_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
-        request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt()}");
+        request.Headers.Add("Cookie", $"{AccessTokenCookie}={TestSession.AccessToken()}");
 
         using var response = await _client.SendAsync(request);
 
@@ -221,7 +208,7 @@ public sealed class AccessKeyApiTests : IDisposable
         for (var i = 0; i < remaining; i++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, "/api/transactions/" + Guid.NewGuid());
-            request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt(Owner)}");
+            request.Headers.Add("Cookie", $"{AccessTokenCookie}={TestSession.AccessToken(Owner)}");
             using var response = await _client.SendAsync(request);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
@@ -252,7 +239,7 @@ public sealed class AccessKeyApiTests : IDisposable
         async Task<HttpStatusCode> RadarAsync(Guid user)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, "/api/subscriptions");
-            request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt(user)}");
+            request.Headers.Add("Cookie", $"{AccessTokenCookie}={TestSession.AccessToken(user)}");
             using var response = await _client.SendAsync(request);
             return response.StatusCode;
         }
@@ -262,7 +249,7 @@ public sealed class AccessKeyApiTests : IDisposable
     public async Task A_session_token_in_the_authorization_header_is_not_a_session()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/transactions/" + Guid.NewGuid());
-        request.Headers.Add("Authorization", $"Bearer {SignedJwt()}");
+        request.Headers.Add("Authorization", $"Bearer {TestSession.AccessToken()}");
 
         using var response = await _client.SendAsync(request);
 
@@ -312,7 +299,7 @@ public sealed class AccessKeyApiTests : IDisposable
             Content = JsonContent.Create(new { name = "Hermes", expiresInDays = 30, password = "senha-certa" }),
         };
         request.Headers.Add(AuthTestApp.CsrfHeader, "1");
-        request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt()}");
+        request.Headers.Add("Cookie", $"{AccessTokenCookie}={TestSession.AccessToken()}");
 
         using var response = await _client.SendAsync(request);
 
@@ -331,7 +318,7 @@ public sealed class AccessKeyApiTests : IDisposable
     {
         _keys.Keys = [new(Guid.NewGuid(), "Hermes", "abcd", DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow.AddDays(30), null)];
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/personal-access-tokens");
-        request.Headers.Add("Cookie", $"{AccessTokenCookie}={SignedJwt()}");
+        request.Headers.Add("Cookie", $"{AccessTokenCookie}={TestSession.AccessToken()}");
 
         using var response = await _client.SendAsync(request);
 
@@ -366,22 +353,6 @@ public sealed class AccessKeyApiTests : IDisposable
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return problem.RootElement.GetProperty("code").GetString();
     }
-
-    private static string SignedJwt() => SignedJwt(FakeIdentityProvider.Session.User.Id);
-
-    private static string SignedJwt(Guid userId) => new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
-    {
-        Subject = new ClaimsIdentity(
-        [
-            new Claim("sub", userId.ToString()),
-            new Claim("email", "pedro@example.com"),
-            new Claim("role", "authenticated"),
-            new Claim("session_id", Guid.NewGuid().ToString()),
-        ]),
-        Audience = "authenticated",
-        Expires = DateTime.UtcNow.AddHours(1),
-        SigningCredentials = new SigningCredentials(TestKey, SecurityAlgorithms.HmacSha256),
-    });
 
     private sealed class FakeResolver : IAccessKeyResolver
     {
