@@ -3,7 +3,7 @@
 > **O QUE** fazer e **como saber que está pronto.** O como está no [plan.md](plan.md).
 
 - **Etapa do roadmap:** pós-MVP. É o [X1 da auditoria](../../audit/08-implementation-roadmap.md) (orçamentos por categoria), que a [spec 024](../024-alertas-metas-e-resumos/spec.md) deixou de fora.
-- **Status:** Aprovada pelo Pedro em 2026-12-23 ("Sim, aprovo"), com as três decisões. Parte (a) no ar desde 2026-12-23 (PR #78). Parte (b) construída, à espera de publicação.
+- **Status:** Aprovada pelo Pedro em 2026-12-23 ("Sim, aprovo"), com as três decisões. Parte (a) no ar desde 2026-12-23 (PR #78). Parte (b) no ar desde 2026-12-26 (PR #81).
 - **Data:** 2026-12-23
 
 ## Problema

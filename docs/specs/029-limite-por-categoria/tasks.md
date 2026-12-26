@@ -17,5 +17,5 @@
 - [x] **T9** — Política de privacidade, versão 8
 - [x] **T10** — Migration `0031`: a meta excluída no minuto do aviso (L81)
 - [x] **T10b** — Migration `0032`: o aviso de limite prende a categoria antes de marcar a pessoa (L84)
-- [ ] **T11** — Commit e PR, `db push` da `0031` e da `0032`, merge e deploy, nesta ordem e cada um com autorização
+- [x] **T11** — Commit e PR, `db push` da `0031` e da `0032`, merge e deploy, nesta ordem e cada um com autorização
 - [ ] **T12** — Conferir CA6 e CA7 no iPhone
